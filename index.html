@@ -1,185 +1,537 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign Up</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EloKralı — Satranç & Elo Arena</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --danger: #ef4444;
+      --light-sq: #ebecd0;
+      --dark-sq: #779556;
+      --select-sq: #f6f669;
+      --move-dot: rgba(20, 83, 45, 0.45);
     }
 
-    body {
-      background-color: #f4f5f7;
-      color: #333;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+
+    .container { max-width: 1120px; margin: 0 auto; display: grid; gap: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--panel); padding: 16px 22px; border-radius: 14px;
+      border: 1px solid var(--panel-2);
+    }
+    .brand { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.4px; }
+    .brand span { color: var(--accent); }
+
+    .profile-bar { display: flex; align-items: center; gap: 14px; }
+    .avatar {
+      width: 52px; height: 52px; border-radius: 50%; object-fit: cover;
+      background: var(--panel-2); border: 2px solid var(--accent);
+      display: grid; place-items: center; font-weight: 700; font-size: 1.1rem;
+    }
+    .elo-badge {
+      background: rgba(34, 197, 94, 0.15); color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 0.95rem;
     }
 
-    .container {
-      background-color: #ffffff;
-      padding: 2.5rem;
-      border-radius: 8px;
-      border: 1px solid #e1e4e8;
-      width: 100%;
-      max-width: 400px;
-    }
+    .main-grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 860px) { .main-grid { grid-template-columns: 1fr; } }
 
-    h2 {
-      margin-bottom: 1.5rem;
-      font-size: 1.5rem;
-      color: #111827;
-      text-align: center;
+    .card {
+      background: var(--panel); border: 1px solid var(--panel-2);
+      border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
     }
+    .card h2 { font-size: 1.05rem; border-bottom: 1px solid var(--panel-2); padding-bottom: 8px; }
 
-    .form-group {
-      margin-bottom: 1.25rem;
+    label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    input[type="text"], select {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--panel-2); background: var(--bg); color: var(--text);
     }
+    input[type="file"] { font-size: 0.82rem; color: var(--muted); width: 100%; }
 
-    label {
-      display: block;
-      margin-bottom: 0.5rem;
-      font-size: 0.875rem;
-      font-weight: 500;
-      color: #374151;
-    }
-
-    input {
-      width: 100%;
-      padding: 0.75rem;
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
-      font-size: 0.95rem;
-      background-color: #f9fafb;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    input:focus {
-      border-color: #4b5563;
-      background-color: #ffffff;
-    }
-
+    .row { display: flex; gap: 8px; align-items: center; }
     button {
-      width: 100%;
-      padding: 0.75rem;
-      background-color: #374151;
-      color: #ffffff;
-      border: none;
-      border-radius: 6px;
-      font-size: 1rem;
-      font-weight: 500;
-      cursor: pointer;
-      margin-top: 0.5rem;
-      transition: background-color 0.2s;
+      cursor: pointer; border: none; border-radius: 8px; padding: 9px 13px;
+      font-weight: 600; background: var(--accent); color: #052e16; transition: 0.15s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: var(--panel-2); color: var(--text); }
+    button.secondary:hover { background: #475569; }
+    button.danger { background: var(--danger); color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .board-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .board {
+      width: min(460px, 88vw); aspect-ratio: 1 / 1;
+      display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+      border: 4px solid var(--panel-2); border-radius: 8px; overflow: hidden; user-select: none;
+    }
+    .sq {
+      display: grid; place-items: center; font-size: clamp(1.6rem, 4.5vw, 2.5rem);
+      cursor: pointer; position: relative;
+    }
+    .sq.light { background: var(--light-sq); color: #111; }
+    .sq.dark { background: var(--dark-sq); color: #111; }
+    .sq.selected { background: var(--select-sq) !important; }
+    .sq.valid::after {
+      content: ""; width: 28%; height: 28%; border-radius: 50%;
+      background: var(--move-dot); position: absolute;
     }
 
-    button:hover {
-      background-color: #1f2937;
+    .status-box {
+      width: 100%; background: var(--bg); border: 1px solid var(--panel-2);
+      padding: 10px 14px; border-radius: 10px; font-size: 0.92rem;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     }
-
-    .home-screen {
-      display: none;
-      text-align: center;
-    }
-
-    .home-title {
-      font-size: 3rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      color: #111827;
-      margin-bottom: 2rem;
-    }
-
-    .btn-secondary {
-      background-color: #e5e7eb;
-      color: #374151;
-    }
-
-    .btn-secondary:hover {
-      background-color: #d1d5db;
-    }
-
-    .error-message {
-      color: #dc2626;
-      font-size: 0.85rem;
-      margin-bottom: 1rem;
-      display: none;
-    }
+    .history { font-size: 0.82rem; color: var(--muted); max-height: 110px; overflow-y: auto; }
+    .pill { font-size: 0.78rem; padding: 3px 8px; border-radius: 6px; background: var(--panel-2); color: var(--text); }
   </style>
 </head>
 <body>
-
-  <!-- SIGNUP FORM -->
-  <div class="container" id="authForm">
-    <h2>Sign Up</h2>
-    <div class="error-message" id="errorMessage">Please fill out all fields correctly.</div>
-    <form id="signupForm">
-      <div class="form-group">
-        <label for="nickname">Nickname</label>
-        <input type="text" id="nickname" required autocomplete="off">
+  <div class="container">
+    <header>
+      <div class="brand">Elo<span>Kralı</span> Satranç</div>
+      <div class="profile-bar" id="headerProfile">
+        <div class="avatar" id="headerAvatar">?</div>
+        <div>
+          <div id="headerName" style="font-weight:700;">Misafir Oyuncu</div>
+          <div style="font-size:0.8rem; color:var(--muted);" id="headerStats">0 Maç • 0G - 0M - 0B</div>
+        </div>
+        <div class="elo-badge" id="headerElo">1200 ELO</div>
       </div>
-      
-      <div class="form-group">
-        <label for="dob">Date of Birth</label>
-        <input type="date" id="dob" required>
-      </div>
-      
-      <div class="form-group">
-        <label for="password">Password</label>
-        <input type="password" id="password" required>
+    </header>
+
+    <div class="main-grid">
+      <!-- Sol Panel: Kayıt, İsim Bulucu, Fotoğraf ve Maç Ayarları -->
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="card">
+          <h2>1. Oyuncu Kaydı & Profil</h2>
+
+          <div>
+            <label for="usernameInput">Kullanıcı Adı</label>
+            <div class="row">
+              <input type="text" id="usernameInput" placeholder="Örn: VezirAvcisi" maxlength="20" />
+              <button type="button" class="secondary" id="genNameBtn" title="İsim Bul">İsim Bul</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="photoInput">Profil Fotoğrafı Yükle</label>
+            <input type="file" id="photoInput" accept="image/*" />
+          </div>
+
+          <div class="row">
+            <button type="button" id="saveProfileBtn" style="flex:1;">Kaydet / Güncelle</button>
+            <button type="button" class="secondary" id="resetDataBtn" title="Sıfırla">Sıfırla</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Rakip & Elo Ayarı</h2>
+          <div>
+            <label for="botSelect">Rakip Bot (Elo Seviyesi)</label>
+            <select id="botSelect">
+              <option value="900">Çaylak Bot (900 Elo)</option>
+              <option value="1200" selected>Kulüp Oyuncusu (1200 Elo)</option>
+              <option value="1500">Usta Adayı (1500 Elo)</option>
+              <option value="1800">Büyükusta Botu (1800 Elo)</option>
+            </select>
+          </div>
+          <div class="row">
+            <button type="button" id="newGameBtn" style="flex:1;">Yeni Maç Başlat</button>
+            <button type="button" class="danger" id="resignBtn">Terk Et</button>
+          </div>
+          <p style="font-size:0.8rem; color:var(--muted); line-height:1.4;">
+            Sen <strong>Beyaz</strong> (altta), bot <strong>Siyah</strong> (üstte) oynar. Şahı alan veya rakip şahı mat/sıkıştırılmış duruma getiren maçı kazanır ve standart Elo formülüne göre puan kazanır.
+          </p>
+        </div>
       </div>
 
-      <div class="form-group">
-        <label for="confirmPassword">Confirm Password</label>
-        <input type="password" id="confirmPassword" required>
+      <!-- Sağ Panel: Satranç Tahtası -->
+      <div class="card board-wrap">
+        <div class="status-box">
+          <span id="turnStatus">Sıra: Beyaz (Sen)</span>
+          <span class="pill" id="lastEloDelta">Son Elo Değişimi: -</span>
+        </div>
+
+        <div class="board" id="board"></div>
+
+        <div class="status-box">
+          <div class="history" id="moveLog">Henüz hamle yapılmadı.</div>
+        </div>
       </div>
-
-      <button type="submit">Register</button>
-    </form>
-  </div>
-
-  <!-- HOME SCREEN -->
-  <div class="container home-screen" id="homeScreen">
-    <div class="home-title">HOME</div>
-    <button class="btn-secondary" id="logoutBtn">Sign Out</button>
+    </div>
   </div>
 
   <script>
-    const signupForm = document.getElementById('signupForm');
-    const authForm = document.getElementById('authForm');
-    const homeScreen = document.getElementById('homeScreen');
-    const errorMessage = document.getElementById('errorMessage');
-    const logoutBtn = document.getElementById('logoutBtn');
+    // --- İSİM BULUCU VERİLERİ ---
+    const ADJECTIVES = ["Hızlı", "Sessiz", "Demir", "Gölge", "Altın", "Keskin", "Bilge", "Kızıl", "Gece", "Büyük"];
+    const NOUNS = ["Şah", "Vezir", "Kale", "Fil", "At", "Piyon", "Gambit", "Mat", "Rok", "Ejder"];
 
-    signupForm.addEventListener('submit', function(e) {
-      e.preventDefault();
-      
-      const password = document.getElementById('password').value;
-      const confirmPassword = document.getElementById('confirmPassword').value;
+    function generateChessName() {
+      const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+      const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
+      const num = Math.floor(10 + Math.random() * 89);
+      return `${adj}${noun}${num}`;
+    }
 
-      if (password !== confirmPassword) {
-        errorMessage.textContent = "Passwords do not match.";
-        errorMessage.style.display = 'block';
+    // --- KULLANICI DURUMU (localStorage) ---
+    const STORAGE_KEY = "elokrali_chess_user_v1";
+    let user = {
+      name: "",
+      photo: "",
+      elo: 1200,
+      wins: 0,
+      losses: 0,
+      draws: 0
+    };
+
+    function loadUser() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try { user = { ...user, ...JSON.parse(raw) }; } catch {}
+      }
+      if (!user.name) user.name = generateChessName();
+      document.getElementById("usernameInput").value = user.name;
+      renderProfile();
+    }
+
+    function saveUser() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+      renderProfile();
+    }
+
+    function renderProfile() {
+      const total = user.wins + user.losses + user.draws;
+      document.getElementById("headerName").textContent = user.name || "Misafir";
+      document.getElementById("headerElo").textContent = `${user.elo} ELO`;
+      document.getElementById("headerStats").textContent =
+        `${total} Maç • ${user.wins}G - ${user.losses}M - ${user.draws}B`;
+
+      const avatarEl = document.getElementById("headerAvatar");
+      if (user.photo) {
+        avatarEl.innerHTML = `<img src="${user.photo}" alt="Profil" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" />`;
+      } else {
+        avatarEl.textContent = (user.name || "M").slice(0, 2).toUpperCase();
+      }
+    }
+
+    // --- SATRANÇ MOTORU ---
+    const GLYPHS = {
+      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+    };
+
+    const PIECE_VALUES = { K: 1000, Q: 9, R: 5, B: 3, N: 3, P: 1 };
+
+    function initialBoard() {
+      return [
+        ["bR","bN","bB","bQ","bK","bB","bN","bR"],
+        ["bP","bP","bP","bP","bP","bP","bP","bP"],
+        [null,null,null,null,null,null,null,null],
+        [null,null,null,null,null,null,null,null],
+        [null,null,null,null,null,null,null,null],
+        [null,null,null,null,null,null,null,null],
+        ["wP","wP","wP","wP","wP","wP","wP","wP"],
+        ["wR","wN","wB","wQ","wK","wB","wN","wR"]
+      ];
+    }
+
+    let board = initialBoard();
+    let turn = "w"; // "w" = oyuncu, "b" = bot
+    let selected = null; // {r, c}
+    let validMoves = [];
+    let gameOver = false;
+    let movesHistory = [];
+
+    const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+    function getPseudoMoves(b, r, c) {
+      const piece = b[r][c];
+      if (!piece) return [];
+      const color = piece[0];
+      const type = piece[1];
+      const enemy = color === "w" ? "b" : "w";
+      const moves = [];
+
+      const addSlide = (dirs) => {
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            if (!b[nr][nc]) {
+              moves.push([nr, nc]);
+            } else {
+              if (b[nr][nc][0] === enemy) moves.push([nr, nc]);
+              break;
+            }
+            nr += dr; nc += dc;
+          }
+        }
+      };
+
+      if (type === "P") {
+        const dir = color === "w" ? -1 : 1;
+        const startRow = color === "w" ? 6 : 1;
+        if (inBounds(r + dir, c) && !b[r + dir][c]) {
+          moves.push([r + dir, c]);
+          if (r === startRow && !b[r + 2 * dir][c]) {
+            moves.push([r + 2 * dir, c]);
+          }
+        }
+        for (const dc of [-1, 1]) {
+          const nr = r + dir, nc = c + dc;
+          if (inBounds(nr, nc) && b[nr][nc] && b[nr][nc][0] === enemy) {
+            moves.push([nr, nc]);
+          }
+        }
+      } else if (type === "N") {
+        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc][0] === enemy)) {
+            moves.push([nr, nc]);
+          }
+        }
+      } else if (type === "B") {
+        addSlide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+      } else if (type === "R") {
+        addSlide([[-1,0],[1,0],[0,-1],[0,1]]);
+      } else if (type === "Q") {
+        addSlide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+      } else if (type === "K") {
+        for (const [dr, dc] of [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc][0] === enemy)) {
+            moves.push([nr, nc]);
+          }
+        }
+      }
+      return moves;
+    }
+
+    function coordsToAlgebraic(r, c) {
+      return `${"abcdefgh"[c]}${8 - r}`;
+    }
+
+    function updateElo(resultScore) {
+      // resultScore: 1 = galibiyet, 0.5 = beraberlik, 0 = mağlubiyet
+      const botElo = Number(document.getElementById("botSelect").value);
+      const kFactor = user.elo < 1400 ? 32 : 24;
+      const expected = 1 / (1 + Math.pow(10, (botElo - user.elo) / 400));
+      const delta = Math.round(kFactor * (resultScore - expected));
+      user.elo = Math.max(100, user.elo + delta);
+
+      if (resultScore === 1) user.wins++;
+      else if (resultScore === 0) user.losses++;
+      else user.draws++;
+
+      saveUser();
+      const sign = delta >= 0 ? `+${delta}` : `${delta}`;
+      document.getElementById("lastEloDelta").textContent = `Son Elo Değişimi: ${sign}`;
+    }
+
+    function finishMatch(resultScore, reasonText) {
+      if (gameOver) return;
+      gameOver = true;
+      updateElo(resultScore);
+      document.getElementById("turnStatus").textContent = `Oyun Bitti: ${reasonText}`;
+    }
+
+    function checkKingCaptured() {
+      let wKing = false, bKing = false;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] === "wK") wKing = true;
+          if (board[r][c] === "bK") bKing = true;
+        }
+      }
+      if (!bKing) {
+        finishMatch(1, "Siyah Şah alındı! Kazandın!");
+        return true;
+      }
+      if (!wKing) {
+        finishMatch(0, "Beyaz Şah alındı! Kaybettin.");
+        return true;
+      }
+      return false;
+    }
+
+    function hasAnyMove(color) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] && board[r][c][0] === color) {
+            if (getPseudoMoves(board, r, c).length > 0) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function applyMove(fromR, fromC, toR, toC) {
+      const piece = board[fromR][fromC];
+      const captured = board[toR][toC];
+      board[toR][toC] = piece;
+      board[fromR][fromC] = null;
+
+      // Piyon terfisi
+      if (piece === "wP" && toR === 0) board[toR][toC] = "wQ";
+      if (piece === "bP" && toR === 7) board[toR][toC] = "bQ";
+
+      const label = `${piece[0] === "w" ? "Beyaz" : "Siyah"} ${piece[1]}: ${coordsToAlgebraic(fromR, fromC)}→${coordsToAlgebraic(toR, toC)}${captured ? "x" : ""}`;
+      movesHistory.unshift(label);
+      document.getElementById("moveLog").innerHTML = movesHistory.slice(0, 12).join(" • ");
+
+      if (checkKingCaptured()) {
+        renderBoard();
         return;
       }
 
-      errorMessage.style.display = 'none';
-      authForm.style.display = 'none';
-      homeScreen.style.display = 'block';
+      turn = turn === "w" ? "b" : "w";
+      if (!hasAnyMove(turn)) {
+        finishMatch(turn === "b" ? 1 : 0, turn === "b" ? "Rakip hamlesiz kaldı! Kazandın!" : "Hamlen kalmadı! Kaybettin.");
+        renderBoard();
+        return;
+      }
+
+      document.getElementById("turnStatus").textContent =
+        turn === "w" ? "Sıra: Beyaz (Sen)" : "Sıra: Siyah (Bot düşünüyor...)";
+      renderBoard();
+
+      if (turn === "b" && !gameOver) {
+        setTimeout(botMove, 320);
+      }
+    }
+
+    function botMove() {
+      if (gameOver || turn !== "b") return;
+      const botElo = Number(document.getElementById("botSelect").value);
+      const allMoves = [];
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] && board[r][c][0] === "b") {
+            for (const [nr, nc] of getPseudoMoves(board, r, c)) {
+              const target = board[nr][nc];
+              const score = target ? (PIECE_VALUES[target[1]] || 1) * 10 : Math.random() * 1.5;
+              allMoves.push({ fromR: r, fromC: c, toR: nr, toC: nc, score });
+            }
+          }
+        }
+      }
+
+      if (!allMoves.length) {
+        finishMatch(1, "Bot hamle bulamadı! Kazandın!");
+        return;
+      }
+
+      allMoves.sort((a, b) => b.score - a.score);
+      // Elo seviyesine göre rastgelelik payı
+      const poolSize = botElo >= 1700 ? 1 : botElo >= 1400 ? 2 : botElo >= 1100 ? 4 : Math.min(8, allMoves.length);
+      const chosen = allMoves[Math.floor(Math.random() * Math.min(poolSize, allMoves.length))];
+      applyMove(chosen.fromR, chosen.fromC, chosen.toR, chosen.toC);
+    }
+
+    function handleSquareClick(r, c) {
+      if (gameOver || turn !== "w") return;
+
+      const isValidTarget = validMoves.some(([vr, vc]) => vr === r && vc === c);
+      if (selected && isValidTarget) {
+        const { r: fr, c: fc } = selected;
+        selected = null;
+        validMoves = [];
+        applyMove(fr, fc, r, c);
+        return;
+      }
+
+      if (board[r][c] && board[r][c][0] === "w") {
+        selected = { r, c };
+        validMoves = getPseudoMoves(board, r, c);
+      } else {
+        selected = null;
+        validMoves = [];
+      }
+      renderBoard();
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById("board");
+      boardEl.innerHTML = "";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement("div");
+          const isLight = (r + c) % 2 === 0;
+          sq.className = `sq ${isLight ? "light" : "dark"}`;
+          if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
+          if (validMoves.some(([vr, vc]) => vr === r && vc === c)) sq.classList.add("valid");
+          const piece = board[r][c];
+          if (piece) sq.textContent = GLYPHS[piece];
+          sq.addEventListener("click", () => handleSquareClick(r, c));
+          boardEl.appendChild(sq);
+        }
+      }
+    }
+
+    function startNewGame() {
+      board = initialBoard();
+      turn = "w";
+      selected = null;
+      validMoves = [];
+      gameOver = false;
+      movesHistory = [];
+      document.getElementById("moveLog").textContent = "Yeni maç başladı. Beyaz ile ilk hamleni yap!";
+      document.getElementById("turnStatus").textContent = "Sıra: Beyaz (Sen)";
+      renderBoard();
+    }
+
+    // --- OLAY DİNLEYİCİLERİ ---
+    document.getElementById("genNameBtn").addEventListener("click", () => {
+      document.getElementById("usernameInput").value = generateChessName();
     });
 
-    logoutBtn.addEventListener('click', function() {
-      signupForm.reset();
-      homeScreen.style.display = 'none';
-      authForm.style.display = 'block';
+    document.getElementById("photoInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        user.photo = reader.result;
+        saveUser();
+      };
+      reader.readAsDataURL(file);
     });
+
+    document.getElementById("saveProfileBtn").addEventListener("click", () => {
+      const val = document.getElementById("usernameInput").value.trim();
+      user.name = val || generateChessName();
+      document.getElementById("usernameInput").value = user.name;
+      saveUser();
+    });
+
+    document.getElementById("resetDataBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      user = { name: generateChessName(), photo: "", elo: 1200, wins: 0, losses: 0, draws: 0 };
+      document.getElementById("usernameInput").value = user.name;
+      document.getElementById("lastEloDelta").textContent = "Son Elo Değişimi: -";
+      renderProfile();
+      startNewGame();
+    });
+
+    document.getElementById("newGameBtn").addEventListener("click", startNewGame);
+    document.getElementById("resignBtn").addEventListener("click", () => {
+      if (!gameOver) finishMatch(0, "Maçı terk ettin.");
+    });
+
+    loadUser();
+    renderBoard();
   </script>
-
 </body>
 </html>
