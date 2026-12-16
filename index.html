@@ -42,6 +42,7 @@ textarea{min-height:84px;resize:vertical}
 .tabs{display:flex;gap:16px;margin-bottom:8px}.tabs .lk{font-weight:700;padding:4px 0}.tabs .on{color:var(--head);text-decoration:underline}
 .or{text-align:center;color:var(--mute);margin:8px 0}
 .banner{background:var(--box);border-bottom:1px solid var(--line);padding:6px 10px;text-align:center}
+.ios-tip{background:var(--box);border-bottom:1px solid var(--line);padding:8px 12px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .av{border:1px solid var(--line);vertical-align:middle;object-fit:cover;flex:0 0 auto}
 .post{background:var(--box);border:1px solid var(--line);padding:8px 12px;margin:10px 0}
 .post.r{margin-left:22px;padding:6px 10px}
@@ -175,12 +176,19 @@ const app = document.getElementById("app");
 
 const S = { u: null, view: "feed", arg: null, subArg: null, board: "n", subs: [], busy: false, peer: null, q: "" };
 let U = {}, F = {}, C = {}, gsubs = [], vidObserver = null, shortsPlaylist = [], shortsCleanup = null;
-let deferredInstallPrompt = null, canInstallPwa = false;
+let deferredInstallPrompt = null, canInstallPwa = false, iosBannerDismissed = false;
 const BOARDS = [["n", "Genel"], ["g", "Görsel"], ["m", "Müzik"], ["o", "Oyun"]];
 const MAX_INLINE_VIDEO_CHARS = 3200000;
 const MESSAGE_TOKEN_REWARD = 10;
 
-// ---------- PWA kurulumu (manifest + service worker)
+// ---------- iOS & PWA kurulumu (manifest + service worker)
+function isIosBrowser() {
+  const ua = navigator.userAgent || "";
+  const isAppleDevice = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  return isAppleDevice && !isStandalone && !iosBannerDismissed;
+}
+
 function createAppIconDataUrl(size = 192) {
   const c = document.createElement("canvas");
   c.width = size;
@@ -304,6 +312,39 @@ async function triggerPwaInstall() {
   deferredInstallPrompt = null;
   canInstallPwa = false;
   if (S.u) render(true);
+}
+
+function iosInstallBanner() {
+  if (!isIosBrowser()) return null;
+  return h(
+    "div",
+    { class: "ios-tip", role: "region", "aria-label": "iOS Ana Ekrana Ekleme" },
+    h(
+      "span",
+      {},
+      h("b", {}, "iPhone / iPad Uygulama Kurulumu: "),
+      "Safari'de alttaki ",
+      h("b", {}, "Paylaş (↑)"),
+      " butonuna basıp ",
+      h("b", {}, "Ana Ekrana Ekle"),
+      " seçeneğini seç."
+    ),
+    h(
+      "button",
+      {
+        type: "button",
+        class: "lk",
+        on: {
+          click: () => {
+            iosBannerDismissed = true;
+            if (S.u) render(true);
+            else authView("login");
+          }
+        }
+      },
+      "[Kapat]"
+    )
+  );
 }
 
 const SHOP_FONTS = [
@@ -891,7 +932,7 @@ const logo = () => h(
   "div",
   { class: "logo" },
   h("div", { class: "logo-row" }, logoMark(), h("h1", {}, "NAPPAG")),
-  h("div", { class: "note" }, "sürüm 4.3-pwa")
+  h("div", { class: "note" }, "sürüm 4.4-pwa-ios")
 );
 
 // ---------- giriş / kayıt
@@ -1061,6 +1102,7 @@ function authView(mode, msg) {
   }, "Google ile devam et");
 
   mountRaw(
+    iosInstallBanner(),
     logo(),
     h(
       "div",
@@ -1150,6 +1192,7 @@ function completeView(u, msg) {
   };
 
   mountRaw(
+    iosInstallBanner(),
     logo(),
     h("div", { class: "card" }, h("h2", {}, "Kaydı tamamla"), h("p", {}, "Hesabın hazır. Son adım: kullanıcı adını ve fotoğrafını seç."), f)
   );
@@ -1354,7 +1397,7 @@ function render(soft) {
   const main = h("div", { class: "wrap" }, logo());
   clearSubs();
   app.textContent = "";
-  app.append(nav, ban, sideNaTokenPanel(u.uid), main);
+  app.append(iosInstallBanner(), nav, ban, sideNaTokenPanel(u.uid), main);
   ({
     feed: feedView,
     thread: threadView,
