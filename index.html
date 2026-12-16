@@ -99,6 +99,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   collection,
   query,
   where,
@@ -613,7 +614,7 @@ const logo = () => h(
   "div",
   { class: "logo" },
   h("div", { class: "logo-row" }, logoMark(), h("h1", {}, "NAPPAG")),
-  h("div", { class: "note" }, "sürüm 3.8")
+  h("div", { class: "note" }, "sürüm 3.9")
 );
 
 // ---------- giriş / kayıt
@@ -1754,30 +1755,51 @@ function cThreadView(main) {
   }));
 }
 
-// ---------- admin paneli
+// ---------- admin paneli (tek seferde writeBatch)
 async function boostFollowers(targetUid, count) {
-  const safeCount = Math.max(1, Math.min(200, Number(count) || 1));
+  if (!isCurrentAdmin()) {
+    throw { code: "permission-denied" };
+  }
+  const safeCount = Math.max(1, Math.min(500, Math.floor(Number(count) || 1)));
   const now = Date.now();
-  let added = 0;
+  const batch = writeBatch(db);
+  const items = [];
+
   for (let i = 0; i < safeCount; i++) {
     const token = now.toString(36) + "_" + i + "_" + Math.random().toString(36).slice(2, 6);
     const fid = "boost_" + targetUid + "_" + token;
     const fakeFollower = "bot_" + token;
     const payload = { a: fakeFollower, b: targetUid, t: now + i, boosted: true };
-    F[fid] = payload;
-    await T(setDoc(doc(db, "follows", fid), payload));
-    added++;
+    batch.set(doc(db, "follows", fid), payload);
+    items.push([fid, payload]);
   }
-  return added;
+
+  await T(batch.commit(), 15000);
+  items.forEach(([fid, payload]) => {
+    F[fid] = payload;
+  });
+  return items.length;
 }
 
 async function clearBoostedFollowers(targetUid) {
-  const prefix = "boost_" + targetUid + "_";
-  const keys = Object.keys(F).filter(k => k.startsWith(prefix) || (F[k] && F[k].b === targetUid && F[k].boosted === true));
-  for (const k of keys) {
-    delete F[k];
-    await T(deleteDoc(doc(db, "follows", k)));
+  if (!isCurrentAdmin()) {
+    throw { code: "permission-denied" };
   }
+  const prefix = "boost_" + targetUid + "_";
+  const keys = Object.keys(F).filter(
+    k => k.startsWith(prefix) || (F[k] && F[k].b === targetUid && F[k].boosted === true)
+  );
+  if (!keys.length) return 0;
+
+  const batch = writeBatch(db);
+  keys.forEach(k => {
+    batch.delete(doc(db, "follows", k));
+  });
+
+  await T(batch.commit(), 15000);
+  keys.forEach(k => {
+    delete F[k];
+  });
   return keys.length;
 }
 
@@ -1839,7 +1861,7 @@ function adminView(main) {
         const boostCountInp = h("input", {
           type: "number",
           min: "1",
-          max: "200",
+          max: "500",
           value: "10",
           "aria-label": "Takipçi adedi",
           style: "width:76px;display:inline-block;margin-right:6px"
@@ -1866,7 +1888,7 @@ function adminView(main) {
                     try {
                       const added = await boostFollowers(uid, boostCountInp.value);
                       msg.className = "msg ok";
-                      msg.textContent = (prof.name || uid) + " hesabına +" + added + " takipçi basıldı.";
+                      msg.textContent = (prof.name || uid) + " hesabına tek seferde +" + added + " takipçi basıldı.";
                       render(true);
                     } catch (x) {
                       msg.className = "msg";
