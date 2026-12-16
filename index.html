@@ -26,7 +26,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .card.w{max-width:none;margin:10px 0}
 .card h2{margin:-10px -14px 10px;background:var(--head);color:var(--on);font-size:13px;padding:4px 10px}
 label{display:block;margin:8px 0 2px;font-weight:700}
-input[type=text],input[type=email],input[type=password],textarea,select{width:100%;padding:5px 6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=text],input[type=email],input[type=password],input[type=url],textarea,select{width:100%;padding:5px 6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 textarea{min-height:80px;resize:vertical}
 .btn{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 14px;cursor:pointer;margin:8px 6px 0 0}
 .btn:hover:not(:disabled){border-color:var(--head)}.btn:disabled{opacity:.6;cursor:wait}
@@ -43,6 +43,8 @@ textarea{min-height:80px;resize:vertical}
 .meta{font-size:12px}.meta .n{color:var(--name);font-weight:700}.meta .s{color:var(--sub);font-weight:700}.meta .no{color:var(--link);cursor:pointer}
 .body{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}.q{color:var(--quote)}.ref{color:var(--head);cursor:pointer;text-decoration:underline}
 .pimg{max-width:240px;max-height:240px;display:block;border:1px solid var(--line);margin:6px 0}
+.pvid{max-width:420px;width:100%;max-height:280px;display:block;border:1px solid var(--line);margin:6px 0;background:#000}
+.pembed{max-width:420px;width:100%;aspect-ratio:16/9;display:block;border:1px solid var(--line);margin:6px 0;background:#000}
 .acts{font-size:12px;color:var(--mute)}
 .form{display:grid;grid-template-columns:80px 1fr;gap:3px;margin:8px 0}
 .form b{background:var(--head);color:var(--on);padding:3px 6px;display:flex;align-items:center}.form .full{grid-column:2}
@@ -113,6 +115,7 @@ const app = document.getElementById("app");
 const S = { u: null, view: "feed", arg: null, subArg: null, board: "n", subs: [], busy: false, peer: null, q: "" };
 let U = {}, F = {}, C = {}, gsubs = [];
 const BOARDS = [["n", "Genel"], ["g", "Görsel"], ["m", "Müzik"], ["o", "Oyun"]];
+const MAX_INLINE_VIDEO_CHARS = 650000;
 
 const ERR = {
   "auth/invalid-credential": "E-posta ya da şifre yanlış.",
@@ -217,6 +220,81 @@ function shrink(f, max, sq, q) {
   });
 }
 
+function readVideoFile(f) {
+  return new Promise((ok, no) => {
+    if (!f || !f.type || !f.type.startsWith("video/")) return no(new Error("type"));
+    const r = new FileReader();
+    r.onerror = no;
+    r.onload = () => {
+      const dataUrl = String(r.result || "");
+      if (dataUrl.length > MAX_INLINE_VIDEO_CHARS) {
+        return no(new Error("too_large"));
+      }
+      ok(dataUrl);
+    };
+    r.readAsDataURL(f);
+  });
+}
+
+function parseEmbedUrl(rawUrl) {
+  const val = String(rawUrl || "").trim();
+  if (!val) return null;
+  let parsed;
+  try {
+    parsed = new URL(val);
+  } catch (e) {
+    return null;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+
+  const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+  if (host === "youtu.be") {
+    const id = parsed.pathname.split("/").filter(Boolean)[0] || "";
+    if (/^[A-Za-z0-9_-]{6,20}$/.test(id)) {
+      return { type: "iframe", src: "https://www.youtube.com/embed/" + id };
+    }
+  }
+  if (host === "youtube.com" || host === "m.youtube.com") {
+    let id = parsed.searchParams.get("v") || "";
+    if (!id) {
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      if ((parts[0] === "embed" || parts[0] === "shorts" || parts[0] === "live") && parts[1]) {
+        id = parts[1];
+      }
+    }
+    if (/^[A-Za-z0-9_-]{6,20}$/.test(id)) {
+      return { type: "iframe", src: "https://www.youtube.com/embed/" + id };
+    }
+  }
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    const id = parts[parts.length - 1] || "";
+    if (/^\d{5,15}$/.test(id)) {
+      return { type: "iframe", src: "https://player.vimeo.com/video/" + id };
+    }
+  }
+  return { type: "video", src: parsed.toString() };
+}
+
+function videoEl(src) {
+  if (!src) return null;
+  if (src.startsWith("data:video/")) {
+    return h("video", { class: "pvid", src, controls: "", preload: "metadata", playsinline: "" });
+  }
+  const info = parseEmbedUrl(src);
+  if (!info) return null;
+  if (info.type === "iframe") {
+    return h("iframe", {
+      class: "pembed",
+      src: info.src,
+      title: "Paylaşılan video",
+      allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+      allowfullscreen: ""
+    });
+  }
+  return h("video", { class: "pvid", src: info.src, controls: "", preload: "metadata", playsinline: "" });
+}
+
 function avEl(uid, sz) {
   const u = U[uid] || {};
   const s = "width:" + sz + "px;height:" + sz + "px";
@@ -292,7 +370,7 @@ const logo = () => h(
   "div",
   { class: "logo" },
   h("div", { class: "logo-row" }, logoMark(), h("h1", {}, "NAPPAG")),
-  h("div", { class: "note" }, "sürüm 3.3")
+  h("div", { class: "note" }, "sürüm 3.4")
 );
 
 // ---------- giriş / kayıt
@@ -693,6 +771,8 @@ function postForm(label, subj, onSend) {
   const sub = h("input", { type: "text", maxlength: "80" });
   const txt = h("textarea", { maxlength: "3000" });
   const file = h("input", { type: "file", accept: "image/*" });
+  const vfile = h("input", { type: "file", accept: "video/mp4,video/webm,video/ogg,video/*" });
+  const vurl = h("input", { type: "url", placeholder: "İsteğe bağlı video veya YouTube/Vimeo bağlantısı" });
   const err = h("div", { class: "msg" });
 
   const btn = h("button", {
@@ -701,11 +781,33 @@ function postForm(label, subj, onSend) {
     on: {
       click: async () => {
         const b = txt.value.trim();
+        const rawVurl = vurl.value.trim();
         err.className = "msg";
-        if (!b && !(file.files && file.files[0])) {
-          err.textContent = "Bir şey yaz ya da resim ekle.";
+
+        let vid = null;
+        if (vfile.files && vfile.files[0]) {
+          try {
+            vid = await readVideoFile(vfile.files[0]);
+          } catch (x) {
+            err.textContent = x && x.message === "too_large"
+              ? "Video dosyası çok büyük (~450 KB altı kısa video seç veya video bağlantısı yapıştır)."
+              : "Video dosyası okunamadı.";
+            return;
+          }
+        } else if (rawVurl) {
+          const parsed = parseEmbedUrl(rawVurl);
+          if (!parsed) {
+            err.textContent = "Geçerli bir http/https video veya YouTube/Vimeo bağlantısı gir.";
+            return;
+          }
+          vid = parsed.src;
+        }
+
+        if (!b && !(file.files && file.files[0]) && !vid) {
+          err.textContent = "Bir şey yaz, resim veya video ekle.";
           return;
         }
+
         btn.disabled = true;
         err.textContent = "";
         let img = null;
@@ -717,10 +819,12 @@ function postForm(label, subj, onSend) {
           return;
         }
         try {
-          await onSend({ subject: sub.value.trim(), body: b, img });
+          await onSend({ subject: sub.value.trim(), body: b, img, vid });
           txt.value = "";
           sub.value = "";
           file.value = "";
+          vfile.value = "";
+          vurl.value = "";
         } catch (x) {
           err.textContent = E(x);
         }
@@ -735,6 +839,7 @@ function postForm(label, subj, onSend) {
     subj ? [h("b", {}, "Konu"), sub] : null,
     h("b", {}, "Yorum"), txt,
     h("b", {}, "Resim"), file,
+    h("b", {}, "Video"), h("div", {}, vfile, h("div", { style: "margin-top:4px" }, vurl)),
     h("span"),
     h("div", {}, btn, err)
   );
@@ -764,6 +869,7 @@ function postEl(id, p, isOp, onNo, opts = {}) {
       h("span", { class: "no", on: { click: () => onNo && onNo(id) } }, "No." + id.slice(-6))
     ),
     p.img ? h("img", { class: "pimg", src: p.img, alt: "Ek resim" }) : null,
+    p.vid ? videoEl(p.vid) : null,
     body(p.body),
     isOp
       ? h(
@@ -830,6 +936,7 @@ function feedView(main) {
       subject: d.subject,
       body: d.body,
       img: d.img,
+      vid: d.vid || null,
       likes: [],
       rc: 0,
       t,
@@ -889,7 +996,7 @@ function threadView(main) {
 
   const form = postForm("Yanıtla", false, async d => {
     const t = Date.now();
-    await addDoc(collection(db, "posts", id, "replies"), { uid: S.u.uid, body: d.body, img: d.img, t });
+    await addDoc(collection(db, "posts", id, "replies"), { uid: S.u.uid, body: d.body, img: d.img, vid: d.vid || null, t });
     await updateDoc(doc(db, "posts", id), { rc: increment(1), bump: t });
   });
 
@@ -1245,6 +1352,7 @@ function communityView(main) {
         subject: d.subject,
         body: d.body,
         img: d.img,
+        vid: d.vid || null,
         likes: [],
         rc: 0,
         t,
@@ -1281,7 +1389,7 @@ function cThreadView(main) {
 
   const form = postForm("Yanıtla", false, async d => {
     const t = Date.now();
-    await addDoc(collection(db, "community_posts", id, "replies"), { uid: S.u.uid, body: d.body, img: d.img, t });
+    await addDoc(collection(db, "community_posts", id, "replies"), { uid: S.u.uid, body: d.body, img: d.img, vid: d.vid || null, t });
     await updateDoc(doc(db, "community_posts", id), { rc: increment(1), bump: t });
   });
 
