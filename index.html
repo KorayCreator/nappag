@@ -62,7 +62,8 @@ const app=document.getElementById("app");
 const S={u:null,view:"feed",arg:null,board:"n",subs:[],busy:false,peer:null};
 let U={},F={},gsubs=[];
 const BOARDS=[["n","Genel"],["g","Görsel"],["m","Müzik"],["o","Oyun"]];
-const ERR={"auth/invalid-credential":"E-posta ya da şifre yanlış.","auth/wrong-password":"Şifre yanlış.","auth/user-not-found":"Bu e-postayla hesap yok.","auth/email-already-in-use":"Bu e-posta zaten kayıtlı. Giriş yapmayı dene.","auth/weak-password":"Şifre çok zayıf.","auth/invalid-email":"E-posta adresi geçersiz.","auth/popup-closed-by-user":"Google penceresi kapatıldı.","auth/cancelled-popup-request":"Google penceresi kapatıldı.","auth/popup-blocked":"Tarayıcı açılır pencereyi engelledi. İzin ver ve tekrar dene.","auth/too-many-requests":"Çok fazla deneme yaptın. Biraz bekle.","auth/network-request-failed":"Bağlantı sorunu. İnternetini kontrol et.","auth/requires-recent-login":"Güvenlik için çıkış yapıp tekrar giriş yap.","auth/unauthorized-domain":"Bu site adresi Firebase’de yetkili alan adlarına eklenmemiş.","permission-denied":"İzin yok. Firestore kurallarını yayınladın mı?","unavailable":"Veritabanına ulaşılamıyor. Firestore’u oluşturdun mu, siteyi yayına aldın mı, reklam engelleyici kapalı mı?"};
+const ERR={"auth/invalid-credential":"E-posta ya da şifre yanlış.","auth/wrong-password":"Şifre yanlış.","auth/user-not-found":"Bu e-postayla hesap yok.","auth/email-already-in-use":"Bu e-posta zaten kayıtlı. Giriş yapmayı dene.","auth/weak-password":"Şifre çok zayıf.","auth/invalid-email":"E-posta adresi geçersiz.","auth/popup-closed-by-user":"Google penceresi kapatıldı.","auth/cancelled-popup-request":"Google penceresi kapatıldı.","auth/popup-blocked":"Tarayıcı açılır pencereyi engelledi. İzin ver ve tekrar dene.","auth/too-many-requests":"Çok fazla deneme yaptın. Biraz bekle.","auth/network-request-failed":"Bağlantı sorunu. İnternetini kontrol et.","auth/requires-recent-login":"Güvenlik için çıkış yapıp tekrar giriş yap.","auth/unauthorized-domain":"Bu site adresi Firebase’de yetkili alan adlarına eklenmemiş.","permission-denied":"İzin yok. Firestore kurallarını yayınladın mı?","timeout":"İstek zaman aşımına uğradı. Firestore veritabanı oluşturulmamış ya da bağlantı engelleniyor olabilir.","unavailable":"Veritabanına ulaşılamıyor. Firestore’u oluşturdun mu, siteyi yayına aldın mı, reklam engelleyici kapalı mı?"};
+const T=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:"timeout"}),ms||15000))]);
 const E=e=>ERR[e.code]||ERR[(e.code||"").replace("firestore/","")]||("İşlem yapılamadı"+(e.code?" ("+e.code+")":"")+".");
 
 function h(t,a,...k){const e=document.createElement(t);for(const n in a||{}){if(n==="on")for(const v in a.on)e.addEventListener(v,a.on[v]);else if(n==="class")e.className=a[n];else e.setAttribute(n,a[n])}
@@ -108,13 +109,13 @@ if(reg){const n=nm.value.trim(),bad=nameErr(n);
 if(bad){err.textContent=bad;busy(false);return}
 if(p.length<8){err.textContent="Şifre en az 8 karakter olmalı.";busy(false);return}
 if(p!==pw2.value){err.textContent="Şifreler aynı değil.";busy(false);return}
-if((await getDoc(doc(db,"usernames",n.toLowerCase()))).exists()){err.textContent="Bu kullanıcı adı alınmış.";busy(false);return}
-S.busy=true;const r=await createUserWithEmailAndPassword(auth,email,p);
+if((await T(getDoc(doc(db,"usernames",n.toLowerCase())))).exists()){err.textContent="Bu kullanıcı adı alınmış.";busy(false);return}
+S.busy=true;const r=await T(createUserWithEmailAndPassword(auth,email,p),20000);
 sendEmailVerification(r.user).catch(()=>{});
 let av=null;try{if(ph.files[0])av=await shrink(ph.files[0],160,true,.75)}catch(x){}
 try{await saveProfile(r.user,n,av)}catch(x){S.busy=false;return route(r.user,"Hesabın açıldı ama kullanıcı adı alınamadı. Başka bir ad seç.")}
 S.busy=false;route(r.user)}
-else await signInWithEmailAndPassword(auth,email,p)
+else await T(signInWithEmailAndPassword(auth,email,p),20000)
 }catch(x){S.busy=false;err.textContent=E(x);busy(false)}};
 const gb=h("button",{type:"button",class:"btn",style:"width:100%;margin:0",on:{click:async()=>{err.className="msg";err.textContent="";try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(x){err.textContent=E(x)}}}},"Google ile devam et");
 mountRaw(logo(),h("div",{class:"card"},h("h2",{},reg?"Kayıt ol":"Giriş yap"),
@@ -122,8 +123,8 @@ h("div",{class:"tabs"},h("button",{class:"lk"+(reg?"":" on"),on:{click:()=>authV
 gb,h("div",{class:"or"},"ya da e-postayla"),f))}
 
 async function saveProfile(u,name,av){const l=name.toLowerCase();
-await setDoc(doc(db,"usernames",l),{uid:u.uid});
-await setDoc(doc(db,"users",u.uid),{name,lower:l,av:av||u.photoURL||null,bio:"",t:Date.now()});
+await T(setDoc(doc(db,"usernames",l),{uid:u.uid}));
+await T(setDoc(doc(db,"users",u.uid),{name,lower:l,av:av||u.photoURL||null,bio:"",t:Date.now()}));
 await updateProfile(u,{displayName:name})}
 
 function completeView(u,msg){
@@ -135,7 +136,7 @@ h("label",{for:"cn"},"Kullanıcı adı"),nm,h("label",{for:"cp"},"Profil fotoğr
 h("button",{type:"button",class:"btn",on:{click:()=>signOut(auth)}},"Vazgeç"),err);
 f.onsubmit=async e=>{e.preventDefault();err.textContent="";const n=nm.value.trim(),bad=nameErr(n);if(bad){err.textContent=bad;return}
 b.disabled=true;
-try{if((await getDoc(doc(db,"usernames",n.toLowerCase()))).exists()){err.textContent="Bu kullanıcı adı alınmış.";b.disabled=false;return}
+try{if((await T(getDoc(doc(db,"usernames",n.toLowerCase())))).exists()){err.textContent="Bu kullanıcı adı alınmış.";b.disabled=false;return}
 let av=null;try{if(ph.files[0])av=await shrink(ph.files[0],160,true,.75)}catch(x){}
 await saveProfile(u,n,av);route(u)}catch(x){err.textContent=E(x);b.disabled=false}};
 mountRaw(logo(),h("div",{class:"card"},h("h2",{},"Kaydı tamamla"),h("p",{},"Hesabın hazır. Son adım: kullanıcı adını ve fotoğrafını seç."),f))}
@@ -144,7 +145,7 @@ async function route(u,msg){
 if(!u){S.u=null;gsubs.forEach(x=>x());gsubs=[];U={};F={};authView("login");return}
 if(S.busy)return;
 S.u=u;
-let s;try{s=await getDoc(doc(db,"users",u.uid))}catch(x){mountRaw(logo(),h("div",{class:"card"},h("h2",{},"Hata"),h("p",{class:"msg"},E(x)),h("button",{class:"btn",on:{click:()=>signOut(auth)}},"Çıkış yap")));return}
+let s;try{s=await T(getDoc(doc(db,"users",u.uid)))}catch(x){mountRaw(logo(),h("div",{class:"card"},h("h2",{},"Hata"),h("p",{class:"msg"},E(x)),h("button",{class:"btn",on:{click:()=>signOut(auth)}},"Çıkış yap")));return}
 if(!s.exists()){completeView(u,msg);return}
 if(!gsubs.length){
 gsubs.push(onSnapshot(query(collection(db,"users"),limit(500)),q=>{U={};q.docs.forEach(d=>U[d.id]=d.data());if(S.view==="members"||S.view==="profile")render(true)}));
