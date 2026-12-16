@@ -2,324 +2,129 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>NAPPAG</title>
-<meta name="claude:search" content="NAPPAG, 4chan tarzı bir imaj panosu ve forum. Üyeler kayıt olup giriş yapar, panolarda konu açar, yanıt yazar, resim ekler ve genel sohbet odasında yazışır. Sade, eski usul mavi-bej bir arayüzü var. Anonim paylaşım ve yeşil alıntı satırları desteklenir.">
+<title>NAPPAG giriş</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#EEF2FF;--bg2:#D6DAF0;--box:#D6DAF0;--ink:#000;--line:#B7C5D9;--head:#AF0A0F;--link:#34345C;--name:#117743;--sub:#0F0C5D;--quote:#789922;--mute:#555;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1D1F21;--bg2:#282A2E;--box:#282A2E;--ink:#C5C8C6;--line:#3A3D42;--head:#E0A0A0;--link:#81A2BE;--name:#8ABEB7;--sub:#B294BB;--quote:#B5BD68;--mute:#8A8E94;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1D1F21;--bg2:#282A2E;--box:#282A2E;--ink:#C5C8C6;--line:#3A3D42;--head:#E0A0A0;--link:#81A2BE;--name:#8ABEB7;--sub:#B294BB;--quote:#B5BD68;--mute:#8A8E94;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{--bg:#EEF2FF;--box:#D6DAF0;--ink:#000;--line:#B7C5D9;--head:#AF0A0F;--link:#34345C;--name:#117743;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#1D1F21;--box:#282A2E;--ink:#C5C8C6;--line:#3A3D42;--head:#E0A0A0;--link:#81A2BE;--name:#8ABEB7;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 Arial,Helvetica,sans-serif;min-height:100vh}
-a,.lk{color:var(--link);text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
-a:hover,.lk:hover{color:var(--head);text-decoration:underline}
-button,input,textarea,select{font:inherit}
-.top{padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.top .sp{flex:1}
-.logo{text-align:center;margin:18px 0 4px}
-.logo h1{margin:0;font:700 42px/1 "Tahoma",Arial,sans-serif;color:var(--head);letter-spacing:-2px}
-.logo small{color:var(--sub);font-weight:700;font-size:15px;display:block;margin-top:4px}
-hr{border:0;border-top:1px solid var(--line);margin:10px 0}
-.wrap{max-width:860px;margin:0 auto;padding:0 10px 40px}
-.card{background:var(--box);border:1px solid var(--line);padding:10px 12px;max-width:420px;margin:16px auto}
-.card h2{margin:0 0 8px;background:var(--head);color:#fff;font-size:13px;padding:3px 8px}
-:root[data-theme="dark"] .card h2{color:#1D1F21}
-.card label{display:block;margin:6px 0 2px;font-weight:700}
-input[type=text],textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:3px 5px}
-textarea{min-height:90px;resize:vertical}
-.btn{background:var(--bg2);border:1px solid var(--line);color:var(--ink);padding:2px 12px;cursor:pointer}
-.btn:hover{border-color:var(--head)}
-.err{color:var(--head);font-weight:700;margin-top:6px;min-height:1em}
-.form{display:grid;grid-template-columns:90px 1fr;gap:3px;max-width:560px;margin:8px auto}
-.form b{background:var(--head);color:#fff;padding:3px 6px;display:flex;align-items:center}
-:root[data-theme="dark"] .form b{color:#1D1F21}
-.form .full{grid-column:1/-1}
-.thread{margin:14px 0;clear:both;overflow:hidden}
-.post{display:inline-block;max-width:100%}
-.op{display:block;padding:2px 0}
-.rep{background:var(--box);border:1px solid var(--line);border-left:0;border-top:0;padding:3px 6px;margin:3px 0 3px 14px;display:table}
-.meta{font-size:12px;color:var(--ink)}
-.meta .s{color:var(--sub);font-weight:700}
-.meta .n{color:var(--name);font-weight:700}
-.meta .no{color:var(--link);cursor:pointer}
-.body{margin:6px 8px 6px 24px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:760px}
-.rep .body{margin:4px 6px}
-.q{color:var(--quote)}
-.fl{float:left;margin:4px 14px 6px 8px}
-.fl img{max-width:200px;max-height:200px;border:1px solid var(--line);display:block}
-.omit{color:var(--mute);margin:4px 0 4px 24px}
-.tabs a.on{font-weight:700;color:var(--head)}
-.chat{border:1px solid var(--line);background:var(--box);height:55vh;overflow-y:auto;padding:6px 8px}
-.chat div{margin:2px 0;overflow-wrap:anywhere}
-.cin{display:flex;gap:4px;margin-top:6px}
-.note{color:var(--mute);font-size:12px;margin:6px 0}
-.reels{height:76vh;max-width:380px;margin:10px auto;overflow-y:scroll;scroll-snap-type:y mandatory;border:1px solid var(--line);background:#000}
-.reel{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative}
-.reel video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
-.ov{position:absolute;left:0;right:0;bottom:0;padding:30px 10px 10px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));text-shadow:0 1px 2px #000}
-.ov .lk,.ov a{color:#fff}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 Arial,Helvetica,sans-serif}
+h1{text-align:center;color:var(--head);font-size:42px;letter-spacing:-2px;margin:28px 0 14px}
+.card{background:var(--box);border:1px solid var(--line);padding:10px 14px 14px;max-width:420px;margin:12px auto}
+.card h2{margin:-10px -14px 10px;background:var(--head);color:#fff;font-size:13px;padding:4px 10px}
+label{display:block;margin:8px 0 2px;font-weight:700}
+input[type=text],input[type=email],input[type=password]{width:100%;padding:5px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:4px 14px;cursor:pointer;margin:8px 6px 0 0}
+button:hover{border-color:var(--head)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.tabs{display:flex;gap:12px;margin-bottom:6px}
+.tabs button{border:0;background:none;padding:0;margin:0;font-weight:700;color:var(--link)}
+.tabs button.on{color:var(--head);text-decoration:underline}
+.msg{min-height:1.2em;margin-top:8px;font-weight:700;color:var(--head)}
+.ok{color:var(--name)}
+.av{width:96px;height:96px;object-fit:cover;border:1px solid var(--line);display:block}
+.row{display:flex;gap:14px;align-items:center}
 .hide{display:none!important}
+.note{color:#777;font-size:12px}
 </style>
 </head>
 <body>
-<div id="app"><div class="wrap"><p class="note" style="text-align:center;margin-top:60px">Bağlanıyor…</p></div></div>
-<script>
-(async function(){
-var app=document.getElementById("app");
-var BOARDS=[["n","Genel"],["v","Video"],["m","Müzik"],["s","Sohbet"],["r","Reels"],["d","Mesajlar"],["k","Topluluklar"]];
-var S={uid:null,name:null,owner:false,board:"n",thread:null,anon:false,subs:[]};
-var db=null,assets=null,user=null;
-function h(t,a){var e=document.createElement(t);a=a||{};for(var k in a){if(k==="on"){for(var v in a.on)e.addEventListener(v,a.on[v])}else if(k==="class")e.className=a[k];else e.setAttribute(k,a[k])}
-for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c==null)continue;(Array.isArray(c)?c:[c]).forEach(function(x){e.append(x instanceof Node?x:document.createTextNode(String(x)))})}return e}
-function clear(){onC=null;S.subs.forEach(function(u){try{u()}catch(e){}});S.subs=[]}
-function mount(){clear();app.textContent="";for(var i=0;i<arguments.length;i++)app.append(arguments[i])}
-function logo(){return h("div",{class:"logo"},h("h1",{},"NAPPAG"),h("small",{},"konuş, paylaş, izle"))}
-function tm(t){return new Date(t).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"})}
-function pid(u){return(u||"").replace(/[^a-z0-9]/gi,"").slice(0,6)}
-function bodyEl(t){var d=h("div",{class:"body"});String(t||"").split("\n").forEach(function(l,i,a){d.append(l.charAt(0)===">"?h("span",{class:"q"},l):l);if(i<a.length-1)d.append(document.createElement("br"))});return d}
+<h1>NAPPAG</h1>
 
-// -------- giriş kapısı
-function gate(msg){mount(logo(),h("div",{class:"card"},h("h2",{},"Giriş gerekli"),h("p",{},msg)))}
-if(!window.claude){gate("Bu sayfa Claude içinde açılmalı.");return}
-var t0=setTimeout(function(){gate("Sunucuya ulaşılamıyor. Birazdan yeniden dene.")},12000);
-try{db=await claude.use("db");user=await claude.use("user");assets=await claude.use("assets")}catch(e){}
-clearTimeout(t0);
-if(!db||!user){gate("NAPPAG’a kayıt olmak için davetli olman ve claude.ai hesabınla giriş yapman gerekiyor. Davet bağlantısını sayfanın sahibinden iste.");return}
-S.uid=await user.id();try{S.owner=await user.isOwner()}catch(e){}
-var can=true;try{var cw=await user.can("data.write");if(cw===false)can=false}catch(e){}
+<div id="setup" class="card hide"><h2>Kurulum gerekli</h2><p>Dosyadaki <b>firebaseConfig</b> alanını kendi Firebase proje bilgilerinle doldur.</p></div>
 
-async function profile(){try{var s=await db.doc("users/"+S.uid).get();return s.exists?s.data():null}catch(e){return null}}
-var me=await profile();
+<div id="authBox" class="card hide">
+<h2>Hesap</h2>
+<div class="tabs"><button id="tLogin" class="on">Giriş yap</button><button id="tReg">Kayıt ol</button></div>
+<button id="google" style="width:100%;margin:4px 0 10px">Google ile devam et</button>
+<form id="f">
+<div id="nameRow" class="hide"><label for="nm">Kullanıcı adı</label><input id="nm" type="text" maxlength="24" autocomplete="nickname"></div>
+<label for="em">E-posta</label><input id="em" type="email" autocomplete="email" required>
+<label for="pw">Şifre</label><input id="pw" type="password" minlength="6" autocomplete="current-password" required>
+<div id="phRow" class="hide"><label for="ph">Profil fotoğrafı (isteğe bağlı)</label><input id="ph" type="file" accept="image/*"></div>
+<button id="go" type="submit">Giriş yap</button><button id="forgot" type="button">Şifremi unuttum</button>
+</form>
+<div id="msg" class="msg" role="status"></div>
+</div>
 
-function authScreen(){
-var err=h("div",{class:"err"});
-if(me){
-mount(logo(),h("div",{class:"card"},h("h2",{},"Giriş yap"),h("p",{},"Tekrar hoş geldin, ",h("b",{class:"meta"},h("span",{class:"n"},me.name)),"."),
-h("button",{class:"btn",on:{click:function(){S.name=me.name;enter()}}},"Giriş yap")));
-return}
-var nm=h("input",{type:"text",maxlength:"16",placeholder:"3-16 karakter, harf/rakam/_"}),pf=h("input",{type:"file",accept:"image/*"});
-mount(logo(),h("div",{class:"card"},h("h2",{},"Kayıt ol"),
-!can?h("p",{class:"err"},"Hesabın yalnızca okuma yetkisinde. Yazabilmek için sahibinden katılımcı yetkisi iste."):null,
-h("label",{},"Kullanıcı adı"),nm,h("label",{},"Profil fotoğrafı (isteğe bağlı)"),pf,
-h("p",{class:"note"},"Şifre yok: hesabın claude.ai kimliğine bağlanır (claude.ai’ye Google ile giriş yaptıysan, hesabın Google hesabına bağlıdır). Aynı kullanıcı adı iki kişiye verilmez."),
-h("button",{class:"btn",on:{click:async function(){
-var v=nm.value.trim();err.textContent="";
-if(!/^[A-Za-z0-9_]{3,16}$/.test(v)){err.textContent="Kullanıcı adı 3-16 karakter olmalı; harf, rakam veya _ kullan.";return}
-try{var q=await db.collection("users").where("lower","==",v.toLowerCase()).get();
-if(q.docs.length){err.textContent="Bu kullanıcı adı alınmış.";return}
-var av=null;try{if(pf.files&&pf.files[0]){av=await shrink(pf.files[0])}}catch(e){}
-await db.doc("users/"+S.uid).set({uid:S.uid,name:v,lower:v.toLowerCase(),t:Date.now(),av:av});
-me={name:v,uid:S.uid,av:av};S.name=v;enter()}catch(e){err.textContent="Kayıt yapılamadı. Yazma yetkin olmayabilir."}}}},"Kayıt ol"),err));
+<div id="meBox" class="card hide">
+<h2>Profilim</h2>
+<div class="row"><img id="myav" class="av" alt="Profil fotoğrafı"><div><b id="myname"></b><div class="note" id="myemail"></div></div></div>
+<label for="np">Profil fotoğrafını değiştir</label><input id="np" type="file" accept="image/*">
+<label for="nn">Kullanıcı adını değiştir</label><input id="nn" type="text" maxlength="24"><button id="saveName">Adı kaydet</button>
+<div id="pwBox">
+<label for="op">Şifreyi değiştir: mevcut şifre</label><input id="op" type="password" autocomplete="current-password">
+<label for="npw">Yeni şifre</label><input id="npw" type="password" minlength="6" autocomplete="new-password"><button id="savePw">Şifreyi kaydet</button>
+</div>
+<button id="out">Çıkış yap</button>
+<div id="msg2" class="msg" role="status"></div>
+</div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,updatePassword,sendPasswordResetEmail,reauthenticateWithCredential,EmailAuthProvider}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,getDoc,setDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// 1) Firebase konsolundan aldığın bilgileri buraya yapıştır
+const firebaseConfig={apiKey:"BURAYA",authDomain:"BURAYA.firebaseapp.com",projectId:"BURAYA",appId:"BURAYA"};
+
+const $=id=>document.getElementById(id);
+if(firebaseConfig.apiKey==="BURAYA"){$("setup").classList.remove("hide")}else{
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+let mode="login";
+const ERR={"auth/invalid-credential":"E-posta ya da şifre yanlış.","auth/email-already-in-use":"Bu e-posta zaten kayıtlı.","auth/weak-password":"Şifre en az 6 karakter olmalı.","auth/invalid-email":"E-posta geçersiz.","auth/popup-closed-by-user":"Google penceresi kapatıldı.","auth/requires-recent-login":"Güvenlik için çıkış yapıp tekrar giriş yap.","auth/wrong-password":"Mevcut şifre yanlış."};
+const say=(el,t,ok)=>{el.textContent=t;el.className="msg"+(ok?" ok":"")};
+const bad=(el,e)=>say(el,ERR[e.code]||"İşlem yapılamadı: "+(e.code||e.message));
+
+function shrink(f){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=()=>no(new Error("read"));r.onload=()=>{const im=new Image();im.onload=()=>{const s=160,c=document.createElement("canvas");c.width=c.height=s;const m=Math.min(im.width,im.height);c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,s,s);ok(c.toDataURL("image/jpeg",.75))};im.onerror=()=>no(new Error("img"));im.src=r.result};r.readAsDataURL(f)})}
+
+function setMode(m){mode=m;const reg=m==="reg";
+$("tLogin").className=reg?"":"on";$("tReg").className=reg?"on":"";
+$("nameRow").classList.toggle("hide",!reg);$("phRow").classList.toggle("hide",!reg);
+$("go").textContent=reg?"Kayıt ol":"Giriş yap";$("forgot").classList.toggle("hide",reg);
+$("pw").autocomplete=reg?"new-password":"current-password";say($("msg"),"")}
+$("tLogin").onclick=()=>setMode("login");$("tReg").onclick=()=>setMode("reg");
+
+async function ensureProfile(u,name,av){
+const ref=doc(db,"users",u.uid),s=await getDoc(ref);
+if(!s.exists())await setDoc(ref,{name:name||u.displayName||u.email.split("@")[0],av:av||u.photoURL||null,t:Date.now()})}
+
+$("google").onclick=async()=>{try{const r=await signInWithPopup(auth,new GoogleAuthProvider());await ensureProfile(r.user)}catch(e){bad($("msg"),e)}};
+
+$("f").onsubmit=async e=>{e.preventDefault();say($("msg"),"");
+try{
+if(mode==="reg"){
+const n=$("nm").value.trim();if(n.length<3){say($("msg"),"Kullanıcı adı en az 3 karakter olmalı.");return}
+const r=await createUserWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value);
+let av=null;if($("ph").files[0]){try{av=await shrink($("ph").files[0])}catch(x){}}
+await updateProfile(r.user,{displayName:n});await ensureProfile(r.user,n,av);
+}else{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}
+}catch(x){bad($("msg"),x)}};
+
+$("forgot").onclick=async()=>{const m=$("em").value.trim();if(!m){say($("msg"),"Önce e-posta adresini yaz.");return}
+try{await sendPasswordResetEmail(auth,m);say($("msg"),"Sıfırlama bağlantısı e-postana gönderildi.",true)}catch(x){bad($("msg"),x)}};
+
+async function showMe(u){
+const s=await getDoc(doc(db,"users",u.uid)),d=s.exists()?s.data():{};
+$("myname").textContent=d.name||u.displayName||"Kullanıcı";$("myemail").textContent=u.email;$("nn").value=d.name||"";
+const img=$("myav");img.src=d.av||"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#AF0A0F"/><text x="48" y="64" font-size="48" fill="#fff" text-anchor="middle" font-family="Arial">'+(d.name||"?").charAt(0).toUpperCase()+'</text></svg>');
+$("pwBox").classList.toggle("hide",!u.providerData.some(p=>p.providerId==="password"))}
+
+$("np").onchange=async()=>{const f=$("np").files[0];if(!f)return;say($("msg2"),"Fotoğraf yükleniyor…");
+try{await setDoc(doc(db,"users",auth.currentUser.uid),{av:await shrink(f)},{merge:true});await showMe(auth.currentUser);say($("msg2"),"Fotoğraf güncellendi.",true)}catch(x){say($("msg2"),"Fotoğraf yüklenemedi. Bir resim dosyası seç.")}};
+
+$("saveName").onclick=async()=>{const n=$("nn").value.trim();if(n.length<3){say($("msg2"),"Kullanıcı adı en az 3 karakter olmalı.");return}
+try{await updateProfile(auth.currentUser,{displayName:n});await setDoc(doc(db,"users",auth.currentUser.uid),{name:n},{merge:true});await showMe(auth.currentUser);say($("msg2"),"Ad güncellendi.",true)}catch(x){bad($("msg2"),x)}};
+
+$("savePw").onclick=async()=>{const u=auth.currentUser;
+try{await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,$("op").value));await updatePassword(u,$("npw").value);$("op").value=$("npw").value="";say($("msg2"),"Şifre güncellendi.",true)}catch(x){bad($("msg2"),x)}};
+
+$("out").onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,u=>{
+$("authBox").classList.toggle("hide",!!u);$("meBox").classList.toggle("hide",!u);
+if(u)showMe(u).catch(()=>{});else setMode("login")});
 }
-
-// -------- ortak üst çubuk
-function topbar(){
-var tabs=h("span",{class:"tabs"});BOARDS.forEach(function(b,i){tabs.append(i?" / ":"[ ",h("a",{class:S.board===b[0]?"on":"",on:{click:function(){S.board=b[0];S.thread=null;home()}}},"/"+b[0]+"/ "+b[1]))});tabs.append(" ]");
-return h("div",{class:"top"},tabs,h("span",{class:"sp"}),h("button",{class:"lk",on:{click:function(){profileView(S.uid)}}},"[Profilim]"),h("span",{},S.name+(S.owner?" (yönetici)":"")),
-h("button",{class:"lk",on:{click:function(){document.documentElement.dataset.theme=(document.documentElement.dataset.theme==="dark"?"light":"dark")}}},"[Tema]"),
-h("button",{class:"lk",on:{click:function(){S.name=null;authScreen()}}},"[Çıkış]"))}
-
-function home(){if(S.board==="s")chatView();else if(S.board==="r")reelsView();else if(S.board==="d")dmView();else if(S.board==="k")commView();else if(S.board==="u")profileView(S.pu||S.uid);else if(S.thread)threadView();else boardView()}
-
-// -------- gönderi formu
-function postForm(kind,onSend){
-var sub=h("input",{type:"text",maxlength:"80"}),txt=h("textarea",{maxlength:"4000"}),file=h("input",{type:"file",accept:"image/*"}),an=h("input",{type:"checkbox"}),err=h("div",{class:"err"});
-var btn=h("button",{class:"btn",on:{click:async function(){
-var b=txt.value.trim();if(!b&&!(file.files&&file.files[0])){err.textContent="Bir şey yaz ya da resim ekle.";return}
-btn.disabled=true;err.textContent="";
-var img=null;
-try{if(file.files&&file.files[0]&&assets){var r=await assets.upload(file.files[0]);img=r.url}}catch(e){err.textContent="Resim yüklenemedi, yazı gönderiliyor.";}
-try{await onSend({subject:sub.value.trim(),body:b,img:img,anon:an.checked});txt.value="";sub.value="";file.value=""}catch(e){err.textContent="Gönderilemedi. Yazma yetkin olmayabilir."}
-btn.disabled=false}}},kind);
-var f=h("div",{class:"form"},
-kind==="Konu aç"?[h("b",{},"Konu"),sub]:null,
-h("b",{},"Yorum"),txt,
-assets?[h("b",{},"Resim"),file]:null,
-h("b",{},"Seçenek"),h("label",{},an," Anonim paylaş"),
-h("span"),h("div",{},btn," ",err));
-f.txt=txt;return f}
-
-function nameOf(p){return p.anon?"Anonim":p.name}
-function postEl(p,isOp,onNo,onDel){
-var m=h("div",{class:"meta"},isOp&&p.subject?[h("span",{class:"s"},p.subject)," "]:null,p.anon?null:[avEl(p.uid,16)," "],p.anon?h("span",{class:"n"},"Anonim"):h("a",{class:"n",on:{click:function(){profileView(p.uid)}}},p.name)," ",tm(p.t)," ",
-h("span",{},"ID:"+pid(p.uid))," ",h("span",{class:"no",on:{click:function(){onNo(p.n)}}},"No."+p.n),
-S.owner||p.uid===S.uid?[" ",h("button",{class:"lk",on:{click:onDel}},"[sil]")]:null);
-var el=h("div",{class:isOp?"op post":"rep post",id:"p"+p.n},m,p.img?h("div",{class:"fl"},h("a",{href:p.img,target:"_blank",rel:"noopener"},h("img",{src:p.img,alt:"Ek resim"}))):null,bodyEl(p.body));
-return el}
-
-// -------- pano
-function boardView(){
-var list=h("div"),loading=h("p",{class:"note"},"Konular yükleniyor…");
-var form=postForm("Konu aç",async function(d){
-if(!d.body&&!d.img)throw 0;
-var n=Date.now()%100000000;
-await db.collection("threads").doc("t"+n).set({n:n,b:S.board,subject:d.subject,body:d.body,img:d.img,anon:d.anon,name:S.name,uid:S.uid,t:Date.now(),bump:Date.now(),rc:0})});
-mount(topbar(),h("div",{class:"wrap"},logo(),S.board.indexOf("c_")===0?[h("a",{on:{click:function(){commView()}}},"[Topluluklar]"),commHead()]:null,hr0(),form,hr0(),loading,list));
-if(S.board.indexOf("c_")===0)onC=S.hd;
-var tm2=setTimeout(function(){loading.textContent="Veriye ulaşılamıyor, eski olabilir."},10000);
-S.subs.push(db.collection("threads").orderBy("bump","desc").limit(80).onSnapshot(function(snap){
-clearTimeout(tm2);loading.textContent="";list.textContent="";
-var rows=snap.docs.map(function(d){return d.data()}).filter(function(x){return x.b===S.board});
-if(!rows.length){loading.textContent="Bu panoda henüz konu yok. İlk konuyu sen aç.";return}
-rows.forEach(function(p){
-var th=h("div",{class:"thread"},postEl(p,true,function(n){openThread(p,">>"+n+"\n")},function(){delThread(p)}),
-h("div",{class:"omit"},p.rc+" yanıt  ",h("a",{on:{click:function(){openThread(p)}}},"[Konuyu aç]")));
-list.append(th,h("hr"))})},function(){loading.textContent="Konular okunamadı."}))}
-function hr0(){return h("hr")}
-async function delThread(p){if(!confirm("Bu konu silinsin mi?"))return;try{await db.doc("threads/t"+p.n).delete()}catch(e){}}
-function openThread(p,pre){S.thread=p;S.pre=pre||"";threadView()}
-
-// -------- konu sayfası
-function threadView(){
-var p=S.thread,list=h("div"),op=h("div");
-var form=postForm("Yanıtla",async function(d){
-if(!d.body&&!d.img)throw 0;
-var n=Date.now()%100000000;
-await db.doc("threads/t"+p.n+"/replies/r"+n).set({n:n,body:d.body,img:d.img,anon:d.anon,name:S.name,uid:S.uid,t:Date.now()});
-p.rc=(p.rc||0)+1;await db.doc("threads/t"+p.n).update({rc:p.rc,bump:Date.now()})});
-if(S.pre)form.txt.value=S.pre;
-function quote(n){form.txt.value+=">>"+n+"\n";form.txt.focus()}
-op.append(postEl(p,true,quote,function(){delThread(p);S.thread=null;home()}));
-mount(topbar(),h("div",{class:"wrap"},logo(),h("a",{on:{click:function(){S.thread=null;home()}}},"[Panoya dön]"),hr0(),form,hr0(),op,list));
-S.subs.push(db.collection("threads/t"+p.n+"/replies").orderBy("t","asc").limit(500).onSnapshot(function(snap){
-list.textContent="";snap.docs.forEach(function(d){var r=d.data();
-list.append(postEl(r,false,quote,async function(){if(confirm("Bu yanıt silinsin mi?")){try{await db.doc("threads/t"+p.n+"/replies/r"+r.n).delete()}catch(e){}}}))})}))}
-
-// -------- sohbet odası
-function chatView(){
-var box=h("div",{class:"chat"}),inp=h("input",{type:"text",maxlength:"300",placeholder:"Mesaj yaz"}),err=h("div",{class:"err"});
-async function send(){var v=inp.value.trim();if(!v)return;inp.value="";try{await db.collection("chat").add({name:S.name,uid:S.uid,body:v,t:Date.now()})}catch(e){err.textContent="Mesaj gönderilemedi."}}
-inp.addEventListener("keydown",function(e){if(e.key==="Enter")send()});
-mount(topbar(),h("div",{class:"wrap"},logo(),h("p",{class:"note"},"Genel sohbet: giriş yapmış herkes tüm mesajları görür. Özel mesajlaşma yerine geçmez; kişisel bilgi paylaşma."),box,h("div",{class:"cin"},inp,h("button",{class:"btn",on:{click:send}},"Gönder")),err));
-S.subs.push(db.collection("chat").orderBy("t","desc").limit(80).onSnapshot(function(snap){
-box.textContent="";snap.docs.slice().reverse().forEach(function(d){var m=d.data();
-box.append(h("div",{},h("span",{class:"meta"},tm(m.t)+" "),h("b",{class:"n"},m.name+": "),m.body))});box.scrollTop=box.scrollHeight}))}
-
-// -------- ortak veri, profil, takip
-var U={},F={},L={},G=[];
-function enter(){
-if(!G.length){
-G.push(db.collection("users").limit(1000).onSnapshot(function(s){U={};s.docs.forEach(function(d){var x=d.data();if(x.uid)U[x.uid]=x})}));
-G.push(db.collection("follows").limit(2000).onSnapshot(function(s){F={};s.docs.forEach(function(d){var x=d.data();F[x.a+"_"+x.b]=x})}));
-G.push(db.collection("communities").limit(300).onSnapshot(function(s){C={};s.docs.forEach(function(d){var x=d.data();C[x.id]=x});cb()}));
-G.push(db.collection("memberships").limit(3000).onSnapshot(function(s){MB={};s.docs.forEach(function(d){var x=d.data();MB[x.c+"_"+x.u]=x});cb()}));
-G.push(db.collection("requests").limit(2000).onSnapshot(function(s){RQ={};s.docs.forEach(function(d){var x=d.data();RQ[x.c+"_"+x.u]=x});cb()}));
-if(me&&!me.uid){Promise.resolve(db.doc("users/"+S.uid).update({uid:S.uid})).catch(function(){})}
-}
-home()}
-function shrink(f){return new Promise(function(ok,no){var r=new FileReader();r.onerror=function(){no(new Error("read"))};r.onload=function(){var im=new Image();im.onload=function(){var s=160,c=document.createElement("canvas");c.width=s;c.height=s;var m=Math.min(im.width,im.height);c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,s,s);ok(c.toDataURL("image/jpeg",.75))};im.onerror=function(){no(new Error("img"))};im.src=r.result};r.readAsDataURL(f)})}
-function avEl(uid,sz){var u=U[uid]||{};var s="width:"+sz+"px;height:"+sz+"px;vertical-align:middle;border:1px solid var(--line)";
-return u.av?h("img",{src:u.av,alt:"",style:s+";object-fit:cover"}):h("span",{style:s+";display:inline-flex;align-items:center;justify-content:center;background:var(--head);color:#fff;font-weight:700;font-size:"+Math.round(sz*.55)+"px"},(u.name||"?").charAt(0).toUpperCase())}
-function isF(a,b){return !!F[a+"_"+b]}
-async function toggleF(b){var id=S.uid+"_"+b,r=db.doc("follows/"+id);if(F[id]){delete F[id];await r.delete()}else{F[id]={a:S.uid,b:b};await r.set({a:S.uid,b:b,t:Date.now()})}}
-function cnt(uid){var f=0,g=0;for(var k in F){if(F[k].b===uid)f++;if(F[k].a===uid)g++}return[f,g]}
-function profileView(uid){
-S.board="u";S.thread=null;S.pu=uid;
-var u=U[uid]||(uid===S.uid?me:{name:"Bilinmiyor"}),c=cnt(uid),err=h("div",{class:"err"});
-var card=h("div",{class:"card",style:"max-width:560px"},h("h2",{},"Profil"),h("div",{},avEl(uid,96)," ",h("b",{class:"n"},u.name||"?")),h("p",{},u.bio||"Henüz bir şey yazılmamış."),h("p",{},c[0]+" takipçi, "+c[1]+" takip"));
-if(uid===S.uid){
-var bio=h("textarea",{maxlength:"200",style:"min-height:50px"}),file=h("input",{type:"file",accept:"image/*"});bio.value=u.bio||"";
-file.addEventListener("change",async function(){if(!file.files[0])return;err.textContent="Fotoğraf yükleniyor…";try{var av=await shrink(file.files[0]);await db.doc("users/"+uid).update({av:av});U[uid]=Object.assign({},U[uid]||me,{av:av});profileView(uid)}catch(e){err.textContent="Fotoğraf yüklenemedi. Bir resim dosyası seç."}});
-card.append(h("label",{},"Hakkında"),bio,[h("label",{},"Profil fotoğrafı (seçince otomatik yüklenir)"),file],h("p"),h("button",{class:"btn",on:{click:async function(){err.textContent="";
-try{var up={bio:bio.value.trim()};if(file.files&&file.files[0]){up.av=await shrink(file.files[0])}
-await db.doc("users/"+uid).update(up);U[uid]=Object.assign({},U[uid]||me,up);profileView(uid)}catch(e){err.textContent="Kaydedilemedi."}}}},"Kaydet"),err)
-}else{
-var fb=h("button",{class:"btn",on:{click:async function(){fb.disabled=true;try{await toggleF(uid)}catch(e){}profileView(uid)}}},isF(S.uid,uid)?"Takibi bırak":"Takip et");
-card.append(fb," ",h("button",{class:"btn",on:{click:function(){S.peer=uid;S.board="d";home()}}},"Mesaj gönder"),err)}
-var mem=h("div",{class:"card",style:"max-width:560px"},h("h2",{},"Üyeler"));
-Object.keys(U).forEach(function(k){mem.append(h("div",{style:"margin:3px 0"},avEl(k,24)," ",h("a",{class:"n",on:{click:function(){profileView(k)}}},U[k].name),isF(S.uid,k)?" (takip ediliyor)":""))});
-mount(topbar(),h("div",{class:"wrap"},logo(),card,mem))}
-
-// -------- kaydırmalı videolar
-function reelsView(){
-var box=h("div",{class:"reels"}),cap=h("input",{type:"text",maxlength:"120",placeholder:"Açıklama"}),file=h("input",{type:"file",accept:"video/*"}),err=h("div",{class:"err"});
-var up=h("button",{class:"btn",on:{click:async function(){
-if(!file.files||!file.files[0]){err.textContent="Bir video seç.";return}
-up.disabled=true;err.textContent="Yükleniyor…";
-try{var r=await assets.upload(file.files[0]);var n=Date.now();await db.doc("videos/v"+n).set({id:"v"+n,url:r.url,cap:cap.value.trim(),uid:S.uid,t:n});err.textContent="";file.value="";cap.value=""}catch(e){err.textContent="Yüklenemedi (en fazla 32 MB; yükleme yetkin olmayabilir)."}up.disabled=false}}},"Video yükle");
-var io=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target.querySelector("video");if(e.isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){})}else v.pause()})},{root:box,threshold:.7});
-S.subs.push(function(){io.disconnect()});
-function lk(id){var n=0;for(var k in L)if(L[k].v===id)n++;return n}
-function upd(){box.querySelectorAll("[data-lk]").forEach(function(b){var id=b.getAttribute("data-lk");b.textContent=(L[id+"_"+S.uid]?"♥ ":"♡ ")+lk(id)})}
-mount(topbar(),h("div",{class:"wrap"},logo(),assets?h("div",{class:"form"},h("b",{},"Video"),file,h("b",{},"Açıklama"),cap,h("span"),h("div",{},up," ",err)):h("p",{class:"note"},"Video yüklemek için yükleme yetkin yok; izleyebilirsin."),h("p",{class:"note",style:"text-align:center"},"Yukarı ya da aşağı kaydır. Ses için 🔇 düğmesine dokun."),box));
-S.subs.push(db.collection("likes").limit(2000).onSnapshot(function(s){L={};s.docs.forEach(function(d){var x=d.data();L[x.v+"_"+x.u]=x});upd()}));
-S.subs.push(db.collection("videos").orderBy("t","desc").limit(40).onSnapshot(function(s){
-io.disconnect();box.textContent="";
-if(!s.docs.length){box.append(h("p",{class:"note",style:"color:#fff;padding:20px"},"Henüz video yok. İlkini sen yükle."));return}
-s.docs.forEach(function(d){var x=d.data();
-var v=h("video",{src:x.url,loop:"",playsinline:"",preload:"metadata"});v.muted=true;
-v.addEventListener("click",function(){if(v.paused)v.play();else v.pause()});
-var like=h("button",{class:"lk","data-lk":x.id,on:{click:async function(){var id=x.id+"_"+S.uid;try{if(L[id]){delete L[id];upd();await db.doc("likes/"+id).delete()}else{L[id]={v:x.id,u:S.uid};upd();await db.doc("likes/"+id).set({v:x.id,u:S.uid})}}catch(e){}}}},"♡ 0");
-var snd=h("button",{class:"lk",on:{click:function(){v.muted=!v.muted;snd.textContent=v.muted?"🔇":"🔊"}}},"🔇");
-var fb=null;if(x.uid!==S.uid){fb=h("button",{class:"lk",on:{click:async function(){try{await toggleF(x.uid)}catch(e){}fb.textContent=isF(S.uid,x.uid)?"[Takipte]":"[Takip et]"}}},isF(S.uid,x.uid)?"[Takipte]":"[Takip et]")}
-box.append(h("div",{class:"reel"},v,h("div",{class:"ov"},avEl(x.uid,20)," ",h("a",{on:{click:function(){profileView(x.uid)}}},"@"+((U[x.uid]||{}).name||"?")),fb?[" ",fb]:null,h("div",{},x.cap||""),like," ",snd)))});
-box.querySelectorAll(".reel").forEach(function(r){io.observe(r)});upd()}))}
-
-// -------- özel mesajlar
-function dmView(){
-var list=h("div",{class:"card",style:"max-width:none;margin:8px 0"}),pane=h("div",{class:"chat"}),head=h("b",{}),inp=h("input",{type:"text",maxlength:"500",placeholder:"Mesaj yaz"}),to=h("input",{type:"text",placeholder:"Kullanıcı adı",style:"max-width:200px"}),err=h("div",{class:"err"}),M=[];
-function pname(p){return(U[p]||{}).name||"Bilinmiyor"}
-function draw(){
-var peers={};M.forEach(function(m){var p=m.a===S.uid?m.b:m.a;if(!peers[p]||peers[p].t<m.t)peers[p]=m});
-list.textContent="";list.append(h("h2",{},"Sohbetler"));
-var ks=Object.keys(peers).sort(function(a,b){return peers[b].t-peers[a].t});
-ks.forEach(function(p){list.append(h("div",{style:"margin:3px 0"},avEl(p,20)," ",h("a",{class:p===S.peer?"n":"",on:{click:function(){S.peer=p;draw()}}},pname(p)),": "+peers[p].body.slice(0,30)))});
-if(!ks.length)list.append(h("p",{class:"note"},"Henüz sohbet yok. Yukarıdan bir kullanıcı adı yazarak başlat."));
-pane.textContent="";
-if(!S.peer){head.textContent="Bir sohbet seç ya da yeni başlat.";return}
-head.textContent=pname(S.peer);
-M.filter(function(m){return m.a===S.peer||m.b===S.peer}).reverse().forEach(function(m){pane.append(h("div",{},h("span",{class:"meta"},tm(m.t)+" "),h("b",{class:m.a===S.uid?"n":"s"},(m.a===S.uid?"Sen":pname(m.a))+": "),m.body))});pane.scrollTop=pane.scrollHeight}
-async function send(){var v=inp.value.trim();if(!v||!S.peer)return;inp.value="";err.textContent="";var t=Date.now();M.unshift({a:S.uid,b:S.peer,body:v,t:t});draw();try{await db.collection("dms").add({a:S.uid,b:S.peer,body:v,t:t})}catch(e){err.textContent="Mesaj gönderilemedi."}}
-inp.addEventListener("keydown",function(e){if(e.key==="Enter")send()});
-var nb=h("button",{class:"btn",on:{click:function(){var q=to.value.trim().toLowerCase(),f=null;Object.keys(U).forEach(function(k){if(k!==S.uid&&(U[k].lower||"")===q)f=k});if(!f){err.textContent="Kullanıcı bulunamadı.";return}err.textContent="";S.peer=f;to.value="";draw()}}},"Sohbet başlat");
-mount(topbar(),h("div",{class:"wrap"},logo(),h("p",{class:"note"},"Mesajlar arayüzde yalnızca senin ve alıcının ekranında görünür. Ancak bu sistemde gerçek uçtan uca gizlilik yok; sayfa sahibi teknik olarak okuyabilir. Hassas bilgi yazma."),h("div",{},to," ",nb),list,head,pane,h("div",{class:"cin"},inp,h("button",{class:"btn",on:{click:send}},"Gönder")),err));
-S.subs.push(db.collection("dms").orderBy("t","desc").limit(400).onSnapshot(function(s){M=s.docs.map(function(d){return d.data()}).filter(function(m){return m.a===S.uid||m.b===S.uid});draw()}))}
-
-// -------- topluluklar
-var C={},MB={},RQ={},onC=null;
-function cb(){if(onC)onC()}
-function uname(u){return(U[u]||{}).name||"?"}
-async function joinC(id){var c=C[id],k=id+"_"+S.uid;try{if(c.priv){RQ[k]={c:id,u:S.uid};await db.doc("requests/"+k).set({c:id,u:S.uid,t:Date.now()})}else{MB[k]={c:id,u:S.uid,role:"member"};await db.doc("memberships/"+k).set({c:id,u:S.uid,role:"member",t:Date.now()})}}catch(e){}}
-function commView(){
-S.board="k";S.thread=null;
-var nm=h("input",{type:"text",maxlength:"30"}),ds=h("input",{type:"text",maxlength:"120"}),pv=h("input",{type:"checkbox"}),err=h("div",{class:"err"}),list=h("div");
-var mk=h("button",{class:"btn",on:{click:async function(){
-var n=nm.value.trim();err.textContent="";if(n.length<3){err.textContent="Topluluk adı en az 3 karakter olmalı.";return}
-var t=Date.now(),id="c"+t,o={id:id,name:n,desc:ds.value.trim(),owner:S.uid,priv:pv.checked,t:t};
-try{await db.doc("communities/"+id).set(o);await db.doc("memberships/"+id+"_"+S.uid).set({c:id,u:S.uid,role:"owner",t:t});C[id]=o;MB[id+"_"+S.uid]={c:id,u:S.uid,role:"owner"};openComm(id)}catch(e){err.textContent="Topluluk kurulamadı. Yazma yetkin olmayabilir."}}}},"Topluluk kur");
-function draw(){list.textContent="";var ks=Object.keys(C).sort(function(a,b){return C[b].t-C[a].t});
-if(!ks.length)list.append(h("p",{class:"note"},"Henüz topluluk yok. İlkini sen kur."));
-ks.forEach(function(id){var c=C[id],k=id+"_"+S.uid,n=Object.keys(MB).filter(function(x){return MB[x].c===id}).length;
-var act=MB[k]?h("button",{class:"btn",on:{click:function(){openComm(id)}}},"Aç"):RQ[k]?h("span",{class:"note"},"İstek gönderildi, onay bekleniyor"):h("button",{class:"btn",on:{click:async function(){await joinC(id);draw()}}},c.priv?"Katılma isteği gönder":"Katıl");
-list.append(h("div",{class:"card",style:"max-width:none;margin:8px 0"},h("h2",{},c.name+(c.priv?" (özel)":" (açık)")),h("p",{},c.desc||""),h("p",{class:"note"},n+" üye"),act))})}
-mount(topbar(),h("div",{class:"wrap"},logo(),h("div",{class:"card",style:"max-width:560px"},h("h2",{},"Topluluk kur"),h("label",{},"Ad"),nm,h("label",{},"Açıklama"),ds,h("label",{},pv," Özel topluluk (üyeler onayla alınır)"),h("p"),mk,err),list));
-onC=draw;draw()}
-function openComm(id){
-var c=C[id];if(!c){commView();return}
-var k=id+"_"+S.uid;
-if(c.priv&&!MB[k]&&!S.owner){var st=h("div");
-var d=function(){st.textContent="";st.append(RQ[k]?h("p",{},"İsteğin gönderildi. Topluluk sahibi onaylayınca içeriği görebilirsin."):h("button",{class:"btn",on:{click:async function(){await joinC(id);d()}}},"Katılma isteği gönder"))};
-mount(topbar(),h("div",{class:"wrap"},logo(),h("div",{class:"card"},h("h2",{},c.name+" (özel topluluk)"),h("p",{},c.desc||"Bu topluluğun içeriği yalnızca üyelere açık."),st),h("a",{on:{click:function(){commView()}}},"[Topluluklara dön]")));d();onC=function(){if(MB[k])openComm(id);else d()};return}
-S.board="c_"+id;S.thread=null;boardView()}
-function commHead(){
-var id=S.board.slice(2),box=h("div",{class:"card",style:"max-width:560px"});
-function draw(){
-var c=C[id]||{name:"?",owner:""},isO=c.owner===S.uid||S.owner;box.textContent="";
-var ms=Object.keys(MB).filter(function(k){return MB[k].c===id}).map(function(k){return MB[k]});
-box.append(h("h2",{},c.name+(c.priv?" (özel topluluk)":" (açık topluluk)")),h("p",{},c.desc||""),h("p",{class:"note"},ms.length+" üye"));
-ms.forEach(function(m){box.append(h("div",{style:"margin:2px 0"},avEl(m.u,20)," ",h("a",{class:"n",on:{click:function(){profileView(m.u)}}},uname(m.u)),m.u===c.owner?" (kurucu)":"",isO&&m.u!==c.owner?[" ",h("button",{class:"lk",on:{click:async function(){delete MB[id+"_"+m.u];try{await db.doc("memberships/"+id+"_"+m.u).delete()}catch(e){}draw()}}},"[çıkar]")]:null))});
-if(isO){var rq=Object.keys(RQ).filter(function(k){return RQ[k].c===id});
-if(rq.length)box.append(h("p",{class:"meta s"},"Bekleyen katılma istekleri"));
-rq.forEach(function(k){var u=RQ[k].u;box.append(h("div",{style:"margin:2px 0"},avEl(u,20)," ",uname(u)," ",
-h("button",{class:"lk",on:{click:async function(){delete RQ[k];MB[id+"_"+u]={c:id,u:u,role:"member"};try{await db.doc("memberships/"+id+"_"+u).set({c:id,u:u,role:"member",t:Date.now()});await db.doc("requests/"+k).delete()}catch(e){}draw()}}},"[kabul et]")," ",
-h("button",{class:"lk",on:{click:async function(){delete RQ[k];try{await db.doc("requests/"+k).delete()}catch(e){}draw()}}},"[reddet]")))})}
-else if(MB[id+"_"+S.uid]){box.append(h("p"),h("button",{class:"btn",on:{click:async function(){delete MB[id+"_"+S.uid];try{await db.doc("memberships/"+id+"_"+S.uid).delete()}catch(e){}commView()}}},"Topluluktan ayrıl"))}
-if(c.priv)box.append(h("p",{class:"note"},"Özel içerik yalnızca arayüzde gizlenir; sayfa sahibi teknik olarak hepsini görebilir."))}
-S.hd=draw;draw();return box}
-
-authScreen();
-})();
 </script>
 </body>
 </html>
