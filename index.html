@@ -76,10 +76,10 @@ import{getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,createUserW
 import{getFirestore,doc,getDoc,setDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // 1) Firebase konsolundan aldığın bilgileri buraya yapıştır
-const firebaseConfig={apiKey:"BURAYA",authDomain:"BURAYA.firebaseapp.com",projectId:"BURAYA",appId:"BURAYA"};
+const firebaseConfig={apiKey:"AIzaSyCDY2vSq6EwDMfTjS7n8GkIqRubSXrfYwg",authDomain:"nappag-4c9c8.firebaseapp.com",projectId:"nappag-4c9c8",storageBucket:"nappag-4c9c8.firebasestorage.app",messagingSenderId:"355388347642",appId:"1:355388347642:web:4012e3546c33c2b469e543"};
 
 const $=id=>document.getElementById(id);
-if(firebaseConfig.apiKey==="BURAYA"){$("setup").classList.remove("hide")}else{
+if(!firebaseConfig.apiKey||firebaseConfig.apiKey==="BURAYA"){$("setup").classList.remove("hide")}else{
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 let mode="login",busy=false;
 const ERR={"auth/invalid-credential":"E-posta ya da şifre yanlış.","auth/email-already-in-use":"Bu e-posta zaten kayıtlı.","auth/weak-password":"Şifre en az 6 karakter olmalı.","auth/invalid-email":"E-posta geçersiz.","auth/popup-closed-by-user":"Google penceresi kapatıldı.","auth/requires-recent-login":"Güvenlik için çıkış yapıp tekrar giriş yap.","auth/wrong-password":"Mevcut şifre yanlış."};
