@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <title>NAPPAG</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+<meta name="theme-color" content="#AF0A0F">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NAPPAG">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link id="appleIconLink" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='7' fill='%23AF0A0F'/%3E%3Ccircle cx='24' cy='27' r='4.5' fill='%23ffffff'/%3E%3Ccircle cx='40' cy='27' r='4.5' fill='%23ffffff'/%3E%3Cline x1='22' y1='42' x2='42' y2='42' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='7' fill='%23AF0A0F'/%3E%3Ccircle cx='24' cy='27' r='4.5' fill='%23ffffff'/%3E%3Ccircle cx='40' cy='27' r='4.5' fill='%23ffffff'/%3E%3Cline x1='22' y1='42' x2='42' y2='42' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#EEF2FF;--box:#D6DAF0;--ink:#000;--line:#B7C5D9;--head:#AF0A0F;--on:#fff;--link:#34345C;--name:#117743;--sub:#0F0C5D;--quote:#789922;--mute:#666;color-scheme:light}
@@ -18,7 +21,7 @@ a,.lk{color:var(--link);cursor:pointer;background:none;border:0;font:inherit;pad
 a:hover,.lk:hover{color:var(--head);text-decoration:underline}
 button,input,textarea,select{font:inherit;touch-action:manipulation}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
-.top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);font-size:12px}
+.top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--line);font-size:12px}
 .top .sp{flex:1}.top .on{font-weight:700;color:var(--head)}
 .wrap{max-width:860px;margin:0 auto;padding:0 10px calc(64px + env(safe-area-inset-bottom))}
 .logo{text-align:center;margin:18px 0 8px}
@@ -84,7 +87,7 @@ textarea{min-height:84px;resize:vertical}
 :root[data-theme="dark"] .tcol-cyan{color:#38BDF8}
 :root[data-theme="dark"] .tcol-coral{color:#FB7185}
 :root[data-theme="dark"] .tcol-emerald{color:#4ADE80}
-.shorts-overlay{position:fixed;inset:0;background:rgba(12,13,16,.97);color:#fff;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px env(safe-area-inset-right) calc(12px + env(safe-area-inset-bottom)) env(safe-area-inset-left);touch-action:none}
+.shorts-overlay{position:fixed;inset:0;background:rgba(12,13,16,.97);color:#fff;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(12px + env(safe-area-inset-bottom)) env(safe-area-inset-left);touch-action:none}
 .shorts-top{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 .shorts-stage{flex:1;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;padding:6px 0}
 .shorts-card{width:100%;max-height:100%;background:#181a1f;border:1px solid #383c45;padding:10px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
@@ -98,7 +101,7 @@ textarea{min-height:84px;resize:vertical}
 }
 
 @media (max-width:768px){
-  .top{gap:6px 12px;padding:8px;font-size:13px}
+  .top{gap:6px 12px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;font-size:13px}
   .top a,.top button.lk{padding:4px 2px;min-height:30px;display:inline-flex;align-items:center}
   .logo{margin:12px 0 6px}
   .logo h1{font-size:34px}
@@ -172,9 +175,136 @@ const app = document.getElementById("app");
 
 const S = { u: null, view: "feed", arg: null, subArg: null, board: "n", subs: [], busy: false, peer: null, q: "" };
 let U = {}, F = {}, C = {}, gsubs = [], vidObserver = null, shortsPlaylist = [], shortsCleanup = null;
+let deferredInstallPrompt = null, canInstallPwa = false;
 const BOARDS = [["n", "Genel"], ["g", "Görsel"], ["m", "Müzik"], ["o", "Oyun"]];
 const MAX_INLINE_VIDEO_CHARS = 3200000;
 const MESSAGE_TOKEN_REWARD = 10;
+
+// ---------- PWA kurulumu (manifest + service worker)
+function createAppIconDataUrl(size = 192) {
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d");
+  if (!ctx) return "";
+  const pad = Math.round(size * 0.12);
+  const box = size - pad * 2;
+  const rad = Math.round(size * 0.11);
+
+  ctx.fillStyle = "#AF0A0F";
+  ctx.beginPath();
+  ctx.roundRect(pad, pad, box, box, rad);
+  ctx.fill();
+
+  ctx.fillStyle = "#FFFFFF";
+  const eyeY = Math.round(size * 0.42);
+  const eyeR = Math.max(4, Math.round(size * 0.07));
+  ctx.beginPath();
+  ctx.arc(Math.round(size * 0.375), eyeY, eyeR, 0, Math.PI * 2);
+  ctx.arc(Math.round(size * 0.625), eyeY, eyeR, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = Math.max(4, Math.round(size * 0.07));
+  ctx.lineCap = "round";
+  const mouthY = Math.round(size * 0.65);
+  ctx.beginPath();
+  ctx.moveTo(Math.round(size * 0.34), mouthY);
+  ctx.lineTo(Math.round(size * 0.66), mouthY);
+  ctx.stroke();
+
+  return c.toDataURL("image/png");
+}
+
+function setupPwa() {
+  try {
+    const icon192 = createAppIconDataUrl(192);
+    const icon512 = createAppIconDataUrl(512);
+    if (icon192) {
+      const appleLink = document.getElementById("appleIconLink");
+      if (appleLink) appleLink.href = icon192;
+    }
+    const manifest = {
+      name: "NAPPAG",
+      short_name: "NAPPAG",
+      start_url: "./",
+      scope: "./",
+      display: "standalone",
+      background_color: "#EEF2FF",
+      theme_color: "#AF0A0F",
+      orientation: "portrait-primary",
+      icons: [
+        icon192 ? { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" } : null,
+        icon512 ? { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" } : null
+      ].filter(Boolean)
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+    const mUrl = URL.createObjectURL(blob);
+    const mLink = document.createElement("link");
+    mLink.rel = "manifest";
+    mLink.href = mUrl;
+    document.head.append(mLink);
+  } catch (e) {}
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    const swCode = `
+      const CACHE_NAME = "nappag-pwa-v1";
+      self.addEventListener("install", event => {
+        event.waitUntil(
+          caches.open(CACHE_NAME).then(cache => cache.addAll(["./"]).catch(() => {}))
+        );
+        self.skipWaiting();
+      });
+      self.addEventListener("activate", event => {
+        event.waitUntil(
+          caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+        );
+        self.clients.claim();
+      });
+      self.addEventListener("fetch", event => {
+        if (event.request.method !== "GET") return;
+        const url = new URL(event.request.url);
+        if (url.origin !== location.origin) return;
+        event.respondWith(
+          fetch(event.request).then(res => {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(event.request, copy)).catch(() => {});
+            return res;
+          }).catch(() => caches.match(event.request))
+        );
+      });
+    `;
+    const swBlob = new Blob([swCode], { type: "application/javascript" });
+    const swUrl = URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swUrl).catch(() => {});
+  }
+}
+
+setupPwa();
+
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  canInstallPwa = true;
+  if (S.u) render(true);
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  canInstallPwa = false;
+  if (S.u) render(true);
+});
+
+async function triggerPwaInstall() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  try {
+    await deferredInstallPrompt.userChoice;
+  } catch (e) {}
+  deferredInstallPrompt = null;
+  canInstallPwa = false;
+  if (S.u) render(true);
+}
 
 const SHOP_FONTS = [
   { id: "font_serif", name: "Serif Klasik", price: 30, cls: "font-serif-vip", preview: "Klasik Serif İsim" },
@@ -761,7 +891,7 @@ const logo = () => h(
   "div",
   { class: "logo" },
   h("div", { class: "logo-row" }, logoMark(), h("h1", {}, "NAPPAG")),
-  h("div", { class: "note" }, "sürüm 4.2")
+  h("div", { class: "note" }, "sürüm 4.3-pwa")
 );
 
 // ---------- giriş / kayıt
@@ -1180,6 +1310,7 @@ function render(soft) {
       },
       "[" + t[1] + "]"
     )),
+    canInstallPwa ? h("button", { type: "button", class: "lk", style: "font-weight:700;color:var(--head)", on: { click: triggerPwaInstall } }, "[Yükle]") : null,
     h("span", { class: "sp" }),
     avEl(u.uid, 20),
     h("span", {}, uname(u.uid)),
