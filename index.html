@@ -58,8 +58,12 @@ textarea{min-height:80px;resize:vertical}
 .bar{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
 .bar input{max-width:260px}
 .badge{display:inline-block;font-size:11px;padding:1px 6px;border:1px solid var(--line);background:var(--bg);color:var(--sub);font-weight:700;margin-left:6px}
+.badge.adm{color:var(--head);border-color:var(--head)}
 .cbox{border:1px solid var(--line);background:var(--bg);padding:8px 10px;margin:8px 0}
-@media (max-width:640px){.dm{grid-template-columns:1fr}.form{grid-template-columns:1fr}.form .full{grid-column:1}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.stat{border:1px solid var(--line);background:var(--bg);padding:8px 10px}
+.stat b{display:block;font-size:18px;color:var(--head)}
+@media (max-width:640px){.dm{grid-template-columns:1fr}.form{grid-template-columns:1fr}.form .full{grid-column:1}.stats{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -118,6 +122,15 @@ const S = { u: null, view: "feed", arg: null, subArg: null, board: "n", subs: []
 let U = {}, F = {}, C = {}, gsubs = [], vidObserver = null;
 const BOARDS = [["n", "Genel"], ["g", "Görsel"], ["m", "Müzik"], ["o", "Oyun"]];
 const MAX_INLINE_VIDEO_CHARS = 650000;
+
+function isAdminUid(uid) {
+  if (!uid) return false;
+  const u = U[uid];
+  if (!u) return false;
+  return u.role === "admin" || u.isAdmin === true || String(u.lower || u.name || "").toLowerCase() === "nappag";
+}
+
+const isCurrentAdmin = () => !!(S.u && isAdminUid(S.u.uid));
 
 const ERR = {
   "auth/invalid-credential": "E-posta ya da şifre yanlış.",
@@ -444,7 +457,7 @@ const logo = () => h(
   "div",
   { class: "logo" },
   h("div", { class: "logo-row" }, logoMark(), h("h1", {}, "NAPPAG")),
-  h("div", { class: "note" }, "sürüm 3.5")
+  h("div", { class: "note" }, "sürüm 3.6")
 );
 
 // ---------- giriş / kayıt
@@ -635,12 +648,16 @@ function authView(mode, msg) {
 
 async function saveProfile(u, name, av) {
   const l = name.toLowerCase();
+  const isDefaultAdmin = l === "nappag";
   await T(setDoc(doc(db, "usernames", l), { uid: u.uid }));
   await T(setDoc(doc(db, "users", u.uid), {
     name,
     lower: l,
     av: av || u.photoURL || null,
     bio: "",
+    role: isDefaultAdmin ? "admin" : "user",
+    isAdmin: isDefaultAdmin,
+    banned: false,
     t: Date.now()
   }));
   await updateProfile(u, { displayName: name });
@@ -729,11 +746,30 @@ async function route(u, msg) {
     return;
   }
 
+  const prof = s.data() || {};
+  if (prof.banned === true && prof.role !== "admin" && prof.lower !== "nappag") {
+    mountRaw(
+      logo(),
+      h(
+        "div",
+        { class: "card" },
+        h("h2", {}, "Hesap Askıya Alındı"),
+        h("p", {}, "Bu hesap yönetim tarafından askıya alındı."),
+        h("button", { type: "button", class: "btn", on: { click: () => signOut(auth) } }, "Çıkış yap")
+      )
+    );
+    return;
+  }
+
+  if ((prof.lower === "nappag" || prof.name === "nappag") && prof.role !== "admin") {
+    updateDoc(doc(db, "users", u.uid), { role: "admin", isAdmin: true }).catch(() => {});
+  }
+
   if (!gsubs.length) {
     gsubs.push(onSnapshot(query(collection(db, "users"), limit(500)), q => {
       U = {};
       q.docs.forEach(d => { U[d.id] = d.data(); });
-      if (S.u && (S.view === "members" || S.view === "profile" || S.view === "communities" || S.view === "community")) render(true);
+      if (S.u && (S.view === "members" || S.view === "profile" || S.view === "communities" || S.view === "community" || S.view === "admin")) render(true);
     }, () => {}));
 
     gsubs.push(onSnapshot(query(collection(db, "follows"), limit(3000)), q => {
@@ -744,7 +780,7 @@ async function route(u, msg) {
     gsubs.push(onSnapshot(query(collection(db, "communities"), limit(200)), q => {
       C = {};
       q.docs.forEach(d => { C[d.id] = d.data(); });
-      if (S.u && (S.view === "communities" || S.view === "community")) render(true);
+      if (S.u && (S.view === "communities" || S.view === "community" || S.view === "admin")) render(true);
     }, () => {}));
   }
 
@@ -767,6 +803,7 @@ function go(v, a, sa) {
 function render(soft) {
   const u = S.u;
   if (!u) return;
+  const adm = isCurrentAdmin();
   const tabs = [
     ["feed", "Akış"],
     ["communities", "Topluluklar"],
@@ -774,6 +811,7 @@ function render(soft) {
     ["members", "Üyeler"],
     ["profile", "Profilim"]
   ];
+  if (adm) tabs.push(["admin", "Admin"]);
 
   const nav = h(
     "div",
@@ -789,6 +827,7 @@ function render(soft) {
     h("span", { class: "sp" }),
     avEl(u.uid, 20),
     h("span", {}, uname(u.uid)),
+    adm ? h("span", { class: "badge adm" }, "ADMIN") : null,
     h("button", {
       type: "button",
       class: "lk",
@@ -836,7 +875,8 @@ function render(soft) {
     cthread: cThreadView,
     profile: profileView,
     members: membersView,
-    dm: dmView
+    dm: dmView,
+    admin: adminView
   }[S.view] || feedView)(main);
 }
 
@@ -922,7 +962,7 @@ function postForm(label, subj, onSend) {
 }
 
 function postEl(id, p, isOp, onNo, opts = {}) {
-  const mine = p.uid === S.u.uid;
+  const canDelete = p.uid === S.u.uid || isCurrentAdmin();
   const likes = Array.isArray(p.likes) ? p.likes : [];
   const shortId = id.slice(-6).toLowerCase();
   const colName = opts.collectionName || "posts";
@@ -939,6 +979,7 @@ function postEl(id, p, isOp, onNo, opts = {}) {
       avEl(p.uid, 18), " ",
       p.subject ? [h("span", { class: "s" }, p.subject), " "] : null,
       ulink(p.uid), " ",
+      isAdminUid(p.uid) ? h("span", { class: "badge adm" }, "ADMIN") : null, " ",
       tm(p.t), " ",
       h("span", { class: "no", on: { click: () => onNo && onNo(id) } }, "No." + id.slice(-6))
     ),
@@ -964,7 +1005,7 @@ function postEl(id, p, isOp, onNo, opts = {}) {
         }, (likes.includes(S.u.uid) ? "♥ " : "♡ ") + likes.length),
         " ",
         h("a", { on: { click: () => go(threadViewName, id, backArg) } }, "[" + (p.rc || 0) + " yanıt]"),
-        mine
+        canDelete
           ? [
             " ",
             h("button", {
@@ -1096,7 +1137,7 @@ function threadView(main) {
         form.txt.value += ">>" + d.id.slice(-6) + "\n";
         form.txt.focus();
       });
-      if (p.uid === S.u.uid) {
+      if (p.uid === S.u.uid || isCurrentAdmin()) {
         el.append(h("button", {
           type: "button",
           class: "lk",
@@ -1288,7 +1329,7 @@ function communityView(main) {
 
   const members = Array.isArray(c.members) ? c.members : [];
   const pending = Array.isArray(c.pending) ? c.pending : [];
-  const isOwner = c.owner === S.u.uid;
+  const isOwner = c.owner === S.u.uid || isCurrentAdmin();
   const isMem = members.includes(S.u.uid);
   const isPend = pending.includes(S.u.uid);
   const err = h("div", { class: "msg" });
@@ -1335,7 +1376,7 @@ function communityView(main) {
           }
         }, isPend ? "İstek gönderildi" : "Katılma isteği gönder")
         : null,
-      isMem && !isOwner
+      isMem && c.owner !== S.u.uid
         ? h("button", {
           type: "button",
           class: "btn",
@@ -1417,7 +1458,7 @@ function communityView(main) {
 
   main.append(h("a", { on: { click: () => go("communities") } }, "[Tüm topluluklara dön]"), headerCard);
 
-  if (isMem) {
+  if (isMem || isCurrentAdmin()) {
     const form = postForm("Toplulukta paylaş", true, async d => {
       const t = Date.now();
       await addDoc(collection(db, "community_posts"), {
@@ -1501,7 +1542,7 @@ function cThreadView(main) {
         form.txt.value += ">>" + d.id.slice(-6) + "\n";
         form.txt.focus();
       });
-      if (p.uid === S.u.uid) {
+      if (p.uid === S.u.uid || isCurrentAdmin()) {
         el.append(h("button", {
           type: "button",
           class: "lk",
@@ -1519,6 +1560,282 @@ function cThreadView(main) {
       }
       list.append(el);
     });
+  }));
+}
+
+// ---------- admin paneli
+function adminView(main) {
+  if (!isCurrentAdmin()) {
+    main.append(
+      h("div", { class: "card w" }, h("h2", {}, "Erişim Engellendi"), h("p", { class: "msg" }, "Bu panel yalnızca NAPPAG admin hesabına açıktır."))
+    );
+    return;
+  }
+
+  const msg = h("div", { class: "msg", role: "status" });
+  const statUsers = h("b", {}, String(Object.keys(U).length));
+  const statComms = h("b", {}, String(Object.keys(C).length));
+  const statPosts = h("b", {}, "0");
+  const statCPosts = h("b", {}, "0");
+
+  const statsCard = h(
+    "div",
+    { class: "card w" },
+    h("h2", {}, "NAPPAG Admin Paneli — Genel Durum"),
+    h(
+      "div",
+      { class: "stats" },
+      h("div", { class: "stat" }, statUsers, h("span", { class: "note" }, "Toplam Üye")),
+      h("div", { class: "stat" }, statComms, h("span", { class: "note" }, "Topluluk")),
+      h("div", { class: "stat" }, statPosts, h("span", { class: "note" }, "Pano Konusu")),
+      h("div", { class: "stat" }, statCPosts, h("span", { class: "note" }, "Topluluk Gönderisi"))
+    ),
+    msg
+  );
+
+  // Üye yönetimi
+  const uFilter = h("input", {
+    type: "text",
+    placeholder: "Üye adı veya rol ara…",
+    "aria-label": "Üye ara",
+    style: "max-width:240px;margin-bottom:8px"
+  });
+  const uBox = h("div");
+  const usersCard = h("div", { class: "card w" }, h("h2", {}, "Üye ve Yetki Yönetimi"), uFilter, uBox);
+
+  function drawAdminUsers() {
+    uBox.textContent = "";
+    const needle = uFilter.value.trim().toLowerCase();
+    Object.entries(U)
+      .filter(([uid, prof]) => {
+        if (!needle) return true;
+        return (prof.name || "").toLowerCase().includes(needle)
+          || (prof.role || "").toLowerCase().includes(needle)
+          || uid.toLowerCase().includes(needle);
+      })
+      .sort((a, b) => (a[1].name || "").localeCompare(b[1].name || ""))
+      .forEach(([uid, prof]) => {
+        const adm = isAdminUid(uid);
+        const banned = prof.banned === true;
+        const isPrimaryNappag = String(prof.lower || prof.name || "").toLowerCase() === "nappag";
+        uBox.append(
+          h(
+            "div",
+            { class: "cbox" },
+            avEl(uid, 20), " ", ulink(uid), " ",
+            adm ? h("span", { class: "badge adm" }, "ADMIN") : h("span", { class: "badge" }, "ÜYE"),
+            banned ? h("span", { class: "badge adm" }, "ASKIDA") : null,
+            h(
+              "div",
+              { style: "margin-top:6px" },
+              !isPrimaryNappag
+                ? h("button", {
+                  type: "button",
+                  class: "btn",
+                  style: "margin:0 6px 0 0",
+                  on: {
+                    click: async () => {
+                      try {
+                        await updateDoc(doc(db, "users", uid), {
+                          role: adm ? "user" : "admin",
+                          isAdmin: !adm
+                        });
+                        msg.className = "msg ok";
+                        msg.textContent = (prof.name || uid) + (adm ? " admin yetkisi alındı." : " admin yapıldı.");
+                      } catch (x) {
+                        msg.className = "msg";
+                        msg.textContent = E(x);
+                      }
+                    }
+                  }
+                }, adm ? "Adminliği Al" : "Admin Yap")
+                : null,
+              !isPrimaryNappag
+                ? h("button", {
+                  type: "button",
+                  class: "btn",
+                  style: "margin:0",
+                  on: {
+                    click: async () => {
+                      try {
+                        await updateDoc(doc(db, "users", uid), { banned: !banned });
+                        msg.className = "msg ok";
+                        msg.textContent = (prof.name || uid) + (banned ? " askı kaldırıldı." : " hesap askıya alındı.");
+                      } catch (x) {
+                        msg.className = "msg";
+                        msg.textContent = E(x);
+                      }
+                    }
+                  }
+                }, banned ? "Askıyı Kaldır" : "Askıya Al")
+                : null
+            )
+          )
+        );
+      });
+  }
+
+  uFilter.addEventListener("input", drawAdminUsers);
+  drawAdminUsers();
+
+  // Topluluk moderasyonu
+  const cBox = h("div");
+  const commsCard = h("div", { class: "card w" }, h("h2", {}, "Topluluk Moderasyonu"), cBox);
+
+  function drawAdminComms() {
+    cBox.textContent = "";
+    const entries = Object.entries(C);
+    if (!entries.length) {
+      cBox.append(h("p", { class: "note" }, "Topluluk bulunmuyor."));
+      return;
+    }
+    entries.forEach(([cid, c]) => {
+      cBox.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h("b", {}, c.name),
+          h("span", { class: "badge" }, ((c.members || []).length) + " üye"),
+          h("div", { class: "note" }, "Kurucu: ", ulink(c.owner)),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 6px 0 0",
+            on: { click: () => go("community", cid) }
+          }, "Aç"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 0 0",
+            on: {
+              click: async () => {
+                if (confirm("'" + c.name + "' topluluğu silinsin mi?")) {
+                  try {
+                    await deleteDoc(doc(db, "communities", cid));
+                    msg.className = "msg ok";
+                    msg.textContent = "Topluluk silindi.";
+                  } catch (x) {
+                    msg.className = "msg";
+                    msg.textContent = E(x);
+                  }
+                }
+              }
+            }
+          }, "Sil")
+        )
+      );
+    });
+  }
+
+  drawAdminComms();
+
+  // Son pano konuları moderasyonu
+  const pBox = h("div");
+  const postsCard = h("div", { class: "card w" }, h("h2", {}, "Son Pano Konuları (Moderasyon)"), pBox);
+
+  // Son topluluk gönderileri moderasyonu
+  const cpBox = h("div");
+  const cpostsCard = h("div", { class: "card w" }, h("h2", {}, "Son Topluluk Gönderileri (Moderasyon)"), cpBox);
+
+  main.append(statsCard, usersCard, commsCard, postsCard, cpostsCard);
+
+  S.subs.push(onSnapshot(query(collection(db, "posts"), limit(100)), q => {
+    statPosts.textContent = String(q.size);
+    pBox.textContent = "";
+    const rows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 25);
+    if (!rows.length) {
+      pBox.append(h("p", { class: "note" }, "Pano konusu yok."));
+      return;
+    }
+    rows.forEach(([id, p]) => {
+      pBox.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h("span", { class: "badge" }, "/" + (p.b || "n") + "/"), " ",
+          p.subject ? h("b", { class: "s" }, p.subject + " — ") : null,
+          h("span", {}, (p.body || "").slice(0, 120) || (p.vid ? "[Video]" : "[Resim]")),
+          h("div", { class: "note" }, "Yazar: ", ulink(p.uid), " • ", tm(p.t || 0)),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 6px 0 0",
+            on: { click: () => go("thread", id) }
+          }, "Konuya Git"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 0 0",
+            on: {
+              click: async () => {
+                if (confirm("Bu pano konusu silinsin mi?")) {
+                  try {
+                    await deleteDoc(doc(db, "posts", id));
+                    msg.className = "msg ok";
+                    msg.textContent = "Pano konusu silindi.";
+                  } catch (x) {
+                    msg.className = "msg";
+                    msg.textContent = E(x);
+                  }
+                }
+              }
+            }
+          }, "Sil")
+        )
+      );
+    });
+  }, x => {
+    pBox.textContent = E(x);
+  }));
+
+  S.subs.push(onSnapshot(query(collection(db, "community_posts"), limit(100)), q => {
+    statCPosts.textContent = String(q.size);
+    cpBox.textContent = "";
+    const rows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 25);
+    if (!rows.length) {
+      cpBox.append(h("p", { class: "note" }, "Topluluk gönderisi yok."));
+      return;
+    }
+    rows.forEach(([id, p]) => {
+      const comm = C[p.cid];
+      cpBox.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h("span", { class: "badge" }, comm ? comm.name : "Topluluk"), " ",
+          p.subject ? h("b", { class: "s" }, p.subject + " — ") : null,
+          h("span", {}, (p.body || "").slice(0, 120) || (p.vid ? "[Video]" : "[Resim]")),
+          h("div", { class: "note" }, "Yazar: ", ulink(p.uid), " • ", tm(p.t || 0)),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 6px 0 0",
+            on: { click: () => go("cthread", id, p.cid || null) }
+          }, "Gönderiye Git"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 0 0",
+            on: {
+              click: async () => {
+                if (confirm("Bu topluluk gönderisi silinsin mi?")) {
+                  try {
+                    await deleteDoc(doc(db, "community_posts", id));
+                    msg.className = "msg ok";
+                    msg.textContent = "Topluluk gönderisi silindi.";
+                  } catch (x) {
+                    msg.className = "msg";
+                    msg.textContent = E(x);
+                  }
+                }
+              }
+            }
+          }, "Sil")
+        )
+      );
+    });
+  }, x => {
+    cpBox.textContent = E(x);
   }));
 }
 
@@ -1582,6 +1899,7 @@ function profileView(main) {
         "div",
         {},
         h("b", { class: "meta" }, h("span", { class: "n" }, u.name)),
+        isAdminUid(uid) ? [" ", h("span", { class: "badge adm" }, "ADMIN")] : null,
         h("div", {}, c[0] + " takipçi, " + c[1] + " takip"),
         h("p", {}, u.bio || "Henüz bir şey yazılmamış.")
       )
@@ -1710,7 +2028,13 @@ function membersView(main) {
       })
       .forEach(k => {
         rowsBox.append(
-          h("div", { style: "margin:4px 0" }, avEl(k, 24), " ", ulink(k), k === S.u.uid ? " (sen)" : [" ", followBtn(k)])
+          h(
+            "div",
+            { style: "margin:4px 0" },
+            avEl(k, 24), " ", ulink(k),
+            isAdminUid(k) ? [" ", h("span", { class: "badge adm" }, "ADMIN")] : null,
+            k === S.u.uid ? " (sen)" : [" ", followBtn(k)]
+          )
         );
       });
   }
