@@ -43,8 +43,10 @@ textarea{min-height:80px;resize:vertical}
 .meta{font-size:12px}.meta .n{color:var(--name);font-weight:700}.meta .s{color:var(--sub);font-weight:700}.meta .no{color:var(--link);cursor:pointer}
 .body{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}.q{color:var(--quote)}.ref{color:var(--head);cursor:pointer;text-decoration:underline}
 .pimg{max-width:240px;max-height:240px;display:block;border:1px solid var(--line);margin:6px 0}
-.pvid{max-width:420px;width:100%;max-height:280px;display:block;border:1px solid var(--line);margin:6px 0;background:#000}
-.pembed{max-width:420px;width:100%;aspect-ratio:16/9;display:block;border:1px solid var(--line);margin:6px 0;background:#000}
+.vidwrap{margin:6px 0;max-width:440px}
+.vidbar{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--mute);margin-bottom:3px}
+.pvid{max-width:440px;width:100%;max-height:290px;display:block;border:1px solid var(--line);background:#000}
+.pembed{max-width:440px;width:100%;aspect-ratio:16/9;display:block;border:1px solid var(--line);background:#000}
 .acts{font-size:12px;color:var(--mute)}
 .form{display:grid;grid-template-columns:80px 1fr;gap:3px;margin:8px 0}
 .form b{background:var(--head);color:var(--on);padding:3px 6px;display:flex;align-items:center}.form .full{grid-column:2}
@@ -113,7 +115,7 @@ const db = initializeFirestore(fb, { experimentalAutoDetectLongPolling: true });
 const app = document.getElementById("app");
 
 const S = { u: null, view: "feed", arg: null, subArg: null, board: "n", subs: [], busy: false, peer: null, q: "" };
-let U = {}, F = {}, C = {}, gsubs = [];
+let U = {}, F = {}, C = {}, gsubs = [], vidObserver = null;
 const BOARDS = [["n", "Genel"], ["g", "Görsel"], ["m", "Müzik"], ["o", "Oyun"]];
 const MAX_INLINE_VIDEO_CHARS = 650000;
 
@@ -276,23 +278,91 @@ function parseEmbedUrl(rawUrl) {
   return { type: "video", src: parsed.toString() };
 }
 
+function ensureVideoObserver() {
+  if (vidObserver || typeof IntersectionObserver === "undefined") return;
+  vidObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      const vid = entry.target;
+      if (!(vid instanceof HTMLVideoElement)) return;
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+        vid.play().catch(() => {});
+      } else {
+        vid.pause();
+      }
+    });
+  }, { threshold: [0, 0.5, 0.85] });
+}
+
+function registerScrollVideo(vid) {
+  ensureVideoObserver();
+  if (vidObserver) {
+    vidObserver.observe(vid);
+  } else {
+    vid.play().catch(() => {});
+  }
+}
+
 function videoEl(src) {
   if (!src) return null;
   if (src.startsWith("data:video/")) {
-    return h("video", { class: "pvid", src, controls: "", preload: "metadata", playsinline: "" });
+    const vid = h("video", {
+      class: "pvid",
+      src,
+      controls: "",
+      loop: "",
+      muted: "",
+      playsinline: "",
+      preload: "metadata"
+    });
+    vid.muted = true;
+    const muteBtn = h("button", {
+      type: "button",
+      class: "lk",
+      on: {
+        click: () => {
+          vid.muted = !vid.muted;
+          muteBtn.textContent = vid.muted ? "[Ses Aç]" : "[Sessiz]";
+          if (!vid.muted) vid.play().catch(() => {});
+        }
+      }
+    }, "[Ses Aç]");
+    registerScrollVideo(vid);
+    return h("div", { class: "vidwrap" }, h("div", { class: "vidbar" }, h("span", {}, "Kaydırırken otomatik oynatılır"), muteBtn), vid);
   }
   const info = parseEmbedUrl(src);
   if (!info) return null;
   if (info.type === "iframe") {
-    return h("iframe", {
+    return h("div", { class: "vidwrap" }, h("iframe", {
       class: "pembed",
       src: info.src,
       title: "Paylaşılan video",
       allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
       allowfullscreen: ""
-    });
+    }));
   }
-  return h("video", { class: "pvid", src: info.src, controls: "", preload: "metadata", playsinline: "" });
+  const vid = h("video", {
+    class: "pvid",
+    src: info.src,
+    controls: "",
+    loop: "",
+    muted: "",
+    playsinline: "",
+    preload: "metadata"
+  });
+  vid.muted = true;
+  const muteBtn = h("button", {
+    type: "button",
+    class: "lk",
+    on: {
+      click: () => {
+        vid.muted = !vid.muted;
+        muteBtn.textContent = vid.muted ? "[Ses Aç]" : "[Sessiz]";
+        if (!vid.muted) vid.play().catch(() => {});
+      }
+    }
+  }, "[Ses Aç]");
+  registerScrollVideo(vid);
+  return h("div", { class: "vidwrap" }, h("div", { class: "vidbar" }, h("span", {}, "Kaydırırken otomatik oynatılır"), muteBtn), vid);
 }
 
 function avEl(uid, sz) {
@@ -343,6 +413,10 @@ const pwUser = u => !!(u && u.providerData && u.providerData.some(p => p.provide
 
 // ---------- ekran yönetimi
 function clearSubs() {
+  if (vidObserver) {
+    try { vidObserver.disconnect(); } catch (e) {}
+    vidObserver = null;
+  }
   S.subs.forEach(u => {
     try { u(); } catch (e) {}
   });
@@ -370,7 +444,7 @@ const logo = () => h(
   "div",
   { class: "logo" },
   h("div", { class: "logo-row" }, logoMark(), h("h1", {}, "NAPPAG")),
-  h("div", { class: "note" }, "sürüm 3.4")
+  h("div", { class: "note" }, "sürüm 3.5")
 );
 
 // ---------- giriş / kayıt
