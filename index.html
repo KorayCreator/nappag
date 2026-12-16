@@ -35,8 +35,9 @@ textarea{min-height:80px;resize:vertical}
 .av{border:1px solid var(--line);vertical-align:middle;object-fit:cover}
 .post{background:var(--box);border:1px solid var(--line);padding:8px 12px;margin:10px 0}
 .post.r{margin-left:22px;padding:6px 10px}
+.post.hi{border-color:var(--head)}
 .meta{font-size:12px}.meta .n{color:var(--name);font-weight:700}.meta .s{color:var(--sub);font-weight:700}.meta .no{color:var(--link);cursor:pointer}
-.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}.q{color:var(--quote)}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}.q{color:var(--quote)}.ref{color:var(--head);cursor:pointer;text-decoration:underline}
 .pimg{max-width:240px;max-height:240px;display:block;border:1px solid var(--line);margin:6px 0}
 .acts{font-size:12px;color:var(--mute)}
 .form{display:grid;grid-template-columns:80px 1fr;gap:3px;margin:8px 0}
@@ -46,6 +47,8 @@ textarea{min-height:80px;resize:vertical}
 .chat{border:1px solid var(--line);background:var(--box);height:50vh;overflow-y:auto;padding:6px 8px}
 .chat div{margin:3px 0;overflow-wrap:anywhere}
 .note{color:var(--mute);font-size:12px}
+.bar{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.bar input{max-width:260px}
 @media (max-width:640px){.dm{grid-template-columns:1fr}.form{grid-template-columns:1fr}.form .full{grid-column:1}}
 </style>
 </head>
@@ -59,7 +62,7 @@ import{initializeFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,quer
 const firebaseConfig={apiKey:"AIzaSyCDY2vSq6EwDMfTjS7n8GkIqRubSXrfYwg",authDomain:"nappag-4c9c8.firebaseapp.com",projectId:"nappag-4c9c8",storageBucket:"nappag-4c9c8.firebasestorage.app",messagingSenderId:"355388347642",appId:"1:355388347642:web:4012e3546c33c2b469e543"};
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=initializeFirestore(fb,{experimentalAutoDetectLongPolling:true});
 const app=document.getElementById("app");
-const S={u:null,view:"feed",arg:null,board:"n",subs:[],busy:false,peer:null};
+const S={u:null,view:"feed",arg:null,board:"n",subs:[],busy:false,peer:null,q:""};
 let U={},F={},gsubs=[];
 const BOARDS=[["n","Genel"],["g","Görsel"],["m","Müzik"],["o","Oyun"]];
 const ERR={"auth/invalid-credential":"E-posta ya da şifre yanlış.","auth/wrong-password":"Şifre yanlış.","auth/user-not-found":"Bu e-postayla hesap yok.","auth/email-already-in-use":"Bu e-posta zaten kayıtlı. Giriş yapmayı dene.","auth/weak-password":"Şifre çok zayıf.","auth/invalid-email":"E-posta adresi geçersiz.","auth/popup-closed-by-user":"Google penceresi kapatıldı.","auth/cancelled-popup-request":"Google penceresi kapatıldı.","auth/popup-blocked":"Tarayıcı açılır pencereyi engelledi. İzin ver ve tekrar dene.","auth/too-many-requests":"Çok fazla deneme yaptın. Biraz bekle.","auth/network-request-failed":"Bağlantı sorunu. İnternetini kontrol et.","auth/requires-recent-login":"Güvenlik için çıkış yapıp tekrar giriş yap.","auth/unauthorized-domain":"Bu site adresi Firebase’de yetkili alan adlarına eklenmemiş.","permission-denied":"İzin yok. Firestore kurallarını yayınladın mı?","timeout":"İstek zaman aşımına uğradı. Firestore veritabanı oluşturulmamış ya da bağlantı engelleniyor olabilir.","unavailable":"Veritabanına ulaşılamıyor. Firestore’u oluşturdun mu, siteyi yayına aldın mı, reklam engelleyici kapalı mı?"};
@@ -77,13 +80,36 @@ function avEl(uid,sz){const u=U[uid]||{},s="width:"+sz+"px;height:"+sz+"px";
 return u.av?h("img",{class:"av",src:u.av,alt:"",style:s}):h("span",{class:"av",style:s+";display:inline-flex;align-items:center;justify-content:center;background:var(--head);color:var(--on);font-weight:700;font-size:"+Math.round(sz*.55)+"px"},(u.name||"?")[0].toUpperCase())}
 const uname=u=>(U[u]||{}).name||"Bilinmiyor";
 const ulink=u=>h("a",{class:"n",on:{click:()=>go("profile",u)}},uname(u));
-function body(t){const d=h("div",{class:"body"});String(t||"").split("\n").forEach((l,i,a)=>{d.append(l[0]===">"?h("span",{class:"q"},l):l);if(i<a.length-1)d.append(h("br"))});return d}
+
+function jumpToPost(code){
+const clean=String(code||"").replace(/^>+/,"").trim().toLowerCase();
+if(!clean)return;
+const target=document.querySelector('[data-shortid="'+clean+'"]');
+if(!target)return;
+target.scrollIntoView({behavior:"smooth",block:"center"});
+target.classList.add("hi");
+setTimeout(()=>target.classList.remove("hi"),1500);
+}
+
+function body(t){
+const d=h("div",{class:"body"});
+String(t||"").split("\n").forEach((l,i,a)=>{
+if(/^>>[A-Za-z0-9_-]{3,12}$/.test(l.trim())){
+d.append(h("span",{class:"ref",on:{click:()=>jumpToPost(l)}},l));
+}else if(l[0]===">"){
+d.append(h("span",{class:"q"},l));
+}else{
+d.append(l);
+}
+if(i<a.length-1)d.append(h("br"));
+});
+return d}
 const pwUser=u=>u&&u.providerData.some(p=>p.providerId==="password");
 
 // ---------- ekran yönetimi
 function clearSubs(){S.subs.forEach(u=>{try{u()}catch(e){}});S.subs=[]}
 function mountRaw(...els){clearSubs();app.textContent="";app.append(...els)}
-const logo=()=>h("div",{class:"logo"},h("h1",{},"NAPPAG"));
+const logo=()=>h("div",{class:"logo"},h("h1",{},"NAPPAG"),h("div",{class:"note"},"sürüm 3.1"));
 
 // ---------- giriş / kayıt
 function authView(mode,msg){
@@ -94,6 +120,9 @@ ph=h("input",{type:"file",accept:"image/*",id:"ph"}),err=h("div",{class:"msg",ro
 go2=h("button",{type:"submit",class:"btn pri"},reg?"Kayıt ol":"Giriş yap");
 const eye=h("button",{type:"button",class:"lk",on:{click:()=>{const s=pw.type==="password";pw.type=pw2.type=s?"text":"password";eye.textContent=s?"Gizle":"Göster"}}},"Göster");
 const busy=b=>{go2.disabled=b;go2.textContent=b?"Bekle…":(reg?"Kayıt ol":"Giriş yap")};
+const st=t=>{err.className="msg ok";err.textContent=t};
+const diag=h("p",{class:"note",role:"status"},"Veritabanı bağlantısı kontrol ediliyor…");
+T(getDoc(doc(db,"usernames","_ping")),8000).then(()=>{diag.textContent="Veritabanı: bağlı ✓"}).catch(x=>{diag.textContent=x.code==="permission-denied"?"Veritabanı bağlı ama Firestore kuralları yayınlanmamış. Kurallar sekmesine kuralları yapıştırıp Yayınla’ya bas.":"Veritabanına ULAŞILAMIYOR ("+(x.code||x.message)+"). Firestore Database oluşturuldu mu? Reklam engelleyici ve VPN kapalı mı? Site yayında mı?"});
 const f=h("form",{novalidate:""},
 reg?[h("label",{for:"nm"},"Kullanıcı adı"),nm]:null,
 h("label",{for:"em"},"E-posta"),em,
@@ -109,18 +138,19 @@ if(reg){const n=nm.value.trim(),bad=nameErr(n);
 if(bad){err.textContent=bad;busy(false);return}
 if(p.length<8){err.textContent="Şifre en az 8 karakter olmalı.";busy(false);return}
 if(p!==pw2.value){err.textContent="Şifreler aynı değil.";busy(false);return}
-if((await T(getDoc(doc(db,"usernames",n.toLowerCase())))).exists()){err.textContent="Bu kullanıcı adı alınmış.";busy(false);return}
-S.busy=true;const r=await T(createUserWithEmailAndPassword(auth,email,p),20000);
+st("Kullanıcı adı kontrol ediliyor…");
+if((await T(getDoc(doc(db,"usernames",n.toLowerCase())))).exists()){err.className="msg";err.textContent="Bu kullanıcı adı alınmış.";busy(false);return}
+st("Hesap oluşturuluyor…");S.busy=true;const r=await T(createUserWithEmailAndPassword(auth,email,p),20000);
 sendEmailVerification(r.user).catch(()=>{});
 let av=null;try{if(ph.files[0])av=await shrink(ph.files[0],160,true,.75)}catch(x){}
-try{await saveProfile(r.user,n,av)}catch(x){S.busy=false;return route(r.user,"Hesabın açıldı ama kullanıcı adı alınamadı. Başka bir ad seç.")}
+st("Profil kaydediliyor…");try{await saveProfile(r.user,n,av)}catch(x){S.busy=false;return route(r.user,"Hesabın açıldı ama kullanıcı adı alınamadı. Başka bir ad seç.")}
 S.busy=false;route(r.user)}
-else await T(signInWithEmailAndPassword(auth,email,p),20000)
-}catch(x){S.busy=false;err.textContent=E(x);busy(false)}};
+else{st("Giriş yapılıyor…");await T(signInWithEmailAndPassword(auth,email,p),20000)}
+}catch(x){S.busy=false;err.className="msg";err.textContent=E(x);busy(false)}};
 const gb=h("button",{type:"button",class:"btn",style:"width:100%;margin:0",on:{click:async()=>{err.className="msg";err.textContent="";try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(x){err.textContent=E(x)}}}},"Google ile devam et");
 mountRaw(logo(),h("div",{class:"card"},h("h2",{},reg?"Kayıt ol":"Giriş yap"),
 h("div",{class:"tabs"},h("button",{class:"lk"+(reg?"":" on"),on:{click:()=>authView("login")}},"Giriş yap"),h("button",{class:"lk"+(reg?" on":""),on:{click:()=>authView("reg")}},"Kayıt ol")),
-gb,h("div",{class:"or"},"ya da e-postayla"),f))}
+gb,h("div",{class:"or"},"ya da e-postayla"),f,diag))}
 
 async function saveProfile(u,name,av){const l=name.toLowerCase();
 await T(setDoc(doc(db,"usernames",l),{uid:u.uid}));
@@ -155,7 +185,7 @@ go("feed")}
 onAuthStateChanged(auth,u=>{route(u).catch(()=>{})});
 
 // ---------- kabuk
-function go(v,a){S.view=v;S.arg=a||null;render()}
+function go(v,a){S.view=v;S.arg=a||null;S.q="";render()}
 function render(soft){
 const u=S.u;if(!u)return;
 const tabs=[["feed","Akış"],["dm","Mesajlar"],["members","Üyeler"],["profile","Profilim"]];
@@ -178,8 +208,8 @@ try{await onSend({subject:sub.value.trim(),body:b,img});txt.value=sub.value="";f
 const f=h("div",{class:"form"},subj?[h("b",{},"Konu"),sub]:null,h("b",{},"Yorum"),txt,h("b",{},"Resim"),file,h("span"),h("div",{},btn,err));f.txt=txt;return f}
 
 function postEl(id,p,isOp,onNo){
-const mine=p.uid===S.u.uid,likes=p.likes||[];
-return h("div",{class:"post"+(isOp?"":" r")},
+const mine=p.uid===S.u.uid,likes=p.likes||[],shortId=id.slice(-6).toLowerCase();
+return h("div",{class:"post"+(isOp?"":" r"),"data-shortid":shortId},
 h("div",{class:"meta"},avEl(p.uid,18)," ",p.subject?[h("span",{class:"s"},p.subject)," "]:null,ulink(p.uid)," ",tm(p.t)," ",h("span",{class:"no",on:{click:()=>onNo&&onNo(id)}},"No."+id.slice(-6))),
 p.img?h("img",{class:"pimg",src:p.img,alt:"Ek resim"}):null,body(p.body),
 isOp?h("div",{class:"acts"},h("button",{class:"lk",on:{click:async()=>{try{await updateDoc(doc(db,"posts",id),{likes:likes.includes(S.u.uid)?arrayRemove(S.u.uid):arrayUnion(S.u.uid)})}catch(e){}}}},(likes.includes(S.u.uid)?"♥ ":"♡ ")+likes.length)," ",
@@ -190,19 +220,32 @@ function feedView(main){
 const list=h("div"),info=h("p",{class:"note"},"Konular yükleniyor…");
 const tabs=h("div",{class:"top",style:"border:0;padding:0 0 6px"},...BOARDS.map(b=>h("a",{class:S.board===b[0]?"on":"",on:{click:()=>{S.board=b[0];render()}}},"/"+b[0]+"/ "+b[1])));
 const form=postForm("Konu aç",true,async d=>{const t=Date.now();await addDoc(collection(db,"posts"),{b:S.board,uid:S.u.uid,subject:d.subject,body:d.body,img:d.img,likes:[],rc:0,t,bump:t})});
-main.append(tabs,form,info,list);
+const search=h("input",{type:"text",placeholder:"Konu, yazar veya içerik ara…","aria-label":"Konu ara",value:S.q,on:{input:e=>{S.q=e.target.value;draw()}}});
+const clearBtn=h("button",{type:"button",class:"btn",style:"margin:0",on:{click:()=>{S.q="";search.value="";draw()}}},"Temizle");
+let allRows=[];
+function draw(){
+const needle=S.q.trim().toLowerCase();
+const rows=needle?allRows.filter(([id,p])=>{
+const author=uname(p.uid).toLowerCase();
+return (p.subject||"").toLowerCase().includes(needle)||(p.body||"").toLowerCase().includes(needle)||author.includes(needle)||id.toLowerCase().includes(needle);
+}):allRows;
+list.textContent="";
+if(!allRows.length){info.textContent="Bu panoda henüz konu yok. İlk konuyu sen aç.";return}
+info.textContent=needle?rows.length+" sonuç bulundu":"";
+rows.forEach(r=>list.append(postEl(r[0],r[1],true)))
+}
+main.append(tabs,form,h("div",{class:"bar"},search,clearBtn),info,list);
 S.subs.push(onSnapshot(query(collection(db,"posts"),where("b","==",S.board),limit(100)),q=>{
-const rows=q.docs.map(d=>[d.id,d.data()]).sort((a,b)=>b[1].bump-a[1].bump);list.textContent="";
-info.textContent=rows.length?"":"Bu panoda henüz konu yok. İlk konuyu sen aç.";
-rows.forEach(r=>list.append(postEl(r[0],r[1],true)))},x=>{info.textContent=E(x)}))}
+allRows=q.docs.map(d=>[d.id,d.data()]).sort((a,b)=>b[1].bump-a[1].bump);
+draw()},x=>{info.textContent=E(x)}))}
 
 function threadView(main){
 const id=S.arg,list=h("div"),op=h("div");
 const form=postForm("Yanıtla",false,async d=>{const t=Date.now();await addDoc(collection(db,"posts",id,"replies"),{uid:S.u.uid,body:d.body,img:d.img,t});await updateDoc(doc(db,"posts",id),{rc:increment(1),bump:t})});
 main.append(h("a",{on:{click:()=>go("feed")}},"[Panoya dön]"),form,op,list);
-S.subs.push(onSnapshot(doc(db,"posts",id),s=>{op.textContent="";if(!s.exists()){op.append(h("p",{class:"note"},"Bu konu silinmiş."));return}op.append(postEl(id,s.data(),true,()=>{form.txt.value+=">>"+id.slice(-6)+"\n"}))}));
+S.subs.push(onSnapshot(doc(db,"posts",id),s=>{op.textContent="";if(!s.exists()){op.append(h("p",{class:"note"},"Bu konu silinmiş."));return}op.append(postEl(id,s.data(),true,()=>{form.txt.value+=">>"+id.slice(-6)+"\n";form.txt.focus()}))}));
 S.subs.push(onSnapshot(query(collection(db,"posts",id,"replies"),orderBy("t","asc"),limit(500)),q=>{list.textContent="";
-q.docs.forEach(d=>{const p=d.data(),el=postEl(d.id,p,false,()=>{form.txt.value+=">>"+d.id.slice(-6)+"\n"});
+q.docs.forEach(d=>{const p=d.data(),el=postEl(d.id,p,false,()=>{form.txt.value+=">>"+d.id.slice(-6)+"\n";form.txt.focus()});
 if(p.uid===S.u.uid)el.append(h("button",{class:"lk",on:{click:async()=>{if(confirm("Yanıt silinsin mi?")){try{await deleteDoc(doc(db,"posts",id,"replies",d.id));await updateDoc(doc(db,"posts",id),{rc:increment(-1)})}catch(e){}}}}},"[sil]"));
 list.append(el)})}))}
 
@@ -234,19 +277,37 @@ card.append(msg);main.append(card)}
 
 function membersView(main){
 const c=h("div",{class:"card w"},h("h2",{},"Üyeler"));
-Object.keys(U).sort((a,b)=>U[a].name.localeCompare(U[b].name)).forEach(k=>{
-c.append(h("div",{style:"margin:4px 0"},avEl(k,24)," ",ulink(k),k===S.u.uid?" (sen)":[" ",followBtn(k)]))});main.append(c)}
+const filter=h("input",{type:"text",placeholder:"Üye ara…","aria-label":"Üye ara",style:"max-width:240px;margin-bottom:8px"});
+const rowsBox=h("div");
+function drawMembers(){
+rowsBox.textContent="";
+const needle=filter.value.trim().toLowerCase();
+Object.keys(U).sort((a,b)=>U[a].name.localeCompare(U[b].name)).filter(k=>{
+if(!needle)return true;
+return (U[k].name||"").toLowerCase().includes(needle)||(U[k].bio||"").toLowerCase().includes(needle);
+}).forEach(k=>{
+rowsBox.append(h("div",{style:"margin:4px 0"},avEl(k,24)," ",ulink(k),k===S.u.uid?" (sen)":[" ",followBtn(k)]))
+});
+}
+filter.addEventListener("input",drawMembers);
+c.append(filter,rowsBox);
+drawMembers();
+main.append(c)}
 
 // ---------- özel mesajlar (Firestore kuralları ile gerçekten gizli)
 const pairId=(a,b)=>[a,b].sort().join("_");
 function dmView(main){
 const list=h("div",{class:"card w",style:"margin:0"}),pane=h("div",{class:"chat"}),head=h("b"),inp=h("input",{type:"text",maxlength:"500",placeholder:"Mesaj yaz","aria-label":"Mesaj"}),to=h("input",{type:"text",placeholder:"Kullanıcı adı","aria-label":"Kullanıcı adı"}),err=h("div",{class:"msg"});
 let metas=[],unM=null;
-function open(p){S.peer=p;if(unM)unM();unM=null;pane.textContent="";head.textContent=p?uname(p):"Bir sohbet seç ya da yeni başlat.";if(!p)return;
-unM=onSnapshot(query(collection(db,"dms",pairId(S.u.uid,p),"m"),orderBy("t","asc"),limit(300)),q=>{pane.textContent="";
-q.docs.forEach(d=>{const m=d.data();pane.append(h("div",{},h("span",{class:"meta"},tm(m.t)+" "),h("b",{class:m.from===S.u.uid?"n":"s"},(m.from===S.u.uid?"Sen":uname(m.from))+": "),m.body))});pane.scrollTop=pane.scrollHeight},x=>{err.textContent=E(x)});S.subs.push(()=>unM&&unM())}
+function open(p){S.peer=p;if(unM)unM();unM=null;pane.textContent="";head.textContent=p?uname(p):"Bir sohbet seç ya da yeni başlat.";drawList();if(!p)return;
+const pid=pairId(S.u.uid,p);
+unM=onSnapshot(query(collection(db,"dms",pid,"m"),orderBy("t","asc"),limit(300)),q=>{pane.textContent="";
+q.docs.forEach(d=>{const m=d.data(),mine=m.from===S.u.uid;
+const row=h("div",{},h("span",{class:"meta"},tm(m.t)+" "),h("b",{class:mine?"n":"s"},(mine?"Sen":uname(m.from))+": "),m.body);
+if(mine){row.append(" ",h("button",{class:"lk",on:{click:async()=>{try{await deleteDoc(doc(db,"dms",pid,"m",d.id))}catch(x){err.textContent=E(x)}}},"[sil]"))}
+pane.append(row)});pane.scrollTop=pane.scrollHeight},x=>{err.textContent=E(x)});S.subs.push(()=>unM&&unM())}
 function drawList(){list.textContent="";list.append(h("h2",{},"Sohbetler"));
-metas.sort((a,b)=>b.t-a.t).forEach(m=>{const p=m.users.find(x=>x!==S.u.uid);list.append(h("div",{style:"margin:4px 0"},avEl(p,20)," ",h("a",{class:p===S.peer?"n":"",on:{click:()=>open(p)}},uname(p)),h("div",{class:"note"},(m.last||"").slice(0,32))))});
+metas.sort((a,b)=>b.t-a.t).forEach(m=>{const p=m.users.find(x=>x!==S.u.uid);list.append(h("div",{style:"margin:4px 0"},avEl(p,20)," ",h("a",{class:p===S.peer?"n on":"",on:{click:()=>open(p)}},uname(p)),h("div",{class:"note"},(m.last||"").slice(0,32))))});
 if(!metas.length)list.append(h("p",{class:"note"},"Henüz sohbet yok."))}
 async function send(){const v=inp.value.trim();if(!v||!S.peer)return;inp.value="";err.textContent="";const t=Date.now(),pid=pairId(S.u.uid,S.peer);
 try{await addDoc(collection(db,"dms",pid,"m"),{from:S.u.uid,body:v,t});await setDoc(doc(db,"dmmeta",pid),{users:[S.u.uid,S.peer],last:v,t})}catch(x){err.textContent=E(x)}}
