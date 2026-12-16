@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>NAPPAG</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='7' fill='%23AF0A0F'/%3E%3Ccircle cx='24' cy='27' r='4.5' fill='%23ffffff'/%3E%3Ccircle cx='40' cy='27' r='4.5' fill='%23ffffff'/%3E%3Cline x1='22' y1='42' x2='42' y2='42' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#EEF2FF;--box:#D6DAF0;--ink:#000;--line:#B7C5D9;--head:#AF0A0F;--on:#fff;--link:#34345C;--name:#117743;--sub:#0F0C5D;--quote:#789922;--mute:#666;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1D1F21;--box:#282A2E;--ink:#C5C8C6;--line:#3A3D42;--head:#E0A0A0;--on:#1D1F21;--link:#81A2BE;--name:#8ABEB7;--sub:#B294BB;--quote:#B5BD68;--mute:#8A8E94;color-scheme:dark}}
@@ -17,7 +18,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px}
 .top .sp{flex:1}.top .on{font-weight:700;color:var(--head)}
 .wrap{max-width:860px;margin:0 auto;padding:0 10px 50px}
-.logo{text-align:center;margin:20px 0 8px}.logo h1{margin:0;font:700 42px/1 Tahoma,Arial,sans-serif;color:var(--head);letter-spacing:-2px}
+.logo{text-align:center;margin:20px 0 8px}
+.logo-row{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.logo-mark{width:42px;height:42px;flex:0 0 auto;display:block}
+.logo h1{margin:0;font:700 42px/1 Tahoma,Arial,sans-serif;color:var(--head);letter-spacing:-2px}
 .card{background:var(--box);border:1px solid var(--line);padding:10px 14px 14px;max-width:440px;margin:12px auto}
 .card.w{max-width:none;margin:10px 0}
 .card h2{margin:-10px -14px 10px;background:var(--head);color:var(--on);font-size:13px;padding:4px 10px}
@@ -138,6 +142,17 @@ const E = e => {
   const code = (e && e.code ? String(e.code) : "").replace("firestore/", "");
   return ERR[e && e.code] || ERR[code] || ("İşlem yapılamadı" + (code ? " (" + code + ")" : "") + ".");
 };
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svg(t, a, ...k) {
+  const e = document.createElementNS(SVG_NS, t);
+  for (const n in a || {}) e.setAttribute(n, a[n]);
+  for (const c of k.flat(9)) {
+    if (c == null || c === false) continue;
+    e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
 
 function h(t, a, ...k) {
   const e = document.createElement(t);
@@ -262,7 +277,23 @@ function mountRaw(...els) {
   app.append(...els);
 }
 
-const logo = () => h("div", { class: "logo" }, h("h1", {}, "NAPPAG"), h("div", { class: "note" }, "sürüm 3.3"));
+function logoMark() {
+  return svg(
+    "svg",
+    { class: "logo-mark", viewBox: "0 0 64 64", "aria-hidden": "true" },
+    svg("rect", { x: "8", y: "8", width: "48", height: "48", rx: "7", fill: "var(--head)" }),
+    svg("circle", { cx: "24", cy: "27", r: "4.5", fill: "var(--on)" }),
+    svg("circle", { cx: "40", cy: "27", r: "4.5", fill: "var(--on)" }),
+    svg("line", { x1: "22", y1: "42", x2: "42", y2: "42", stroke: "var(--on)", "stroke-width": "4.5", "stroke-linecap": "round" })
+  );
+}
+
+const logo = () => h(
+  "div",
+  { class: "logo" },
+  h("div", { class: "logo-row" }, logoMark(), h("h1", {}, "NAPPAG")),
+  h("div", { class: "note" }, "sürüm 3.3")
+);
 
 // ---------- giriş / kayıt
 function authView(mode, msg) {
