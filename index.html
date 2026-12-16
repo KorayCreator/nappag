@@ -47,6 +47,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--link);outline-o
 <div id="msg" class="msg" role="status"></div>
 </div>
 
+<div id="compBox" class="card hide">
+<h2>Kaydı tamamla</h2>
+<p>Google hesabınla giriş yaptın. Son bir adım: kullanıcı adını ve profil fotoğrafını seç.</p>
+<img id="cav" class="av hide" alt="Google profil fotoğrafın">
+<label for="cn">Kullanıcı adı</label><input id="cn" type="text" maxlength="24" autocomplete="nickname">
+<label for="cph">Profil fotoğrafı (boş bırakırsan Google fotoğrafın kullanılır)</label><input id="cph" type="file" accept="image/*">
+<button id="cgo">Kaydı tamamla</button><button id="cout">Vazgeç</button>
+<div id="msg3" class="msg" role="status"></div>
+</div>
+
 <div id="meBox" class="card hide">
 <h2>Profilim</h2>
 <div class="row"><img id="myav" class="av" alt="Profil fotoğrafı"><div><b id="myname"></b><div class="note" id="myemail"></div></div></div>
@@ -71,7 +81,7 @@ const firebaseConfig={apiKey:"BURAYA",authDomain:"BURAYA.firebaseapp.com",projec
 const $=id=>document.getElementById(id);
 if(firebaseConfig.apiKey==="BURAYA"){$("setup").classList.remove("hide")}else{
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-let mode="login";
+let mode="login",busy=false;
 const ERR={"auth/invalid-credential":"E-posta ya da şifre yanlış.","auth/email-already-in-use":"Bu e-posta zaten kayıtlı.","auth/weak-password":"Şifre en az 6 karakter olmalı.","auth/invalid-email":"E-posta geçersiz.","auth/popup-closed-by-user":"Google penceresi kapatıldı.","auth/requires-recent-login":"Güvenlik için çıkış yapıp tekrar giriş yap.","auth/wrong-password":"Mevcut şifre yanlış."};
 const say=(el,t,ok)=>{el.textContent=t;el.className="msg"+(ok?" ok":"")};
 const bad=(el,e)=>say(el,ERR[e.code]||"İşlem yapılamadı: "+(e.code||e.message));
@@ -89,9 +99,9 @@ async function ensureProfile(u,name,av){
 const ref=doc(db,"users",u.uid),s=await getDoc(ref);
 if(!s.exists())await setDoc(ref,{name:name||u.displayName||u.email.split("@")[0],av:av||u.photoURL||null,t:Date.now()})}
 
-$("google").onclick=async()=>{try{const r=await signInWithPopup(auth,new GoogleAuthProvider());await ensureProfile(r.user)}catch(e){bad($("msg"),e)}};
+$("google").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){bad($("msg"),e)}};
 
-$("f").onsubmit=async e=>{e.preventDefault();say($("msg"),"");
+$("f").onsubmit=async e=>{e.preventDefault();say($("msg"),"");busy=mode==="reg";
 try{
 if(mode==="reg"){
 const n=$("nm").value.trim();if(n.length<3){say($("msg"),"Kullanıcı adı en az 3 karakter olmalı.");return}
@@ -99,7 +109,7 @@ const r=await createUserWithEmailAndPassword(auth,$("em").value.trim(),$("pw").v
 let av=null;if($("ph").files[0]){try{av=await shrink($("ph").files[0])}catch(x){}}
 await updateProfile(r.user,{displayName:n});await ensureProfile(r.user,n,av);
 }else{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}
-}catch(x){bad($("msg"),x)}};
+}catch(x){bad($("msg"),x)}finally{busy=false;route(auth.currentUser).catch(()=>{})}};
 
 $("forgot").onclick=async()=>{const m=$("em").value.trim();if(!m){say($("msg"),"Önce e-posta adresini yaz.");return}
 try{await sendPasswordResetEmail(auth,m);say($("msg"),"Sıfırlama bağlantısı e-postana gönderildi.",true)}catch(x){bad($("msg"),x)}};
@@ -121,9 +131,26 @@ try{await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,$(
 
 $("out").onclick=()=>signOut(auth);
 
-onAuthStateChanged(auth,u=>{
-$("authBox").classList.toggle("hide",!!u);$("meBox").classList.toggle("hide",!u);
-if(u)showMe(u).catch(()=>{});else setMode("login")});
+async function route(u){
+$("authBox").classList.toggle("hide",!!u);
+if(!u){$("meBox").classList.add("hide");$("compBox").classList.add("hide");setMode("login");return}
+if(busy)return;
+const s=await getDoc(doc(db,"users",u.uid));
+if(!s.exists()){
+$("meBox").classList.add("hide");$("compBox").classList.remove("hide");
+$("cn").value=u.displayName||"";const c=$("cav");
+if(u.photoURL){c.src=u.photoURL;c.classList.remove("hide")}else c.classList.add("hide");
+return}
+$("compBox").classList.add("hide");$("meBox").classList.remove("hide");await showMe(u)}
+
+$("cgo").onclick=async()=>{const n=$("cn").value.trim();
+if(n.length<3){say($("msg3"),"Kullanıcı adı en az 3 karakter olmalı.");return}
+const u=auth.currentUser;let av=u.photoURL||null;
+try{if($("cph").files[0])av=await shrink($("cph").files[0])}catch(x){}
+try{await updateProfile(u,{displayName:n});await setDoc(doc(db,"users",u.uid),{name:n,av:av,t:Date.now()});await route(u)}catch(x){bad($("msg3"),x)}};
+$("cout").onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,u=>{route(u).catch(()=>{})});
 }
 </script>
 </body>
