@@ -12,8 +12,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 Arial,Helvetica,sans-serif;min-height:100vh}
 a,.lk{color:var(--link);cursor:pointer;background:none;border:0;font:inherit;padding:0;text-decoration:none}
 a:hover,.lk:hover{color:var(--head);text-decoration:underline}
-button,input,textarea{font:inherit}
-button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+button,input,textarea,select{font:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px}
 .top .sp{flex:1}.top .on{font-weight:700;color:var(--head)}
 .wrap{max-width:860px;margin:0 auto;padding:0 10px 50px}
@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .card.w{max-width:none;margin:10px 0}
 .card h2{margin:-10px -14px 10px;background:var(--head);color:var(--on);font-size:13px;padding:4px 10px}
 label{display:block;margin:8px 0 2px;font-weight:700}
-input[type=text],input[type=email],input[type=password],textarea{width:100%;padding:5px 6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=text],input[type=email],input[type=password],textarea,select{width:100%;padding:5px 6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 textarea{min-height:80px;resize:vertical}
 .btn{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 14px;cursor:pointer;margin:8px 6px 0 0}
 .btn:hover:not(:disabled){border-color:var(--head)}.btn:disabled{opacity:.6;cursor:wait}
@@ -49,6 +49,8 @@ textarea{min-height:80px;resize:vertical}
 .note{color:var(--mute);font-size:12px}
 .bar{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
 .bar input{max-width:260px}
+.badge{display:inline-block;font-size:11px;padding:1px 6px;border:1px solid var(--line);background:var(--bg);color:var(--sub);font-weight:700;margin-left:6px}
+.cbox{border:1px solid var(--line);background:var(--bg);padding:8px 10px;margin:8px 0}
 @media (max-width:640px){.dm{grid-template-columns:1fr}.form{grid-template-columns:1fr}.form .full{grid-column:1}}
 </style>
 </head>
@@ -104,8 +106,8 @@ const auth = getAuth(fb);
 const db = initializeFirestore(fb, { experimentalAutoDetectLongPolling: true });
 const app = document.getElementById("app");
 
-const S = { u: null, view: "feed", arg: null, board: "n", subs: [], busy: false, peer: null, q: "" };
-let U = {}, F = {}, gsubs = [];
+const S = { u: null, view: "feed", arg: null, subArg: null, board: "n", subs: [], busy: false, peer: null, q: "" };
+let U = {}, F = {}, C = {}, gsubs = [];
 const BOARDS = [["n", "Genel"], ["g", "Görsel"], ["m", "Müzik"], ["o", "Oyun"]];
 
 const ERR = {
@@ -260,7 +262,7 @@ function mountRaw(...els) {
   app.append(...els);
 }
 
-const logo = () => h("div", { class: "logo" }, h("h1", {}, "NAPPAG"), h("div", { class: "note" }, "sürüm 3.2"));
+const logo = () => h("div", { class: "logo" }, h("h1", {}, "NAPPAG"), h("div", { class: "note" }, "sürüm 3.3"));
 
 // ---------- giriş / kayıt
 function authView(mode, msg) {
@@ -521,6 +523,7 @@ async function route(u, msg) {
     gsubs = [];
     U = {};
     F = {};
+    C = {};
     authView("login");
     return;
   }
@@ -547,12 +550,18 @@ async function route(u, msg) {
     gsubs.push(onSnapshot(query(collection(db, "users"), limit(500)), q => {
       U = {};
       q.docs.forEach(d => { U[d.id] = d.data(); });
-      if (S.u && (S.view === "members" || S.view === "profile")) render(true);
+      if (S.u && (S.view === "members" || S.view === "profile" || S.view === "communities" || S.view === "community")) render(true);
     }, () => {}));
 
     gsubs.push(onSnapshot(query(collection(db, "follows"), limit(3000)), q => {
       F = {};
       q.docs.forEach(d => { F[d.id] = d.data(); });
+    }, () => {}));
+
+    gsubs.push(onSnapshot(query(collection(db, "communities"), limit(200)), q => {
+      C = {};
+      q.docs.forEach(d => { C[d.id] = d.data(); });
+      if (S.u && (S.view === "communities" || S.view === "community")) render(true);
     }, () => {}));
   }
 
@@ -564,9 +573,10 @@ onAuthStateChanged(auth, u => {
 });
 
 // ---------- kabuk
-function go(v, a) {
+function go(v, a, sa) {
   S.view = v;
   S.arg = a || null;
+  S.subArg = sa || null;
   S.q = "";
   render();
 }
@@ -574,7 +584,13 @@ function go(v, a) {
 function render(soft) {
   const u = S.u;
   if (!u) return;
-  const tabs = [["feed", "Akış"], ["dm", "Mesajlar"], ["members", "Üyeler"], ["profile", "Profilim"]];
+  const tabs = [
+    ["feed", "Akış"],
+    ["communities", "Topluluklar"],
+    ["dm", "Mesajlar"],
+    ["members", "Üyeler"],
+    ["profile", "Profilim"]
+  ];
 
   const nav = h(
     "div",
@@ -582,7 +598,7 @@ function render(soft) {
     ...tabs.map(t => h(
       "a",
       {
-        class: S.view === t[0] && (t[0] !== "profile" || !S.arg || S.arg === u.uid) ? "on" : "",
+        class: (S.view === t[0] || (t[0] === "communities" && (S.view === "community" || S.view === "cthread"))) && (t[0] !== "profile" || !S.arg || S.arg === u.uid) ? "on" : "",
         on: { click: () => go(t[0], t[0] === "profile" ? u.uid : null) }
       },
       "[" + t[1] + "]"
@@ -629,7 +645,16 @@ function render(soft) {
   clearSubs();
   app.textContent = "";
   app.append(nav, ban, main);
-  ({ feed: feedView, thread: threadView, profile: profileView, members: membersView, dm: dmView }[S.view] || feedView)(main);
+  ({
+    feed: feedView,
+    thread: threadView,
+    communities: communitiesView,
+    community: communityView,
+    cthread: cThreadView,
+    profile: profileView,
+    members: membersView,
+    dm: dmView
+  }[S.view] || feedView)(main);
 }
 
 // ---------- gönderi formu
@@ -686,10 +711,14 @@ function postForm(label, subj, onSend) {
   return f;
 }
 
-function postEl(id, p, isOp, onNo) {
+function postEl(id, p, isOp, onNo, opts = {}) {
   const mine = p.uid === S.u.uid;
   const likes = Array.isArray(p.likes) ? p.likes : [];
   const shortId = id.slice(-6).toLowerCase();
+  const colName = opts.collectionName || "posts";
+  const threadViewName = opts.threadView || "thread";
+  const backViewName = opts.backView || "feed";
+  const backArg = opts.backArg || null;
 
   return h(
     "div",
@@ -715,7 +744,7 @@ function postEl(id, p, isOp, onNo) {
           on: {
             click: async () => {
               try {
-                await updateDoc(doc(db, "posts", id), {
+                await updateDoc(doc(db, colName, id), {
                   likes: likes.includes(S.u.uid) ? arrayRemove(S.u.uid) : arrayUnion(S.u.uid)
                 });
               } catch (e) {}
@@ -723,7 +752,7 @@ function postEl(id, p, isOp, onNo) {
           }
         }, (likes.includes(S.u.uid) ? "♥ " : "♡ ") + likes.length),
         " ",
-        h("a", { on: { click: () => go("thread", id) } }, "[" + (p.rc || 0) + " yanıt]"),
+        h("a", { on: { click: () => go(threadViewName, id, backArg) } }, "[" + (p.rc || 0) + " yanıt]"),
         mine
           ? [
             " ",
@@ -734,8 +763,8 @@ function postEl(id, p, isOp, onNo) {
                 click: async () => {
                   if (confirm("Bu konu silinsin mi?")) {
                     try {
-                      await deleteDoc(doc(db, "posts", id));
-                      if (S.view === "thread") go("feed");
+                      await deleteDoc(doc(db, colName, id));
+                      if (S.view === threadViewName) go(backViewName, backArg);
                     } catch (e) {}
                   }
                 }
@@ -865,6 +894,410 @@ function threadView(main) {
                 try {
                   await deleteDoc(doc(db, "posts", id, "replies", d.id));
                   await updateDoc(doc(db, "posts", id), { rc: increment(-1) });
+                } catch (e) {}
+              }
+            }
+          }
+        }, "[sil]"));
+      }
+      list.append(el);
+    });
+  }));
+}
+
+// ---------- topluluklar (X / Twitter benzeri)
+function communitiesView(main) {
+  const err = h("div", { class: "msg" });
+  const createCard = h("div", { class: "card w" }, h("h2", {}, "Yeni Topluluk Oluştur"));
+
+  const cname = h("input", { type: "text", maxlength: "40", placeholder: "Örn: Yazılım & Teknoloji" });
+  const cdesc = h("textarea", { maxlength: "240", placeholder: "Topluluğun amacı ne?", style: "min-height:55px" });
+  const crules = h("textarea", { maxlength: "400", placeholder: "Topluluk kuralları (isteğe bağlı)", style: "min-height:55px" });
+  const ctype = h(
+    "select",
+    {},
+    h("option", { value: "open" }, "Herkese Açık (anında katılınabilir)"),
+    h("option", { value: "private" }, "Onaylı (katılım isteği gerekir)")
+  );
+
+  const cbtn = h("button", {
+    type: "button",
+    class: "btn pri",
+    on: {
+      click: async () => {
+        err.className = "msg";
+        const title = cname.value.trim();
+        const desc = cdesc.value.trim();
+        const rules = crules.value.trim();
+        if (title.length < 3) {
+          err.textContent = "Topluluk adı en az 3 karakter olmalı.";
+          return;
+        }
+        cbtn.disabled = true;
+        try {
+          const t = Date.now();
+          const ref = await addDoc(collection(db, "communities"), {
+            name: title,
+            desc,
+            rules,
+            isPrivate: ctype.value === "private",
+            owner: S.u.uid,
+            members: [S.u.uid],
+            pending: [],
+            t
+          });
+          cname.value = "";
+          cdesc.value = "";
+          crules.value = "";
+          go("community", ref.id);
+        } catch (x) {
+          err.textContent = E(x);
+          cbtn.disabled = false;
+        }
+      }
+    }
+  }, "Topluluk oluştur");
+
+  createCard.append(
+    h("label", {}, "Topluluk adı"), cname,
+    h("label", {}, "Açıklama"), cdesc,
+    h("label", {}, "Katılım türü"), ctype,
+    h("label", {}, "Kurallar"), crules,
+    cbtn,
+    err
+  );
+
+  const search = h("input", {
+    type: "text",
+    placeholder: "Topluluk ara…",
+    "aria-label": "Topluluk ara",
+    value: S.q,
+    on: { input: e => { S.q = e.target.value; drawList(); } }
+  });
+
+  const listCard = h("div", { class: "card w" }, h("h2", {}, "Topluluklar"), search);
+  const box = h("div");
+
+  function drawList() {
+    box.textContent = "";
+    const needle = S.q.trim().toLowerCase();
+    const items = Object.entries(C)
+      .filter(([id, c]) => {
+        if (!needle) return true;
+        return (c.name || "").toLowerCase().includes(needle)
+          || (c.desc || "").toLowerCase().includes(needle);
+      })
+      .sort((a, b) => ((b[1].members || []).length - (a[1].members || []).length) || ((b[1].t || 0) - (a[1].t || 0)));
+
+    if (!items.length) {
+      box.append(h("p", { class: "note" }, "Henüz topluluk yok. İlk topluluğu sen kur."));
+      return;
+    }
+
+    items.forEach(([id, c]) => {
+      const members = Array.isArray(c.members) ? c.members : [];
+      const pending = Array.isArray(c.pending) ? c.pending : [];
+      const isMem = members.includes(S.u.uid);
+      const isPend = pending.includes(S.u.uid);
+
+      const actionBtn = isMem
+        ? h("button", {
+          type: "button",
+          class: "btn",
+          style: "margin:4px 6px 0 0",
+          on: { click: () => go("community", id) }
+        }, "Topluluğa gir")
+        : c.isPrivate
+          ? h("button", {
+            type: "button",
+            class: "btn pri",
+            style: "margin:4px 6px 0 0",
+            disabled: isPend,
+            on: {
+              click: async () => {
+                try {
+                  await updateDoc(doc(db, "communities", id), { pending: arrayUnion(S.u.uid) });
+                } catch (x) {
+                  err.textContent = E(x);
+                }
+              }
+            }
+          }, isPend ? "İstek gönderildi" : "Katılma isteği gönder")
+          : h("button", {
+            type: "button",
+            class: "btn pri",
+            style: "margin:4px 6px 0 0",
+            on: {
+              click: async () => {
+                try {
+                  await updateDoc(doc(db, "communities", id), { members: arrayUnion(S.u.uid) });
+                  go("community", id);
+                } catch (x) {
+                  err.textContent = E(x);
+                }
+              }
+            }
+          }, "Katıl");
+
+      box.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h(
+            "div",
+            {},
+            h("a", { class: "s", style: "font-size:14px", on: { click: () => go("community", id) } }, c.name),
+            h("span", { class: "badge" }, c.isPrivate ? "Onaylı" : "Açık"),
+            h("span", { class: "badge" }, members.length + " üye")
+          ),
+          c.desc ? h("p", { style: "margin:4px 0" }, c.desc) : null,
+          h("div", { class: "note" }, "Kurucu: ", ulink(c.owner)),
+          actionBtn
+        )
+      );
+    });
+  }
+
+  drawList();
+  listCard.append(box);
+  main.append(createCard, listCard);
+}
+
+function communityView(main) {
+  const cid = S.arg;
+  const c = C[cid];
+  if (!c) {
+    main.append(
+      h("a", { on: { click: () => go("communities") } }, "[Tüm topluluklara dön]"),
+      h("p", { class: "note" }, "Topluluk bulunamadı veya silinmiş.")
+    );
+    return;
+  }
+
+  const members = Array.isArray(c.members) ? c.members : [];
+  const pending = Array.isArray(c.pending) ? c.pending : [];
+  const isOwner = c.owner === S.u.uid;
+  const isMem = members.includes(S.u.uid);
+  const isPend = pending.includes(S.u.uid);
+  const err = h("div", { class: "msg" });
+
+  const headerCard = h(
+    "div",
+    { class: "card w" },
+    h("h2", {}, c.name),
+    h(
+      "div",
+      {},
+      h("span", { class: "badge" }, c.isPrivate ? "Onaylı Topluluk" : "Açık Topluluk"),
+      h("span", { class: "badge" }, members.length + " üye"),
+      " • Kurucu: ",
+      ulink(c.owner)
+    ),
+    c.desc ? h("p", { style: "margin:8px 0 4px" }, c.desc) : null,
+    c.rules ? h("div", { class: "cbox" }, h("b", {}, "Topluluk Kuralları"), body(c.rules)) : null,
+    h(
+      "div",
+      { style: "margin-top:8px" },
+      !isMem && !c.isPrivate
+        ? h("button", {
+          type: "button",
+          class: "btn pri",
+          on: {
+            click: async () => {
+              try { await updateDoc(doc(db, "communities", cid), { members: arrayUnion(S.u.uid) }); }
+              catch (x) { err.textContent = E(x); }
+            }
+          }
+        }, "Topluluğa katıl")
+        : null,
+      !isMem && c.isPrivate
+        ? h("button", {
+          type: "button",
+          class: "btn pri",
+          disabled: isPend,
+          on: {
+            click: async () => {
+              try { await updateDoc(doc(db, "communities", cid), { pending: arrayUnion(S.u.uid) }); }
+              catch (x) { err.textContent = E(x); }
+            }
+          }
+        }, isPend ? "İstek gönderildi" : "Katılma isteği gönder")
+        : null,
+      isMem && !isOwner
+        ? h("button", {
+          type: "button",
+          class: "btn",
+          on: {
+            click: async () => {
+              try { await updateDoc(doc(db, "communities", cid), { members: arrayRemove(S.u.uid) }); }
+              catch (x) { err.textContent = E(x); }
+            }
+          }
+        }, "Topluluktan ayrıl")
+        : null,
+      isOwner
+        ? h("button", {
+          type: "button",
+          class: "btn",
+          on: {
+            click: async () => {
+              if (confirm("Bu topluluk silinsin mi?")) {
+                try {
+                  await deleteDoc(doc(db, "communities", cid));
+                  go("communities");
+                } catch (x) { err.textContent = E(x); }
+              }
+            }
+          }
+        }, "Topluluğu sil")
+        : null
+    ),
+    err
+  );
+
+  if (isOwner && pending.length) {
+    const reqBox = h("div", { class: "cbox" }, h("b", {}, "Katılım İstekleri (" + pending.length + ")"));
+    pending.forEach(uid => {
+      reqBox.append(
+        h(
+          "div",
+          { style: "margin:6px 0" },
+          avEl(uid, 20), " ", ulink(uid), " ",
+          h("button", {
+            type: "button",
+            class: "btn pri",
+            style: "margin:0 4px",
+            on: {
+              click: async () => {
+                await updateDoc(doc(db, "communities", cid), {
+                  pending: arrayRemove(uid),
+                  members: arrayUnion(uid)
+                });
+              }
+            }
+          }, "Onayla"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:0",
+            on: {
+              click: async () => {
+                await updateDoc(doc(db, "communities", cid), {
+                  pending: arrayRemove(uid)
+                });
+              }
+            }
+          }, "Reddet")
+        )
+      );
+    });
+    headerCard.append(reqBox);
+  }
+
+  const memBox = h("div", { class: "cbox" }, h("b", {}, "Üyeler"));
+  members.forEach(uid => {
+    memBox.append(h("span", { style: "margin-right:10px;display:inline-block" }, avEl(uid, 18), " ", ulink(uid)));
+  });
+  headerCard.append(memBox);
+
+  const list = h("div");
+  const info = h("p", { class: "note" }, "Gönderiler yükleniyor…");
+
+  main.append(h("a", { on: { click: () => go("communities") } }, "[Tüm topluluklara dön]"), headerCard);
+
+  if (isMem) {
+    const form = postForm("Toplulukta paylaş", true, async d => {
+      const t = Date.now();
+      await addDoc(collection(db, "community_posts"), {
+        cid,
+        uid: S.u.uid,
+        subject: d.subject,
+        body: d.body,
+        img: d.img,
+        likes: [],
+        rc: 0,
+        t,
+        bump: t
+      });
+    });
+    main.append(form);
+  } else {
+    main.append(h("p", { class: "note" }, "Paylaşım yapmak için bu topluluğa katılmalısın."));
+  }
+
+  main.append(info, list);
+
+  S.subs.push(onSnapshot(query(collection(db, "community_posts"), where("cid", "==", cid), limit(100)), q => {
+    const rows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].bump || 0) - (a[1].bump || 0));
+    list.textContent = "";
+    info.textContent = rows.length ? "" : "Bu toplulukta henüz gönderi yok.";
+    rows.forEach(r => list.append(postEl(r[0], r[1], true, null, {
+      collectionName: "community_posts",
+      threadView: "cthread",
+      backView: "community",
+      backArg: cid
+    })));
+  }, x => {
+    info.textContent = E(x);
+  }));
+}
+
+function cThreadView(main) {
+  const id = S.arg;
+  const cid = S.subArg || null;
+  const list = h("div");
+  const op = h("div");
+
+  const form = postForm("Yanıtla", false, async d => {
+    const t = Date.now();
+    await addDoc(collection(db, "community_posts", id, "replies"), { uid: S.u.uid, body: d.body, img: d.img, t });
+    await updateDoc(doc(db, "community_posts", id), { rc: increment(1), bump: t });
+  });
+
+  main.append(
+    h("a", { on: { click: () => cid ? go("community", cid) : go("communities") } }, "[Topluluğa dön]"),
+    form,
+    op,
+    list
+  );
+
+  S.subs.push(onSnapshot(doc(db, "community_posts", id), s => {
+    op.textContent = "";
+    if (!s.exists()) {
+      op.append(h("p", { class: "note" }, "Bu gönderi silinmiş."));
+      return;
+    }
+    const data = s.data();
+    const targetCid = cid || data.cid;
+    op.append(postEl(id, data, true, () => {
+      form.txt.value += ">>" + id.slice(-6) + "\n";
+      form.txt.focus();
+    }, {
+      collectionName: "community_posts",
+      threadView: "cthread",
+      backView: targetCid ? "community" : "communities",
+      backArg: targetCid
+    }));
+  }));
+
+  S.subs.push(onSnapshot(query(collection(db, "community_posts", id, "replies"), orderBy("t", "asc"), limit(500)), q => {
+    list.textContent = "";
+    q.docs.forEach(d => {
+      const p = d.data();
+      const el = postEl(d.id, p, false, () => {
+        form.txt.value += ">>" + d.id.slice(-6) + "\n";
+        form.txt.focus();
+      });
+      if (p.uid === S.u.uid) {
+        el.append(h("button", {
+          type: "button",
+          class: "lk",
+          on: {
+            click: async () => {
+              if (confirm("Yanıt silinsin mi?")) {
+                try {
+                  await deleteDoc(doc(db, "community_posts", id, "replies", d.id));
+                  await updateDoc(doc(db, "community_posts", id), { rc: increment(-1) });
                 } catch (e) {}
               }
             }
