@@ -64,7 +64,7 @@ html,body{
   margin:0;
   background:var(--bg);
   color:var(--ink);
-  font:14px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font:15px/1.6 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   min-height:100vh;
   overflow-x:clip;
   -webkit-text-size-adjust:100%
@@ -88,12 +88,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .top{
   display:flex;
   flex-wrap:wrap;
-  gap:6px 14px;
+  gap:8px 16px;
   align-items:center;
-  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  padding:calc(11px + env(safe-area-inset-top)) 16px 11px;
   background:var(--box);
   border-bottom:1px solid var(--line);
-  font-size:13px
+  font-size:14px
 }
 .top .sp{flex:1}
 .top a.on{
@@ -102,13 +102,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   border-bottom:2px solid var(--head);
   padding-bottom:2px
 }
-.wrap{max-width:860px;margin:0 auto;padding:0 12px calc(72px + env(safe-area-inset-bottom))}
-.logo{text-align:center;margin:22px 0 14px}
-.logo-row{display:inline-flex;align-items:center;justify-content:center;gap:11px}
-.logo-mark{width:38px;height:38px;flex:0 0 auto;display:block}
+.wrap{max-width:880px;margin:0 auto;padding:0 14px calc(76px + env(safe-area-inset-bottom))}
+.logo{text-align:center;margin:24px 0 16px}
+.logo-row{display:inline-flex;align-items:center;justify-content:center;gap:12px}
+.logo-mark{width:42px;height:42px;flex:0 0 auto;display:block}
 .logo h1{
   margin:0;
-  font:800 36px/1 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  font:800 40px/1 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
   color:var(--head);
   letter-spacing:-1.2px
 }
@@ -116,43 +116,44 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   background:var(--box);
   border:1px solid var(--line);
   border-radius:6px;
-  padding:14px 16px 16px;
-  max-width:440px;
+  padding:15px 18px 18px;
+  max-width:460px;
   margin:14px auto
 }
-.card.w{max-width:none;margin:12px 0}
+.card.w{max-width:none;margin:14px 0}
 .card h2{
-  margin:-14px -16px 12px;
+  margin:-15px -18px 14px;
   background:var(--soft);
   color:var(--ink);
   border-bottom:1px solid var(--line);
   border-radius:6px 6px 0 0;
-  font-size:13px;
+  font-size:14px;
   font-weight:700;
   letter-spacing:.02em;
-  padding:9px 14px
+  padding:10px 16px
 }
-label{display:block;margin:10px 0 4px;font-weight:600;font-size:13px}
+label{display:block;margin:11px 0 5px;font-weight:600;font-size:14px}
 input[type=text],input[type=email],input[type=password],input[type=url],input[type=number],textarea,select{
   width:100%;
-  padding:8px 10px;
+  padding:9px 11px;
   border:1px solid var(--line);
   background:var(--bg);
   color:var(--ink);
-  font-size:14px;
+  font-size:15px;
   border-radius:4px
 }
-textarea{min-height:86px;resize:vertical}
+textarea{min-height:92px;resize:vertical}
 .btn{
   background:var(--soft);
   color:var(--ink);
   border:1px solid var(--line);
-  padding:7px 14px;
-  min-height:36px;
+  padding:8px 15px;
+  min-height:38px;
   cursor:pointer;
   margin:8px 6px 0 0;
   border-radius:4px;
-  font-weight:500
+  font-weight:500;
+  font-size:14px
 }
 .btn:hover:not(:disabled){border-color:var(--ink)}
 .btn:disabled{opacity:.55;cursor:wait}
@@ -163,19 +164,19 @@ textarea{min-height:86px;resize:vertical}
   font-weight:600
 }
 .pri:hover:not(:disabled){opacity:.92;border-color:var(--head)}
-.msg{min-height:1.3em;margin-top:8px;font-weight:600;color:var(--head);font-size:13px}
+.msg{min-height:1.4em;margin-top:9px;font-weight:600;color:var(--head);font-size:14px}
 .msg.ok{color:var(--name)}
-.pw{position:relative}.pw .lk{position:absolute;right:10px;top:9px;font-size:12px}
-.tabs{display:flex;gap:18px;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-.tabs .lk{font-weight:600;padding:4px 0}
+.pw{position:relative}.pw .lk{position:absolute;right:10px;top:10px;font-size:13px}
+.tabs{display:flex;gap:18px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.tabs .lk{font-weight:600;padding:4px 0;font-size:14px}
 .tabs .on{color:var(--head);border-bottom:2px solid var(--head);margin-bottom:-7px}
-.or{text-align:center;color:var(--mute);margin:10px 0;font-size:12px}
-.banner{background:var(--soft);border-bottom:1px solid var(--line);padding:8px 12px;text-align:center;font-size:13px}
+.or{text-align:center;color:var(--mute);margin:10px 0;font-size:13px}
+.banner{background:var(--soft);border-bottom:1px solid var(--line);padding:9px 14px;text-align:center;font-size:14px}
 .ios-tip{
   background:var(--soft);
   border-bottom:1px solid var(--line);
-  padding:8px 14px;
-  font-size:12px;
+  padding:9px 14px;
+  font-size:13px;
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -187,79 +188,80 @@ textarea{min-height:86px;resize:vertical}
   background:var(--box);
   border:1px solid var(--line);
   border-radius:6px;
-  padding:12px 14px;
-  margin:12px 0
+  padding:14px 16px;
+  margin:14px 0
 }
 .post.r{
-  margin-left:20px;
-  padding:10px 12px;
+  margin-left:22px;
+  padding:11px 14px;
   background:var(--soft)
 }
 .post.hi{border-color:var(--head)}
-.meta{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.meta .n{color:var(--name);font-weight:700}
-.meta .s{color:var(--sub);font-weight:700}
-.meta .no{color:var(--mute);cursor:pointer;padding:2px 4px;border-radius:3px;background:var(--soft)}
+.meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.meta .n{color:var(--name);font-weight:700;font-size:14px}
+.meta .s{color:var(--sub);font-weight:700;font-size:14px}
+.meta .no{color:var(--mute);cursor:pointer;padding:2px 6px;border-radius:3px;background:var(--soft);font-size:12px}
 .meta .no:hover{color:var(--ink)}
-.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 4px}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0 5px;font-size:15px}
 .q{color:var(--quote)}
 .ref{color:var(--head);cursor:pointer;font-weight:600}
 .ref:hover{text-decoration:underline}
-.pimg{max-width:100%;width:auto;max-height:300px;display:block;border:1px solid var(--line);border-radius:4px;margin:8px 0}
-.vidwrap{margin:8px 0;max-width:460px;width:100%}
-.vidbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--mute);margin-bottom:4px}
-.pvid{max-width:460px;width:100%;max-height:320px;display:block;border:1px solid var(--line);border-radius:4px;background:#000}
-.pembed{max-width:460px;width:100%;aspect-ratio:16/9;display:block;border:1px solid var(--line);border-radius:4px;background:#000}
+.pimg{max-width:100%;width:auto;max-height:320px;display:block;border:1px solid var(--line);border-radius:4px;margin:9px 0}
+.vidwrap{margin:9px 0;max-width:480px;width:100%}
+.vidbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:4px}
+.pvid{max-width:480px;width:100%;max-height:340px;display:block;border:1px solid var(--line);border-radius:4px;background:#000}
+.pembed{max-width:480px;width:100%;aspect-ratio:16/9;display:block;border:1px solid var(--line);border-radius:4px;background:#000}
 .acts{
-  font-size:12px;
+  font-size:13px;
   color:var(--mute);
   display:flex;
   flex-wrap:wrap;
-  gap:12px;
+  gap:14px;
   align-items:center;
-  margin-top:8px;
-  padding-top:6px;
+  margin-top:9px;
+  padding-top:7px;
   border-top:1px solid var(--line)
 }
 .form{
   display:grid;
-  grid-template-columns:84px 1fr;
-  gap:6px 8px;
-  margin:12px 0;
+  grid-template-columns:88px 1fr;
+  gap:8px 10px;
+  margin:14px 0;
   background:var(--box);
   border:1px solid var(--line);
   border-radius:6px;
-  padding:12px
+  padding:14px
 }
 .form b{
   color:var(--mute);
-  font-size:12px;
+  font-size:13px;
   font-weight:600;
   padding:6px 4px;
   display:flex;
   align-items:flex-start
 }
 .form .full{grid-column:2}
-.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.dm{display:grid;grid-template-columns:230px 1fr;gap:12px}
+.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.dm{display:grid;grid-template-columns:240px 1fr;gap:14px}
 .chat{
   border:1px solid var(--line);
   border-radius:6px;
   background:var(--box);
   height:48vh;
-  min-height:220px;
+  min-height:230px;
   overflow-y:auto;
-  padding:10px;
+  padding:12px;
+  font-size:14px;
   -webkit-overflow-scrolling:touch
 }
-.chat div{margin:5px 0;overflow-wrap:anywhere}
-.note{color:var(--mute);font-size:12px}
-.bar{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
-.bar input{max-width:280px;flex:1 1 180px}
+.chat div{margin:6px 0;overflow-wrap:anywhere}
+.note{color:var(--mute);font-size:13px}
+.bar{display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap}
+.bar input{max-width:300px;flex:1 1 190px}
 .badge{
   display:inline-block;
-  font-size:11px;
-  padding:1px 7px;
+  font-size:12px;
+  padding:1px 8px;
   border-radius:3px;
   border:1px solid var(--line);
   background:var(--soft);
@@ -274,53 +276,85 @@ textarea{min-height:86px;resize:vertical}
   border:1px solid var(--line);
   border-radius:5px;
   background:var(--bg);
-  padding:10px 12px;
-  margin:8px 0
+  padding:11px 14px;
+  margin:9px 0;
+  font-size:14px
 }
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
 .stat{
   border:1px solid var(--line);
   border-radius:5px;
   background:var(--bg);
-  padding:10px 12px
+  padding:11px 14px
 }
-.stat b{display:block;font-size:18px;color:var(--head)}
+.stat b{display:block;font-size:20px;color:var(--head)}
 .natoken-side{
   position:fixed;
   right:14px;
-  top:58px;
-  width:196px;
+  top:62px;
+  width:206px;
   background:var(--box);
   border:1px solid var(--line);
   border-radius:6px;
-  padding:10px 12px;
+  padding:12px 14px;
+  font-size:13px;
   z-index:50
 }
-.natoken-amt{font-size:18px;font-weight:700;color:var(--head);margin:4px 0}
-.shop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0}
+.natoken-amt{font-size:20px;font-weight:700;color:var(--head);margin:4px 0}
+.shop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
 .shop-item{
   border:1px solid var(--line);
   border-radius:5px;
   background:var(--bg);
-  padding:10px 12px;
+  padding:11px 14px;
   display:flex;
   flex-direction:column;
   justify-content:space-between;
-  gap:8px
+  gap:8px;
+  font-size:14px
 }
 .shop-item.active-item{border-color:var(--head)}
 .shop-preview-post{
   border:1px solid var(--line);
   border-radius:5px;
   background:var(--bg);
-  padding:10px 12px;
+  padding:12px 14px;
   margin:10px 0
 }
-.shop-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-.font-serif-vip{font-family:Georgia,"Times New Roman",serif;letter-spacing:.3px}
-.font-mono-term{font-family:"Courier New",Courier,monospace;letter-spacing:.4px}
-.font-wide-pro{font-family:Inter,Arial,sans-serif;letter-spacing:1.4px}
-.font-ital-lux{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.shop-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+
+/* 30 Tema-Uyumlu Özel İsim Fontu */
+.fnt-01{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.2px}
+.fnt-02{font-family:Palatino,"Palatino Linotype",Georgia,serif;font-weight:700;letter-spacing:.3px}
+.fnt-03{font-family:"Book Antiqua",Palatino,Georgia,serif;font-weight:700;letter-spacing:.4px}
+.fnt-04{font-family:Cambria,Georgia,serif;font-weight:700;letter-spacing:.2px}
+.fnt-05{font-family:Garamond,Georgia,serif;font-weight:700;letter-spacing:.5px}
+.fnt-06{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700}
+.fnt-07{font-family:Palatino,Georgia,serif;font-style:italic;font-weight:700}
+.fnt-08{font-family:"Times New Roman",Times,serif;font-weight:700;letter-spacing:.6px}
+.fnt-09{font-family:"Courier New",Courier,monospace;font-weight:700;letter-spacing:.2px}
+.fnt-10{font-family:Consolas,"Courier New",monospace;font-weight:700;letter-spacing:.3px}
+.fnt-11{font-family:Monaco,"Courier New",monospace;font-weight:700;letter-spacing:.2px}
+.fnt-12{font-family:"Lucida Console",Monaco,monospace;font-weight:700;letter-spacing:.4px}
+.fnt-13{font-family:"Courier New",Courier,monospace;font-style:italic;font-weight:700}
+.fnt-14{font-family:Consolas,"Courier New",monospace;letter-spacing:1.2px;font-weight:700}
+.fnt-15{font-family:Inter,Arial,sans-serif;letter-spacing:1.6px;font-weight:700}
+.fnt-16{font-family:Tahoma,Geneva,sans-serif;letter-spacing:1.3px;font-weight:700}
+.fnt-17{font-family:"Trebuchet MS",Helvetica,sans-serif;letter-spacing:1.1px;font-weight:700}
+.fnt-18{font-family:Verdana,Geneva,sans-serif;letter-spacing:1.2px;font-weight:700}
+.fnt-19{font-family:Arial,Helvetica,sans-serif;letter-spacing:-.5px;font-weight:800}
+.fnt-20{font-family:Inter,-apple-system,sans-serif;letter-spacing:-.6px;font-weight:800}
+.fnt-21{font-family:Helvetica,Arial,sans-serif;font-style:italic;font-weight:700}
+.fnt-22{font-family:Verdana,Geneva,sans-serif;font-style:italic;font-weight:700}
+.fnt-23{font-family:"Trebuchet MS",Helvetica,sans-serif;font-style:italic;font-weight:700}
+.fnt-24{font-family:"Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;font-weight:700;letter-spacing:.4px}
+.fnt-25{font-family:Impact,"Arial Black",sans-serif;font-weight:800;letter-spacing:.5px}
+.fnt-26{font-family:"Arial Black",Gadget,sans-serif;font-weight:800;letter-spacing:.2px}
+.fnt-27{font-family:"Segoe UI",Roboto,Helvetica,sans-serif;font-weight:700;letter-spacing:.8px}
+.fnt-28{font-family:Candara,Calibri,Segoe,sans-serif;font-weight:700;letter-spacing:.5px}
+.fnt-29{font-family:Optima,Segoe,"Segoe UI",sans-serif;font-weight:700;letter-spacing:.7px}
+.fnt-30{font-family:Didot,"Bodoni MT",Georgia,serif;font-weight:700;letter-spacing:.6px}
+
 .tcol-gold{color:#B45309}
 .tcol-cyan{color:#0E7490}
 .tcol-coral{color:#BE123C}
@@ -342,34 +376,34 @@ textarea{min-height:86px;resize:vertical}
   padding:calc(12px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(12px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
   touch-action:none
 }
-.shorts-top{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.shorts-top{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
 .shorts-stage{flex:1;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;padding:6px 0}
-.shorts-card{width:100%;max-height:100%;background:#181a1f;border:1px solid #383c45;border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+.shorts-card{width:100%;max-height:100%;background:#181a1f;border:1px solid #383c45;border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
 .shorts-vid{width:100%;max-height:60vh;aspect-ratio:9/16;object-fit:contain;background:#000;border:1px solid #2e323b;border-radius:4px}
 .shorts-emb{width:100%;aspect-ratio:9/16;max-height:60vh;border:1px solid #2e323b;border-radius:4px;background:#000}
 .shorts-nav{width:100%;max-width:520px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 
-@media (max-width:1180px){
+@media (max-width:1220px){
   .natoken-side{
     position:static;
     width:auto;
-    max-width:860px;
-    margin:10px 12px 0;
+    max-width:880px;
+    margin:10px 14px 0;
     display:flex;
     flex-wrap:wrap;
     align-items:center;
     justify-content:space-between;
-    gap:8px
+    gap:10px
   }
   .natoken-side .natoken-amt{margin:0}
 }
 
 @media (max-width:768px){
-  .top{gap:6px 12px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;font-size:13px}
-  .top a,.top button.lk{padding:4px 2px;min-height:30px;display:inline-flex;align-items:center}
-  .logo{margin:14px 0 8px}
-  .logo h1{font-size:30px}
-  .logo-mark{width:32px;height:32px}
+  .top{gap:6px 12px;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;font-size:13px}
+  .top a,.top button.lk{padding:4px 2px;min-height:32px;display:inline-flex;align-items:center}
+  .logo{margin:16px 0 10px}
+  .logo h1{font-size:34px}
+  .logo-mark{width:35px;height:35px}
   .post.r{margin-left:10px}
 }
 
@@ -379,7 +413,7 @@ textarea{min-height:86px;resize:vertical}
   .form b{padding:4px 0 0}
   .form .full{grid-column:1}
   .stats,.shop-grid{grid-template-columns:1fr}
-  .btn{padding:7px 12px;min-height:36px}
+  .btn{padding:8px 13px;min-height:38px}
   .bar input{max-width:none;width:100%}
 }
 </style>
@@ -612,10 +646,36 @@ function iosInstallBanner() {
 }
 
 const SHOP_FONTS = [
-  { id: "font_serif", name: "Serif Klasik", price: 30, cls: "font-serif-vip", preview: "Klasik Serif İsim" },
-  { id: "font_mono", name: "Monospace Terminal", price: 40, cls: "font-mono-term", preview: "Terminal_Isim" },
-  { id: "font_wide", name: "Geniş Vitrin", price: 50, cls: "font-wide-pro", preview: "GENIS ISIM" },
-  { id: "font_ital", name: "İtalik Vurgu", price: 45, cls: "font-ital-lux", preview: "İtalik Şık İsim" }
+  { id: "fnt_01", name: "01. Georgia Klasik", price: 25, cls: "fnt-01", preview: "Georgia Klasik İsim" },
+  { id: "fnt_02", name: "02. Palatino Baskı", price: 28, cls: "fnt-02", preview: "Palatino Baskı İsim" },
+  { id: "fnt_03", name: "03. Book Antiqua", price: 30, cls: "fnt-03", preview: "Book Antiqua İsim" },
+  { id: "fnt_04", name: "04. Cambria Dergi", price: 30, cls: "fnt-04", preview: "Cambria Dergi İsim" },
+  { id: "fnt_05", name: "05. Garamond Zarif", price: 32, cls: "fnt-05", preview: "Garamond Zarif İsim" },
+  { id: "fnt_06", name: "06. Georgia İtalik", price: 32, cls: "fnt-06", preview: "Georgia İtalik İsim" },
+  { id: "fnt_07", name: "07. Palatino İtalik", price: 34, cls: "fnt-07", preview: "Palatino İtalik İsim" },
+  { id: "fnt_08", name: "08. Times Geniş", price: 35, cls: "fnt-08", preview: "Times Geniş İsim" },
+  { id: "fnt_09", name: "09. Courier Daktilo", price: 35, cls: "fnt-09", preview: "Courier_Daktilo" },
+  { id: "fnt_10", name: "10. Consolas Kod", price: 38, cls: "fnt-10", preview: "Consolas_Kod_Adi" },
+  { id: "fnt_11", name: "11. Monaco Sistem", price: 38, cls: "fnt-11", preview: "Monaco_Sistem" },
+  { id: "fnt_12", name: "12. Lucida Konsol", price: 40, cls: "fnt-12", preview: "Lucida_Konsol" },
+  { id: "fnt_13", name: "13. Daktilo İtalik", price: 42, cls: "fnt-13", preview: "Daktilo_Italik" },
+  { id: "fnt_14", name: "14. Konsol Seyrek", price: 44, cls: "fnt-14", preview: "K O N S O L" },
+  { id: "fnt_15", name: "15. Inter Vitrin", price: 45, cls: "fnt-15", preview: "I N T E R  V I T R I N" },
+  { id: "fnt_16", name: "16. Tahoma Açık", price: 45, cls: "fnt-16", preview: "T A H O M A  A C I K" },
+  { id: "fnt_17", name: "17. Trebuchet Geniş", price: 48, cls: "fnt-17", preview: "Trebuchet Geniş İsim" },
+  { id: "fnt_18", name: "18. Verdana Ferah", price: 48, cls: "fnt-18", preview: "Verdana Ferah İsim" },
+  { id: "fnt_19", name: "19. Arial Sıkı", price: 50, cls: "fnt-19", preview: "Arial Sıkı Başlık" },
+  { id: "fnt_20", name: "20. Inter Kompakt", price: 50, cls: "fnt-20", preview: "Inter Kompakt Başlık" },
+  { id: "fnt_21", name: "21. Helvetica Eğik", price: 52, cls: "fnt-21", preview: "Helvetica Eğik İsim" },
+  { id: "fnt_22", name: "22. Verdana Eğik", price: 52, cls: "fnt-22", preview: "Verdana Eğik İsim" },
+  { id: "fnt_23", name: "23. Trebuchet Eğik", price: 55, cls: "fnt-23", preview: "Trebuchet Eğik İsim" },
+  { id: "fnt_24", name: "24. Franklin Gövde", price: 55, cls: "fnt-24", preview: "Franklin Gövde İsim" },
+  { id: "fnt_25", name: "25. Impact Kalın", price: 60, cls: "fnt-25", preview: "IMPACT KALIN ISIM" },
+  { id: "fnt_26", name: "26. Arial Black Ağır", price: 60, cls: "fnt-26", preview: "Arial Black Ağır İsim" },
+  { id: "fnt_27", name: "27. Segoe Modern", price: 62, cls: "fnt-27", preview: "Segoe Modern İsim" },
+  { id: "fnt_28", name: "28. Candara Akıcı", price: 64, cls: "fnt-28", preview: "Candara Akıcı İsim" },
+  { id: "fnt_29", name: "29. Optima Seçkin", price: 68, cls: "fnt-29", preview: "Optima Seçkin İsim" },
+  { id: "fnt_30", name: "30. Didot Editoryal", price: 75, cls: "fnt-30", preview: "Didot Editoryal İsim" }
 ];
 
 const SHOP_BADGES = [
@@ -940,7 +1000,7 @@ function openShortsMode(startSrc) {
     }
 
     if (item.body) {
-      card.append(h("div", { style: "font-size:12px;color:#cfd5e3;white-space:pre-wrap" }, item.body));
+      card.append(h("div", { style: "font-size:13px;color:#cfd5e3;white-space:pre-wrap" }, item.body));
     }
     stage.append(card);
 
@@ -1126,7 +1186,7 @@ const ulink = u => {
   const bLbl = getBadgeLabel(cos.activeBadge);
   return h(
     "span",
-    { style: "display:inline-flex;align-items:center;gap:4px;vertical-align:baseline;flex-wrap:wrap" },
+    { style: "display:inline-flex;align-items:center;gap:5px;vertical-align:baseline;flex-wrap:wrap" },
     h("a", { class: "n" + (fCls ? " " + fCls : ""), on: { click: () => go("profile", u) } }, uname(u)),
     bLbl ? h("span", { class: "badge ntk", style: "margin-left:0" }, bLbl) : null
   );
@@ -1196,7 +1256,7 @@ const logo = () => h(
   "div",
   { class: "logo" },
   h("div", { class: "logo-row" }, logoMark(), h("h1", {}, "NAPPAG")),
-  h("div", { class: "note" }, "sürüm 4.6-pwa-editorial")
+  h("div", { class: "note" }, "sürüm 4.7-pwa-30fonts-type")
 );
 
 // ---------- giriş / kayıt
@@ -1572,13 +1632,13 @@ function sideNaTokenPanel(uid) {
     h(
       "div",
       {},
-      h("div", { style: "font-weight:700;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.04em" }, "NaToken Bakiye"),
+      h("div", { style: "font-weight:700;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em" }, "NaToken Bakiye"),
       h("div", { class: "natoken-amt", id: "sideNaTokenVal" }, tokens + " NaToken"),
       h("div", { class: "note" }, "Her mesajda +" + MESSAGE_TOKEN_REWARD + " NaToken")
     ),
     h(
       "div",
-      { style: "font-size:11px;margin-top:6px" },
+      { style: "font-size:12px;margin-top:6px" },
       h("div", { class: "note" }, "Font: ", h("b", {}, fObj ? fObj.name : "Varsayılan")),
       h("div", { class: "note" }, "Rozet: ", h("b", {}, bObj ? bObj.label : "Yok")),
       h("div", { class: "note" }, "Renk: ", h("b", {}, cObj ? cObj.name : "Varsayılan"))
@@ -1619,7 +1679,7 @@ function render(soft) {
     )),
     canInstallPwa ? h("button", { type: "button", class: "lk", style: "font-weight:700;color:var(--head)", on: { click: triggerPwaInstall } }, "Yükle") : null,
     h("span", { class: "sp" }),
-    avEl(u.uid, 20),
+    avEl(u.uid, 22),
     h("span", {}, uname(u.uid)),
     h("span", { class: "badge ntk" }, getNaTokens(u.uid) + " NaToken"),
     adm ? h("span", { class: "badge adm" }, "ADMIN") : null,
@@ -1676,7 +1736,7 @@ function render(soft) {
   }[S.view] || feedView)(main);
 }
 
-// ---------- mağaza (özel isim fontları, rozetler, text renkleri + filtre, canlı önizleme, envanter)
+// ---------- mağaza (30 özel isim fontu, rozetler, text renkleri + filtre, canlı önizleme, envanter)
 function shopView(main) {
   const uid = S.u.uid;
   const msg = h("div", { class: "msg", role: "status" });
@@ -1793,8 +1853,8 @@ function shopView(main) {
   const headCard = h(
     "div",
     { class: "card w" },
-    h("h2", {}, "NaToken Shop"),
-    h("div", { style: "font-size:15px;font-weight:700;color:var(--head)" }, "Mevcut Bakiye: " + getBal() + " NaToken • Sahip Olunan: " + cos.owned.length + " Eşya"),
+    h("h2", {}, "NaToken Shop (" + SHOP_FONTS.length + " Font Çeşidi)"),
+    h("div", { style: "font-size:16px;font-weight:700;color:var(--head)" }, "Mevcut Bakiye: " + getBal() + " NaToken • Sahip Olunan: " + cos.owned.length + " Eşya"),
     h("div", { class: "note" }, "Pano veya topluluklarda mesaj yazdıkça otomatik +" + MESSAGE_TOKEN_REWARD + " NaToken kazanırsın."),
     h(
       "div",
@@ -1817,7 +1877,7 @@ function shopView(main) {
       h(
         "div",
         { class: "meta" },
-        avEl(uid, 20),
+        avEl(uid, 22),
         h("span", { class: "n" + (prevFontCls ? " " + prevFontCls : "") }, uname(uid)),
         prevBadgeLbl ? h("span", { class: "badge ntk", style: "margin-left:0" }, prevBadgeLbl) : null,
         h("span", { class: "note" }, "• şimdi")
@@ -1829,7 +1889,7 @@ function shopView(main) {
       { class: "bar", style: "margin-bottom:0" },
       ...[
         ["all", "Tümü"],
-        ["font", "Fontlar"],
+        ["font", "Fontlar (30)"],
         ["badge", "Rozetler"],
         ["color", "Yazı Renkleri"]
       ].map(([cid, label]) => h(
@@ -1844,7 +1904,7 @@ function shopView(main) {
       )),
       h("input", {
         type: "text",
-        placeholder: "Eşya veya renk ara…",
+        placeholder: "Font, rozet veya renk ara…",
         "aria-label": "Eşya ara",
         value: shopSearch,
         on: {
@@ -1923,8 +1983,8 @@ function shopView(main) {
     return sec;
   }
 
-  const fontSec = buildSection("Özel İsim Fontları", SHOP_FONTS, "font", item =>
-    h("div", { class: item.cls, style: "margin:6px 0;font-size:14px;color:var(--name)" }, item.preview)
+  const fontSec = buildSection("Özel İsim Fontları (30 Çeşit)", SHOP_FONTS, "font", item =>
+    h("div", { class: item.cls, style: "margin:6px 0;font-size:16px;color:var(--name)" }, item.preview)
   );
 
   const badgeSec = buildSection("Özel Rozetler", SHOP_BADGES, "badge", item =>
@@ -2035,7 +2095,7 @@ function postEl(id, p, isOp, onNo, opts = {}) {
     h(
       "div",
       { class: "meta" },
-      avEl(p.uid, 18), " ",
+      avEl(p.uid, 20), " ",
       p.subject ? [h("span", { class: "s" }, p.subject), " "] : null,
       ulink(p.uid), " ",
       isAdminUid(p.uid) ? h("span", { class: "badge adm" }, "ADMIN") : null, " ",
@@ -2246,8 +2306,8 @@ function communitiesView(main) {
   const createCard = h("div", { class: "card w" }, h("h2", {}, "Yeni Topluluk Oluştur"));
 
   const cname = h("input", { type: "text", maxlength: "40", placeholder: "Örn: Yazılım & Teknoloji" });
-  const cdesc = h("textarea", { maxlength: "240", placeholder: "Topluluğun amacı ne?", style: "min-height:55px" });
-  const crules = h("textarea", { maxlength: "400", placeholder: "Topluluk kuralları (isteğe bağlı)", style: "min-height:55px" });
+  const cdesc = h("textarea", { maxlength: "240", placeholder: "Topluluğun amacı ne?", style: "min-height:58px" });
+  const crules = h("textarea", { maxlength: "400", placeholder: "Topluluk kuralları (isteğe bağlı)", style: "min-height:58px" });
   const ctype = h(
     "select",
     {},
@@ -2339,14 +2399,14 @@ function communitiesView(main) {
         ? h("button", {
           type: "button",
           class: "btn",
-          style: "margin:4px 6px 0 0",
+          style: "margin:6px 6px 0 0",
           on: { click: () => go("community", id) }
         }, "Topluluğa gir")
         : c.isPrivate
           ? h("button", {
             type: "button",
             class: "btn pri",
-            style: "margin:4px 6px 0 0",
+            style: "margin:6px 6px 0 0",
             disabled: isPend,
             on: {
               click: async () => {
@@ -2361,7 +2421,7 @@ function communitiesView(main) {
           : h("button", {
             type: "button",
             class: "btn pri",
-            style: "margin:4px 6px 0 0",
+            style: "margin:6px 6px 0 0",
             on: {
               click: async () => {
                 try {
@@ -2381,11 +2441,11 @@ function communitiesView(main) {
           h(
             "div",
             {},
-            h("a", { class: "s", style: "font-size:14px", on: { click: () => go("community", id) } }, c.name),
+            h("a", { class: "s", style: "font-size:15px", on: { click: () => go("community", id) } }, c.name),
             h("span", { class: "badge" }, c.isPrivate ? "Onaylı" : "Açık"),
             h("span", { class: "badge" }, members.length + " üye")
           ),
-          c.desc ? h("p", { style: "margin:4px 0" }, c.desc) : null,
+          c.desc ? h("p", { style: "margin:5px 0" }, c.desc) : null,
           h("div", { class: "note" }, "Kurucu: ", ulink(c.owner)),
           actionBtn
         )
@@ -2741,7 +2801,7 @@ function adminView(main) {
     type: "text",
     placeholder: "Üye adı veya rol ara…",
     "aria-label": "Üye ara",
-    style: "max-width:240px;margin-bottom:8px"
+    style: "max-width:260px;margin-bottom:8px"
   });
   const uBox = h("div");
   const usersCard = h("div", { class: "card w" }, h("h2", {}, "Üye, Takipçi ve Yetki Yönetimi"), uFilter, uBox);
@@ -2768,7 +2828,7 @@ function adminView(main) {
           max: "500",
           value: "10",
           "aria-label": "Takipçi adedi",
-          style: "width:76px;display:inline-block;margin-right:6px"
+          style: "width:82px;display:inline-block;margin-right:6px"
         });
 
         uBox.append(
@@ -3107,7 +3167,7 @@ function profileView(main) {
   } else {
     const np = h("input", { type: "file", accept: "image/*", id: "np" });
     const nn = h("input", { type: "text", maxlength: "20", id: "nn" });
-    const bio = h("textarea", { maxlength: "200", id: "bio", style: "min-height:50px" });
+    const bio = h("textarea", { maxlength: "200", id: "bio", style: "min-height:55px" });
     nn.value = u.name;
     bio.value = u.bio || "";
 
@@ -3205,7 +3265,7 @@ function membersView(main) {
     type: "text",
     placeholder: "Üye ara…",
     "aria-label": "Üye ara",
-    style: "max-width:240px;margin-bottom:8px"
+    style: "max-width:260px;margin-bottom:8px"
   });
   const rowsBox = h("div");
 
@@ -3223,7 +3283,7 @@ function membersView(main) {
         rowsBox.append(
           h(
             "div",
-            { style: "margin:4px 0" },
+            { style: "margin:5px 0" },
             avEl(k, 24), " ", ulink(k),
             h("span", { class: "badge ntk" }, getNaTokens(k) + " NaToken"),
             isAdminUid(k) ? [" ", h("span", { class: "badge adm" }, "ADMIN")] : null,
@@ -3294,7 +3354,7 @@ function dmView(main) {
       const p = users.find(x => x !== S.u.uid);
       if (!p) return;
       list.append(
-        h("div", { style: "margin:4px 0" }, avEl(p, 20), " ", h("a", { class: p === S.peer ? "n on" : "", on: { click: () => open(p) } }, uname(p)), h("div", { class: "note" }, (m.last || "").slice(0, 32)))
+        h("div", { style: "margin:5px 0" }, avEl(p, 20), " ", h("a", { class: p === S.peer ? "n on" : "", on: { click: () => open(p) } }, uname(p)), h("div", { class: "note" }, (m.last || "").slice(0, 32)))
       );
     });
     if (!metas.length) list.append(h("p", { class: "note" }, "Henüz sohbet yok."));
