@@ -4,27 +4,59 @@
 <meta charset="utf-8">
 <title>NAPPAG</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
-<meta name="theme-color" content="#991b1b">
+<meta name="theme-color" content="#B91C1C">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NAPPAG">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link id="appleIconLink" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0b0d'/%3E%3Ctext x='32' y='43' font-size='34' font-family='system-ui,sans-serif' font-weight='800' text-anchor='middle' fill='%23ef4444'%3EN%3C/text%3E%3C/svg%3E">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0b0d'/%3E%3Ctext x='32' y='43' font-size='34' font-family='system-ui,sans-serif' font-weight='800' text-anchor='middle' fill='%23ef4444'%3EN%3C/text%3E%3C/svg%3E">
+<link id="appleIconLink" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='7' fill='%23B91C1C'/%3E%3Ccircle cx='24' cy='27' r='4.5' fill='%23ffffff'/%3E%3Ccircle cx='40' cy='27' r='4.5' fill='%23ffffff'/%3E%3Cline x1='22' y1='42' x2='42' y2='42' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='7' fill='%23B91C1C'/%3E%3Ccircle cx='24' cy='27' r='4.5' fill='%23ffffff'/%3E%3Ccircle cx='40' cy='27' r='4.5' fill='%23ffffff'/%3E%3Cline x1='22' y1='42' x2='42' y2='42' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#0b0b0d;
-  --box:#141418;
-  --ink:#f4f4f5;
-  --line:#2b2b32;
-  --head:#b91c1c;
-  --on:#ffffff;
-  --link:#ef4444;
-  --name:#ffffff;
-  --sub:#f87171;
-  --quote:#fca5a5;
-  --mute:#b4b4bc;
-  --soft:#1d1d22;
+  --bg:#F7F5F0;
+  --box:#FFFFFF;
+  --ink:#161618;
+  --line:#DEDAD0;
+  --head:#B91C1C;
+  --on:#FFFFFF;
+  --link:#1D4ED8;
+  --name:#0F6E43;
+  --sub:#161618;
+  --quote:#3F6212;
+  --mute:#5C5C63;
+  --soft:#EFECE4;
+  color-scheme:light
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121316;
+    --box:#191B1F;
+    --ink:#E6E4DD;
+    --line:#2B2E36;
+    --head:#DC4C4C;
+    --on:#121316;
+    --link:#7AA2F7;
+    --name:#4ADE80;
+    --sub:#E6E4DD;
+    --quote:#A3E635;
+    --mute:#989AA3;
+    --soft:#202329;
+    color-scheme:dark
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121316;
+  --box:#191B1F;
+  --ink:#E6E4DD;
+  --line:#2B2E36;
+  --head:#DC4C4C;
+  --on:#121316;
+  --link:#7AA2F7;
+  --name:#4ADE80;
+  --sub:#E6E4DD;
+  --quote:#A3E635;
+  --mute:#989AA3;
+  --soft:#202329;
   color-scheme:dark
 }
 *{box-sizing:border-box}
@@ -32,13 +64,11 @@ html,body{
   margin:0;
   background:var(--bg);
   color:var(--ink);
-  font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font:15px/1.6 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   min-height:100vh;
   overflow-x:clip;
   -webkit-text-size-adjust:100%
 }
-body.compact .post{padding:9px 12px;margin:8px 0}
-body.compact .card{padding:12px 14px}
 a,.lk{
   color:var(--link);
   cursor:pointer;
@@ -49,10 +79,10 @@ a,.lk{
   text-decoration:none;
   touch-action:manipulation
 }
-a:hover,.lk:hover,.ref:hover{text-decoration:underline}
+a:hover,.lk:hover{color:var(--head);text-decoration:underline}
 button,input,textarea,select{font:inherit;touch-action:manipulation}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{
-  outline:2px solid var(--link);
+  outline:2px solid var(--head);
   outline-offset:2px
 }
 .top{
@@ -60,47 +90,59 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   flex-wrap:wrap;
   gap:8px 16px;
   align-items:center;
-  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  padding:calc(11px + env(safe-area-inset-top)) 16px 11px;
   background:var(--box);
   border-bottom:1px solid var(--line);
-  font-size:15px;
-  position:sticky;
-  top:0;
-  z-index:40
+  font-size:14px
 }
 .top .sp{flex:1}
-.top a.on{font-weight:700;color:var(--link)}
-.wrap{max-width:780px;margin:0 auto;padding:0 14px calc(92px + env(safe-area-inset-bottom))}
-.wrap.wide{max-width:1040px}
-.logo{text-align:center;margin:20px 0 14px;display:block}
-.logo h1{margin:0;font:800 42px/1.05 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.14em;color:#ef4444}
+.top a.on{
+  font-weight:700;
+  color:var(--head);
+  border-bottom:2px solid var(--head);
+  padding-bottom:2px
+}
+.wrap{max-width:880px;margin:0 auto;padding:0 14px calc(76px + env(safe-area-inset-bottom))}
+.logo{text-align:center;margin:24px 0 16px}
+.logo-row{display:inline-flex;align-items:center;justify-content:center;gap:12px}
+.logo-mark{width:42px;height:42px;flex:0 0 auto;display:block}
+.logo h1{
+  margin:0;
+  font:800 40px/1 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color:var(--head);
+  letter-spacing:-1.2px
+}
 .card{
   background:var(--box);
   border:1px solid var(--line);
-  padding:16px 18px 18px;
-  max-width:480px;
+  border-radius:6px;
+  padding:15px 18px 18px;
+  max-width:460px;
   margin:14px auto
 }
 .card.w{max-width:none;margin:14px 0}
 .card h2{
-  margin:-16px -18px 14px;
-  background:var(--head);
-  color:var(--on);
-  font-size:14.5px;
-  letter-spacing:.08em;
-  text-transform:uppercase;
-  padding:10px 18px
+  margin:-15px -18px 14px;
+  background:var(--soft);
+  color:var(--ink);
+  border-bottom:1px solid var(--line);
+  border-radius:6px 6px 0 0;
+  font-size:14px;
+  font-weight:700;
+  letter-spacing:.02em;
+  padding:10px 16px
 }
-label{display:block;margin:11px 0 4px;font-weight:600;font-size:14.5px}
+label{display:block;margin:11px 0 5px;font-weight:600;font-size:14px}
 input[type=text],input[type=email],input[type=password],input[type=url],input[type=number],textarea,select{
   width:100%;
   padding:9px 11px;
   border:1px solid var(--line);
   background:var(--bg);
   color:var(--ink);
-  font-size:15.5px
+  font-size:15px;
+  border-radius:4px
 }
-textarea{min-height:94px;resize:vertical}
+textarea{min-height:92px;resize:vertical}
 .btn{
   background:var(--soft);
   color:var(--ink);
@@ -109,201 +151,269 @@ textarea{min-height:94px;resize:vertical}
   min-height:38px;
   cursor:pointer;
   margin:8px 6px 0 0;
-  font-weight:600;
-  font-size:14.5px
+  border-radius:4px;
+  font-weight:500;
+  font-size:14px
 }
-.btn:hover:not(:disabled){border-color:var(--link)}
-.btn:disabled{opacity:.5;cursor:wait}
-.pri{background:var(--head);color:var(--on);border-color:var(--head)}
-.msg{min-height:1.4em;margin-top:9px;font-weight:600;color:#fca5a5;font-size:14.5px}
-.msg.ok{color:#86efac}
-.pw{position:relative}.pw .lk{position:absolute;right:10px;top:10px;font-size:13.5px}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn:disabled{opacity:.55;cursor:wait}
+.pri{
+  background:var(--head);
+  color:var(--on);
+  border-color:var(--head);
+  font-weight:600
+}
+.pri:hover:not(:disabled){opacity:.92;border-color:var(--head)}
+.msg{min-height:1.4em;margin-top:9px;font-weight:600;color:var(--head);font-size:14px}
+.msg.ok{color:var(--name)}
+.pw{position:relative}.pw .lk{position:absolute;right:10px;top:10px;font-size:13px}
 .tabs{display:flex;gap:18px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:6px}
-.tabs .lk{font-weight:700;padding:4px 0}
-.tabs .on{color:var(--link);border-bottom:2px solid var(--link);margin-bottom:-7px}
-.or{text-align:center;color:var(--mute);margin:12px 0;font-size:13.5px}
-.banner,.dm-toast,.ios-tip{
+.tabs .lk{font-weight:600;padding:4px 0;font-size:14px}
+.tabs .on{color:var(--head);border-bottom:2px solid var(--head);margin-bottom:-7px}
+.or{text-align:center;color:var(--mute);margin:10px 0;font-size:13px}
+.banner{background:var(--soft);border-bottom:1px solid var(--line);padding:9px 14px;text-align:center;font-size:14px}
+.ios-tip{
   background:var(--soft);
   border-bottom:1px solid var(--line);
-  padding:10px 14px;
-  font-size:14px;
+  padding:9px 14px;
+  font-size:13px;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:10px;
   flex-wrap:wrap
 }
-.banner{justify-content:center;text-align:center}
-.av{border:1px solid var(--line);vertical-align:middle;object-fit:cover;flex:0 0 auto}
-.post{background:var(--box);border:1px solid var(--line);padding:14px 16px;margin:12px 0}
-.post.r{margin-left:22px;padding:11px 14px;background:var(--soft)}
-.post.hi{border-color:var(--link)}
-.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.meta .n{color:var(--name);font-weight:700;font-size:15px}
-.meta .s{color:var(--sub);font-weight:700;font-size:15px}
-.meta .no{color:var(--mute);cursor:pointer;font-size:13px}
-.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0 5px;font-size:16px}
+.av{border:1px solid var(--line);border-radius:4px;vertical-align:middle;object-fit:cover;flex:0 0 auto}
+.post{
+  background:var(--box);
+  border:1px solid var(--line);
+  border-radius:6px;
+  padding:14px 16px;
+  margin:14px 0
+}
+.post.r{
+  margin-left:22px;
+  padding:11px 14px;
+  background:var(--soft)
+}
+.post.hi{border-color:var(--head)}
+.meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.meta .n{color:var(--name);font-weight:700;font-size:14px}
+.meta .s{color:var(--sub);font-weight:700;font-size:14px}
+.meta .no{color:var(--mute);cursor:pointer;padding:2px 6px;border-radius:3px;background:var(--soft);font-size:12px}
+.meta .no:hover{color:var(--ink)}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0 5px;font-size:15px}
 .q{color:var(--quote)}
-.ref{color:var(--link);cursor:pointer}
-.pimg{max-width:100%;width:auto;max-height:360px;display:block;border:1px solid var(--line);margin:9px 0;cursor:zoom-in}
-.vidwrap{margin:9px 0;max-width:540px;width:100%}
-.vidbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:4px}
-.pvid{max-width:540px;width:100%;max-height:380px;display:block;border:1px solid var(--line);background:#000}
-.pembed{max-width:540px;width:100%;aspect-ratio:16/9;display:block;border:1px solid var(--line);background:#000}
-.acts{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:8px}
+.ref{color:var(--head);cursor:pointer;font-weight:600}
+.ref:hover{text-decoration:underline}
+.pimg{max-width:100%;width:auto;max-height:320px;display:block;border:1px solid var(--line);border-radius:4px;margin:9px 0}
+.vidwrap{margin:9px 0;max-width:480px;width:100%}
+.vidbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:4px}
+.pvid{max-width:480px;width:100%;max-height:340px;display:block;border:1px solid var(--line);border-radius:4px;background:#000}
+.pembed{max-width:480px;width:100%;aspect-ratio:16/9;display:block;border:1px solid var(--line);border-radius:4px;background:#000}
+.acts{
+  font-size:13px;
+  color:var(--mute);
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  align-items:center;
+  margin-top:9px;
+  padding-top:7px;
+  border-top:1px solid var(--line)
+}
 .form{
   display:grid;
-  grid-template-columns:92px 1fr;
+  grid-template-columns:88px 1fr;
   gap:8px 10px;
   margin:14px 0;
   background:var(--box);
   border:1px solid var(--line);
-  padding:14px 16px
+  border-radius:6px;
+  padding:14px
 }
-.form b{color:var(--mute);font-size:14px;font-weight:600;padding:7px 4px;display:flex;align-items:flex-start}
+.form b{
+  color:var(--mute);
+  font-size:13px;
+  font-weight:600;
+  padding:6px 4px;
+  display:flex;
+  align-items:flex-start
+}
+.form .full{grid-column:2}
 .row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.dm{display:grid;grid-template-columns:250px 1fr;gap:14px}
+.dm{display:grid;grid-template-columns:240px 1fr;gap:14px}
 .chat{
   border:1px solid var(--line);
+  border-radius:6px;
   background:var(--box);
   height:48vh;
   min-height:230px;
   overflow-y:auto;
   padding:12px;
-  font-size:15px;
+  font-size:14px;
   -webkit-overflow-scrolling:touch
 }
 .chat div{margin:6px 0;overflow-wrap:anywhere}
-.note{color:var(--mute);font-size:14px}
+.note{color:var(--mute);font-size:13px}
 .bar{display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap}
 .bar input{max-width:300px;flex:1 1 190px}
 .badge{
   display:inline-block;
-  font-size:12.5px;
+  font-size:12px;
   padding:1px 8px;
+  border-radius:3px;
   border:1px solid var(--line);
   background:var(--soft);
   color:var(--mute);
-  font-weight:700;
+  font-weight:600;
   margin-left:4px
 }
-.badge.adm{color:#fca5a5;border-color:#ef4444;background:#2a0f12}
-.badge.ntk{color:#fecaca;border-color:#dc2626;background:#261013}
-.cbox{border:1px solid var(--line);background:var(--bg);padding:11px 13px;margin:9px 0;font-size:15px}
+.badge.adm{color:var(--head);border-color:var(--head);background:transparent}
+.badge.ntk{color:#854D0E;border-color:#EAB308;background:#FEFCE8}
+:root[data-theme="dark"] .badge.ntk{color:#FDE047;border-color:#A16207;background:#27200A}
+.cbox{
+  border:1px solid var(--line);
+  border-radius:5px;
+  background:var(--bg);
+  padding:11px 14px;
+  margin:9px 0;
+  font-size:14px
+}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
-.stat{border:1px solid var(--line);background:var(--bg);padding:12px 14px}
-.stat b{display:block;font-size:21px}
+.stat{
+  border:1px solid var(--line);
+  border-radius:5px;
+  background:var(--bg);
+  padding:11px 14px
+}
+.stat b{display:block;font-size:20px;color:var(--head)}
 .natoken-side{
   position:fixed;
   right:14px;
-  top:64px;
-  width:220px;
+  top:62px;
+  width:206px;
   background:var(--box);
   border:1px solid var(--line);
-  padding:13px 15px;
-  font-size:14px;
-  z-index:35
+  border-radius:6px;
+  padding:12px 14px;
+  font-size:13px;
+  z-index:50
 }
-.natoken-amt{font-size:21px;font-weight:700;color:#f87171;margin:4px 0}
+.natoken-amt{font-size:20px;font-weight:700;color:var(--head);margin:4px 0}
 .shop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
 .shop-item{
   border:1px solid var(--line);
+  border-radius:5px;
   background:var(--bg);
-  padding:12px 14px;
+  padding:11px 14px;
   display:flex;
   flex-direction:column;
   justify-content:space-between;
   gap:8px;
-  font-size:15px
+  font-size:14px
 }
-.shop-item.active-item{border-color:var(--link)}
-.shop-preview-post{border:1px solid var(--line);background:var(--bg);padding:11px 13px;margin:10px 0}
+.shop-item.active-item{border-color:var(--head)}
+.shop-preview-post{
+  border:1px solid var(--line);
+  border-radius:5px;
+  background:var(--bg);
+  padding:12px 14px;
+  margin:10px 0
+}
 .shop-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:4px}
 
-.fnt-01{font-family:system-ui,-apple-system,sans-serif;font-weight:700}
-.fnt-02{font-family:Inter,Arial,sans-serif;font-weight:700}
-.fnt-03{font-family:Roboto,Arial,sans-serif;font-weight:700}
-.fnt-04{font-family:"Segoe UI",Roboto,sans-serif;font-weight:700}
-.fnt-05{font-family:Helvetica,Arial,sans-serif;font-weight:700}
-.fnt-06{font-family:system-ui,-apple-system,sans-serif;font-style:italic;font-weight:700}
-.fnt-07{font-family:Inter,Arial,sans-serif;font-style:italic;font-weight:700}
-.fnt-08{font-family:Arial,Helvetica,sans-serif;font-weight:700}
-.fnt-09{font-family:"Courier New",Courier,monospace;font-weight:700}
-.fnt-10{font-family:Consolas,"Courier New",monospace;font-weight:700}
-.fnt-11{font-family:Monaco,"Courier New",monospace;font-weight:700}
-.fnt-12{font-family:"Lucida Console",Monaco,monospace;font-weight:700}
+/* 30 Tema-Uyumlu Özel İsim Fontu */
+.fnt-01{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.2px}
+.fnt-02{font-family:Palatino,"Palatino Linotype",Georgia,serif;font-weight:700;letter-spacing:.3px}
+.fnt-03{font-family:"Book Antiqua",Palatino,Georgia,serif;font-weight:700;letter-spacing:.4px}
+.fnt-04{font-family:Cambria,Georgia,serif;font-weight:700;letter-spacing:.2px}
+.fnt-05{font-family:Garamond,Georgia,serif;font-weight:700;letter-spacing:.5px}
+.fnt-06{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700}
+.fnt-07{font-family:Palatino,Georgia,serif;font-style:italic;font-weight:700}
+.fnt-08{font-family:"Times New Roman",Times,serif;font-weight:700;letter-spacing:.6px}
+.fnt-09{font-family:"Courier New",Courier,monospace;font-weight:700;letter-spacing:.2px}
+.fnt-10{font-family:Consolas,"Courier New",monospace;font-weight:700;letter-spacing:.3px}
+.fnt-11{font-family:Monaco,"Courier New",monospace;font-weight:700;letter-spacing:.2px}
+.fnt-12{font-family:"Lucida Console",Monaco,monospace;font-weight:700;letter-spacing:.4px}
 .fnt-13{font-family:"Courier New",Courier,monospace;font-style:italic;font-weight:700}
 .fnt-14{font-family:Consolas,"Courier New",monospace;letter-spacing:1.2px;font-weight:700}
-.fnt-15{font-family:Inter,Arial,sans-serif;letter-spacing:1.5px;font-weight:700}
-.fnt-16{font-family:Tahoma,Geneva,sans-serif;letter-spacing:1.2px;font-weight:700}
-.fnt-17{font-family:"Trebuchet MS",Helvetica,sans-serif;letter-spacing:1px;font-weight:700}
-.fnt-18{font-family:Verdana,Geneva,sans-serif;letter-spacing:1.1px;font-weight:700}
+.fnt-15{font-family:Inter,Arial,sans-serif;letter-spacing:1.6px;font-weight:700}
+.fnt-16{font-family:Tahoma,Geneva,sans-serif;letter-spacing:1.3px;font-weight:700}
+.fnt-17{font-family:"Trebuchet MS",Helvetica,sans-serif;letter-spacing:1.1px;font-weight:700}
+.fnt-18{font-family:Verdana,Geneva,sans-serif;letter-spacing:1.2px;font-weight:700}
 .fnt-19{font-family:Arial,Helvetica,sans-serif;letter-spacing:-.5px;font-weight:800}
 .fnt-20{font-family:Inter,-apple-system,sans-serif;letter-spacing:-.6px;font-weight:800}
 .fnt-21{font-family:Helvetica,Arial,sans-serif;font-style:italic;font-weight:700}
 .fnt-22{font-family:Verdana,Geneva,sans-serif;font-style:italic;font-weight:700}
 .fnt-23{font-family:"Trebuchet MS",Helvetica,sans-serif;font-style:italic;font-weight:700}
-.fnt-24{font-family:"Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;font-weight:700}
-.fnt-25{font-family:Impact,"Arial Black",sans-serif;font-weight:800}
-.fnt-26{font-family:"Arial Black",Gadget,sans-serif;font-weight:800}
-.fnt-27{font-family:"Segoe UI",Roboto,Helvetica,sans-serif;font-weight:700;letter-spacing:.7px}
-.fnt-28{font-family:Candara,Calibri,Segoe,sans-serif;font-weight:700}
-.fnt-29{font-family:Optima,Segoe,"Segoe UI",sans-serif;font-weight:700}
-.fnt-30{font-family:system-ui,-apple-system,sans-serif;font-weight:900}
+.fnt-24{font-family:"Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;font-weight:700;letter-spacing:.4px}
+.fnt-25{font-family:Impact,"Arial Black",sans-serif;font-weight:800;letter-spacing:.5px}
+.fnt-26{font-family:"Arial Black",Gadget,sans-serif;font-weight:800;letter-spacing:.2px}
+.fnt-27{font-family:"Segoe UI",Roboto,Helvetica,sans-serif;font-weight:700;letter-spacing:.8px}
+.fnt-28{font-family:Candara,Calibri,Segoe,sans-serif;font-weight:700;letter-spacing:.5px}
+.fnt-29{font-family:Optima,Segoe,"Segoe UI",sans-serif;font-weight:700;letter-spacing:.7px}
+.fnt-30{font-family:Didot,"Bodoni MT",Georgia,serif;font-weight:700;letter-spacing:.6px}
 
-.tcol-gold{color:#fbbf24}
-.tcol-cyan{color:#38bdf8}
-.tcol-coral{color:#fb7185}
-.tcol-emerald{color:#4ade80}
-
+.tcol-gold{color:#B45309}
+.tcol-cyan{color:#0E7490}
+.tcol-coral{color:#BE123C}
+.tcol-emerald{color:#15803D}
+:root[data-theme="dark"] .tcol-gold{color:#FBBF24}
+:root[data-theme="dark"] .tcol-cyan{color:#38BDF8}
+:root[data-theme="dark"] .tcol-coral{color:#FB7185}
+:root[data-theme="dark"] .tcol-emerald{color:#4ADE80}
 .shorts-overlay{
   position:fixed;
   inset:0;
-  background:rgba(0,0,0,.97);
+  background:rgba(12,13,16,.97);
   color:#fff;
   z-index:999;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:space-between;
-  padding:calc(12px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(12px + env(safe-area-inset-bottom)) env(safe-area-inset-left)
+  padding:calc(12px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(12px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  touch-action:none
 }
-.shorts-top{width:100%;max-width:540px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
-.shorts-stage{flex:1;width:100%;max-width:460px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;padding:6px 0;touch-action:pan-y}
-.shorts-card{width:100%;max-height:100%;background:#141418;border:1px solid #333;padding:12px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
-.shorts-vid{width:100%;max-height:58vh;aspect-ratio:9/16;object-fit:contain;background:#000;border:1px solid #333}
-.shorts-emb{width:100%;aspect-ratio:9/16;max-height:58vh;border:1px solid #333;background:#000}
-.shorts-nav{width:100%;max-width:540px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.shorts-top{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.shorts-stage{flex:1;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;padding:6px 0}
+.shorts-card{width:100%;max-height:100%;background:#181a1f;border:1px solid #383c45;border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+.shorts-vid{width:100%;max-height:60vh;aspect-ratio:9/16;object-fit:contain;background:#000;border:1px solid #2e323b;border-radius:4px}
+.shorts-emb{width:100%;aspect-ratio:9/16;max-height:60vh;border:1px solid #2e323b;border-radius:4px;background:#000}
+.shorts-nav{width:100%;max-width:520px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 
-.lightbox{
-  position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:1000;
-  display:flex;align-items:center;justify-content:center;padding:16px
-}
-.lightbox img{max-width:95vw;max-height:90vh;border:1px solid var(--line)}
-.float-top{
-  position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));
-  z-index:45;border-radius:0;padding:8px 12px
-}
-
-@media (max-width:1240px){
+@media (max-width:1220px){
   .natoken-side{
-    position:static;width:auto;max-width:780px;margin:10px 14px 0;
-    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px
+    position:static;
+    width:auto;
+    max-width:880px;
+    margin:10px 14px 0;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px
   }
   .natoken-side .natoken-amt{margin:0}
 }
+
 @media (max-width:768px){
-  .top{gap:6px 12px;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;font-size:14px}
+  .top{gap:6px 12px;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;font-size:13px}
+  .top a,.top button.lk{padding:4px 2px;min-height:32px;display:inline-flex;align-items:center}
   .logo{margin:16px 0 10px}
-  .logo h1{font-size:36px;letter-spacing:.12em}
+  .logo h1{font-size:34px}
+  .logo-mark{width:35px;height:35px}
   .post.r{margin-left:10px}
 }
+
 @media (max-width:640px){
   .dm{grid-template-columns:1fr}
   .form{grid-template-columns:1fr}
   .form b{padding:4px 0 0}
+  .form .full{grid-column:1}
   .stats,.shop-grid{grid-template-columns:1fr}
+  .btn{padding:8px 13px;min-height:38px}
   .bar input{max-width:none;width:100%}
 }
 </style>
@@ -313,15 +423,38 @@ textarea{min-height:94px;resize:vertical}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider,
-  createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
-  updateProfile, updatePassword, sendPasswordResetEmail, sendEmailVerification,
-  reauthenticateWithCredential, EmailAuthProvider
+  getAuth,
+  onAuthStateChanged,
+  signInWithPopup,
+  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+  updatePassword,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  reauthenticateWithCredential,
+  EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  initializeFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch,
-  collection, query, where, orderBy, limit, onSnapshot, addDoc,
-  arrayUnion, arrayRemove, increment
+  initializeFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  writeBatch,
+  collection,
+  query,
+  where,
+  orderBy,
+  limit,
+  onSnapshot,
+  addDoc,
+  arrayUnion,
+  arrayRemove,
+  increment
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -342,307 +475,330 @@ const S = { u: null, view: "feed", arg: null, subArg: null, board: "n", subs: []
 let U = {}, F = {}, C = {}, gsubs = [], vidObserver = null, shortsPlaylist = [], shortsCleanup = null;
 let deferredInstallPrompt = null, canInstallPwa = false, iosBannerDismissed = false;
 let shopCat = "all", shopSearch = "", shopPreviewItem = null;
-let dmNotifyUnsub = null, dmSeeded = false, seenDmMeta = {}, unreadPeers = {}, latestDmToast = null;
-let dmSoundEnabled = localStorage.getItem("nappag_dm_sound") !== "0";
-let silentAll = localStorage.getItem("nappag_silent_all") === "1";
-let wideMode = localStorage.getItem("nappag_wide") === "1";
-let compactMode = localStorage.getItem("nappag_compact") === "1";
-let shortsSavedOnly = false;
-let shortsRate = 1;
 const BOARDS = [["n", "Genel"], ["g", "Görsel"], ["m", "Müzik"], ["o", "Oyun"]];
 const MAX_INLINE_VIDEO_CHARS = 3200000;
 const MESSAGE_TOKEN_REWARD = 10;
 
-if (compactMode) document.body.classList.add("compact");
-
-function getSavedShorts() {
-  try { return JSON.parse(localStorage.getItem("nappag_saved_shorts") || "[]"); } catch { return []; }
-}
-function toggleSavedShort(id) {
-  const arr = getSavedShorts();
-  const idx = arr.indexOf(id);
-  if (idx >= 0) arr.splice(idx, 1); else arr.push(id);
-  localStorage.setItem("nappag_saved_shorts", JSON.stringify(arr));
-  return arr.includes(id);
-}
-function getReports() {
-  try { return JSON.parse(localStorage.getItem("nappag_reports") || "[]"); } catch { return []; }
-}
-function addReport(item) {
-  const arr = getReports();
-  arr.unshift({ ...item, t: Date.now() });
-  localStorage.setItem("nappag_reports", JSON.stringify(arr.slice(0, 100)));
-}
-function getClearedChats() {
-  try { return JSON.parse(localStorage.getItem("nappag_cleared_chats") || "{}"); } catch { return {}; }
-}
-function clearChatLocal(peer) {
-  const map = getClearedChats();
-  map[peer] = Date.now();
-  localStorage.setItem("nappag_cleared_chats", JSON.stringify(map));
-}
-function saveDraft(key, val) {
-  localStorage.setItem("nappag_draft_" + key, val || "");
-}
-function loadDraft(key) {
-  return localStorage.getItem("nappag_draft_" + key) || "";
-}
-function getStreak() {
-  const last = localStorage.getItem("nappag_streak_day") || "";
-  const count = Number(localStorage.getItem("nappag_streak_cnt") || "0");
-  const today = new Date().toISOString().slice(0, 10);
-  if (!last) {
-    localStorage.setItem("nappag_streak_day", today);
-    localStorage.setItem("nappag_streak_cnt", "1");
-    return 1;
-  }
-  if (last === today) return Math.max(1, count);
-  const diff = (new Date(today) - new Date(last)) / 86400000;
-  const next = diff === 1 ? count + 1 : 1;
-  localStorage.setItem("nappag_streak_day", today);
-  localStorage.setItem("nappag_streak_cnt", String(next));
-  return next;
-}
-
-function openLightbox(src) {
-  const box = h("div", { class: "lightbox", on: { click: () => box.remove() } }, h("img", { src, alt: "Büyük görsel" }));
-  document.body.append(box);
-}
-
-function showShortcutsHelp() {
-  alert("Kısayollar:\n• / : Arama kutusuna odaklan\n• ? : Bu yardım\n• Shorts: ↑/↓ veya kaydırma ile geçiş, Esc kapatır");
-}
-
-function unreadTotal() {
-  return Object.values(unreadPeers).reduce((a, b) => a + (Number(b) || 0), 0);
-}
-function updateDocumentTitle() {
-  const n = unreadTotal();
-  document.title = n > 0 ? "(" + n + ") NAPPAG" : "NAPPAG";
-}
-function playDmTone() {
-  if (!dmSoundEnabled || silentAll) return;
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.19);
-    setTimeout(() => ctx.close().catch(() => {}), 250);
-  } catch {}
-}
-async function requestDmNotificationPermission() {
-  if (!("Notification" in window)) return "unsupported";
-  if (Notification.permission === "granted") return "granted";
-  try {
-    const res = await Notification.requestPermission();
-    if (S.u) render(true);
-    return res;
-  } catch { return Notification.permission; }
-}
-function triggerBrowserDmNotification(senderName, text, peerUid) {
-  if (silentAll || !("Notification" in window) || Notification.permission !== "granted") return;
-  try {
-    const n = new Notification("NAPPAG • Yeni mesaj: " + senderName, {
-      body: String(text || "Yeni mesaj aldın").slice(0, 140),
-      tag: "nappag-dm-" + peerUid
-    });
-    n.onclick = () => { window.focus(); S.peer = peerUid; go("dm"); };
-  } catch {}
-}
-function stopDmWatcher() {
-  if (dmNotifyUnsub) { try { dmNotifyUnsub(); } catch {} dmNotifyUnsub = null; }
-  dmSeeded = false; seenDmMeta = {}; unreadPeers = {}; latestDmToast = null; updateDocumentTitle();
-}
-function startDmWatcher(uid) {
-  stopDmWatcher();
-  dmNotifyUnsub = onSnapshot(query(collection(db, "dmmeta"), where("users", "array-contains", uid), limit(100)), snap => {
-    const nextMap = {}; const newAlerts = [];
-    snap.docs.forEach(d => {
-      const data = d.data() || {};
-      const t = Number(data.t) || 0;
-      nextMap[d.id] = t;
-      const peerUid = (Array.isArray(data.users) ? data.users : []).find(x => x !== uid);
-      if (!peerUid) return;
-      if (dmSeeded && t > (seenDmMeta[d.id] || 0)) {
-        const viewing = S.view === "dm" && S.peer === peerUid && document.visibilityState === "visible";
-        if (!viewing) {
-          unreadPeers[peerUid] = (unreadPeers[peerUid] || 0) + 1;
-          newAlerts.push({ peerUid, text: data.last || "Yeni mesaj", t });
-        }
-      }
-    });
-    seenDmMeta = nextMap;
-    if (!dmSeeded) { dmSeeded = true; updateDocumentTitle(); return; }
-    if (newAlerts.length) {
-      const latest = newAlerts[newAlerts.length - 1];
-      const senderName = uname(latest.peerUid);
-      latestDmToast = { peerUid: latest.peerUid, senderName, text: latest.text };
-      playDmTone();
-      triggerBrowserDmNotification(senderName, latest.text, latest.peerUid);
-      updateDocumentTitle();
-      if (S.u) render(true);
-    }
-  }, () => {});
-}
-
+// ---------- iOS & PWA kurulumu (manifest + service worker)
 function isIosBrowser() {
   const ua = navigator.userAgent || "";
-  const isApple = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const standalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
-  return isApple && !standalone && !iosBannerDismissed;
+  const isAppleDevice = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  return isAppleDevice && !isStandalone && !iosBannerDismissed;
 }
+
 function createAppIconDataUrl(size = 192) {
-  const c = document.createElement("canvas"); c.width = size; c.height = size;
-  const ctx = c.getContext("2d"); if (!ctx) return "";
-  ctx.fillStyle = "#0b0b0d";
-  ctx.beginPath(); ctx.roundRect(size * .12, size * .12, size * .76, size * .76, size * .18); ctx.fill();
-  ctx.fillStyle = "#ef4444";
-  ctx.font = "800 " + Math.round(size * .44) + "px system-ui,sans-serif";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText("N", size / 2, size / 2 + Math.round(size * .03));
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d");
+  if (!ctx) return "";
+  const pad = Math.round(size * 0.12);
+  const box = size - pad * 2;
+  const rad = Math.round(size * 0.11);
+
+  ctx.fillStyle = "#B91C1C";
+  ctx.beginPath();
+  ctx.roundRect(pad, pad, box, box, rad);
+  ctx.fill();
+
+  ctx.fillStyle = "#FFFFFF";
+  const eyeY = Math.round(size * 0.42);
+  const eyeR = Math.max(4, Math.round(size * 0.07));
+  ctx.beginPath();
+  ctx.arc(Math.round(size * 0.375), eyeY, eyeR, 0, Math.PI * 2);
+  ctx.arc(Math.round(size * 0.625), eyeY, eyeR, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = Math.max(4, Math.round(size * 0.07));
+  ctx.lineCap = "round";
+  const mouthY = Math.round(size * 0.65);
+  ctx.beginPath();
+  ctx.moveTo(Math.round(size * 0.34), mouthY);
+  ctx.lineTo(Math.round(size * 0.66), mouthY);
+  ctx.stroke();
+
   return c.toDataURL("image/png");
 }
+
 function setupPwa() {
   try {
     const icon192 = createAppIconDataUrl(192);
+    const icon512 = createAppIconDataUrl(512);
     if (icon192) {
-      const el = document.getElementById("appleIconLink");
-      if (el) el.href = icon192;
+      const appleLink = document.getElementById("appleIconLink");
+      if (appleLink) appleLink.href = icon192;
     }
     const manifest = {
-      name: "NAPPAG", short_name: "NAPPAG", start_url: "./", scope: "./",
-      display: "standalone", background_color: "#0b0b0d", theme_color: "#991b1b",
-      icons: icon192 ? [{ src: icon192, sizes: "192x192", type: "image/png" }] : []
+      name: "NAPPAG",
+      short_name: "NAPPAG",
+      start_url: "./",
+      scope: "./",
+      display: "standalone",
+      background_color: "#F7F5F0",
+      theme_color: "#B91C1C",
+      orientation: "portrait-primary",
+      icons: [
+        icon192 ? { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" } : null,
+        icon512 ? { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" } : null
+      ].filter(Boolean)
     };
-    const link = document.createElement("link");
-    link.rel = "manifest";
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
-    document.head.append(link);
-  } catch {}
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+    const mUrl = URL.createObjectURL(blob);
+    const mLink = document.createElement("link");
+    mLink.rel = "manifest";
+    mLink.href = mUrl;
+    document.head.append(mLink);
+  } catch (e) {}
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    const swCode = `
+      const CACHE_NAME = "nappag-pwa-v1";
+      self.addEventListener("install", event => {
+        event.waitUntil(
+          caches.open(CACHE_NAME).then(cache => cache.addAll(["./"]).catch(() => {}))
+        );
+        self.skipWaiting();
+      });
+      self.addEventListener("activate", event => {
+        event.waitUntil(
+          caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+        );
+        self.clients.claim();
+      });
+      self.addEventListener("fetch", event => {
+        if (event.request.method !== "GET") return;
+        const url = new URL(event.request.url);
+        if (url.origin !== location.origin) return;
+        event.respondWith(
+          fetch(event.request).then(res => {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(event.request, copy)).catch(() => {});
+            return res;
+          }).catch(() => caches.match(event.request))
+        );
+      });
+    `;
+    const swBlob = new Blob([swCode], { type: "application/javascript" });
+    const swUrl = URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swUrl).catch(() => {});
+  }
 }
+
 setupPwa();
 
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstallPrompt = e; canInstallPwa = true; if (S.u) render(true); });
-window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; canInstallPwa = false; if (S.u) render(true); });
-window.addEventListener("keydown", e => {
-  if (document.getElementById("shortsOverlay")) return;
-  const tag = (e.target && e.target.tagName || "").toLowerCase();
-  if (tag === "input" || tag === "textarea" || tag === "select") return;
-  if (e.key === "/") {
-    e.preventDefault();
-    const inp = document.querySelector(".bar input[type=text]");
-    if (inp) inp.focus();
-  } else if (e.key === "?") {
-    showShortcutsHelp();
-  }
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  canInstallPwa = true;
+  if (S.u) render(true);
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  canInstallPwa = false;
+  if (S.u) render(true);
 });
 
 async function triggerPwaInstall() {
   if (!deferredInstallPrompt) return;
   deferredInstallPrompt.prompt();
-  try { await deferredInstallPrompt.userChoice; } catch {}
-  deferredInstallPrompt = null; canInstallPwa = false;
+  try {
+    await deferredInstallPrompt.userChoice;
+  } catch (e) {}
+  deferredInstallPrompt = null;
+  canInstallPwa = false;
   if (S.u) render(true);
 }
 
 function iosInstallBanner() {
   if (!isIosBrowser()) return null;
-  return h("div", { class: "ios-tip" },
-    h("span", {}, h("b", {}, "iPhone / iPad: "), "Safari'de ", h("b", {}, "Paylaş (↑)"), " → ", h("b", {}, "Ana Ekrana Ekle"), "."),
-    h("button", { type: "button", class: "lk", on: { click: () => { iosBannerDismissed = true; S.u ? render(true) : authView("login"); } } }, "[Kapat]")
-  );
-}
-function dmToastBanner() {
-  if (!latestDmToast || silentAll) return null;
-  const item = latestDmToast;
-  return h("div", { class: "dm-toast" },
-    h("span", {}, h("b", {}, "Yeni Mesaj — " + item.senderName + ": "), String(item.text || "").slice(0, 90)),
-    h("div", { style: "display:flex;gap:8px;align-items:center" },
-      h("button", { type: "button", class: "btn pri", style: "margin:0;min-height:32px;padding:4px 12px", on: { click: () => { latestDmToast = null; unreadPeers[item.peerUid] = 0; updateDocumentTitle(); S.peer = item.peerUid; go("dm"); } } }, "Sohbeti Aç"),
-      h("button", { type: "button", class: "lk", on: { click: () => { latestDmToast = null; render(true); } } }, "[Kapat]")
+  return h(
+    "div",
+    { class: "ios-tip", role: "region", "aria-label": "iOS Ana Ekrana Ekleme" },
+    h(
+      "span",
+      {},
+      h("b", {}, "iPhone / iPad Uygulama Kurulumu: "),
+      "Safari'de alttaki ",
+      h("b", {}, "Paylaş (↑)"),
+      " butonuna basıp ",
+      h("b", {}, "Ana Ekrana Ekle"),
+      " seçeneğini seç."
+    ),
+    h(
+      "button",
+      {
+        type: "button",
+        class: "lk",
+        on: {
+          click: () => {
+            iosBannerDismissed = true;
+            if (S.u) render(true);
+            else authView("login");
+          }
+        }
+      },
+      "[Kapat]"
     )
   );
 }
 
-const SHOP_FONTS = Array.from({ length: 30 }, (_, i) => {
-  const n = String(i + 1).padStart(2, "0");
-  return { id: "fnt_" + n, name: n + ". Font Stili " + n, price: 25 + i * 2, cls: "fnt-" + n, preview: "Örnek İsim " + n };
-});
+const SHOP_FONTS = [
+  { id: "fnt_01", name: "01. Georgia Klasik", price: 25, cls: "fnt-01", preview: "Georgia Klasik İsim" },
+  { id: "fnt_02", name: "02. Palatino Baskı", price: 28, cls: "fnt-02", preview: "Palatino Baskı İsim" },
+  { id: "fnt_03", name: "03. Book Antiqua", price: 30, cls: "fnt-03", preview: "Book Antiqua İsim" },
+  { id: "fnt_04", name: "04. Cambria Dergi", price: 30, cls: "fnt-04", preview: "Cambria Dergi İsim" },
+  { id: "fnt_05", name: "05. Garamond Zarif", price: 32, cls: "fnt-05", preview: "Garamond Zarif İsim" },
+  { id: "fnt_06", name: "06. Georgia İtalik", price: 32, cls: "fnt-06", preview: "Georgia İtalik İsim" },
+  { id: "fnt_07", name: "07. Palatino İtalik", price: 34, cls: "fnt-07", preview: "Palatino İtalik İsim" },
+  { id: "fnt_08", name: "08. Times Geniş", price: 35, cls: "fnt-08", preview: "Times Geniş İsim" },
+  { id: "fnt_09", name: "09. Courier Daktilo", price: 35, cls: "fnt-09", preview: "Courier_Daktilo" },
+  { id: "fnt_10", name: "10. Consolas Kod", price: 38, cls: "fnt-10", preview: "Consolas_Kod_Adi" },
+  { id: "fnt_11", name: "11. Monaco Sistem", price: 38, cls: "fnt-11", preview: "Monaco_Sistem" },
+  { id: "fnt_12", name: "12. Lucida Konsol", price: 40, cls: "fnt-12", preview: "Lucida_Konsol" },
+  { id: "fnt_13", name: "13. Daktilo İtalik", price: 42, cls: "fnt-13", preview: "Daktilo_Italik" },
+  { id: "fnt_14", name: "14. Konsol Seyrek", price: 44, cls: "fnt-14", preview: "K O N S O L" },
+  { id: "fnt_15", name: "15. Inter Vitrin", price: 45, cls: "fnt-15", preview: "I N T E R  V I T R I N" },
+  { id: "fnt_16", name: "16. Tahoma Açık", price: 45, cls: "fnt-16", preview: "T A H O M A  A C I K" },
+  { id: "fnt_17", name: "17. Trebuchet Geniş", price: 48, cls: "fnt-17", preview: "Trebuchet Geniş İsim" },
+  { id: "fnt_18", name: "18. Verdana Ferah", price: 48, cls: "fnt-18", preview: "Verdana Ferah İsim" },
+  { id: "fnt_19", name: "19. Arial Sıkı", price: 50, cls: "fnt-19", preview: "Arial Sıkı Başlık" },
+  { id: "fnt_20", name: "20. Inter Kompakt", price: 50, cls: "fnt-20", preview: "Inter Kompakt Başlık" },
+  { id: "fnt_21", name: "21. Helvetica Eğik", price: 52, cls: "fnt-21", preview: "Helvetica Eğik İsim" },
+  { id: "fnt_22", name: "22. Verdana Eğik", price: 52, cls: "fnt-22", preview: "Verdana Eğik İsim" },
+  { id: "fnt_23", name: "23. Trebuchet Eğik", price: 55, cls: "fnt-23", preview: "Trebuchet Eğik İsim" },
+  { id: "fnt_24", name: "24. Franklin Gövde", price: 55, cls: "fnt-24", preview: "Franklin Gövde İsim" },
+  { id: "fnt_25", name: "25. Impact Kalın", price: 60, cls: "fnt-25", preview: "IMPACT KALIN ISIM" },
+  { id: "fnt_26", name: "26. Arial Black Ağır", price: 60, cls: "fnt-26", preview: "Arial Black Ağır İsim" },
+  { id: "fnt_27", name: "27. Segoe Modern", price: 62, cls: "fnt-27", preview: "Segoe Modern İsim" },
+  { id: "fnt_28", name: "28. Candara Akıcı", price: 64, cls: "fnt-28", preview: "Candara Akıcı İsim" },
+  { id: "fnt_29", name: "29. Optima Seçkin", price: 68, cls: "fnt-29", preview: "Optima Seçkin İsim" },
+  { id: "fnt_30", name: "30. Didot Editoryal", price: 75, cls: "fnt-30", preview: "Didot Editoryal İsim" }
+];
+
 const SHOP_BADGES = [
   { id: "badge_vip", name: "VİP Rozeti", label: "VİP", price: 40 },
   { id: "badge_elmas", name: "Elmas Rozeti", label: "ELMAS", price: 70 },
   { id: "badge_efsane", name: "Efsane Rozeti", label: "EFSANE", price: 100 },
   { id: "badge_mimar", name: "Mimar Rozeti", label: "MİMAR", price: 120 }
 ];
+
 const SHOP_COLORS = [
-  { id: "col_gold", name: "Altın Sarısı", price: 35, cls: "tcol-gold", sample: "Altın yazı rengi" },
+  { id: "col_gold", name: "Altın Sarısı", price: 35, cls: "tcol-gold", sample: "Altın parıltılı yazı rengi" },
   { id: "col_cyan", name: "Camgöbeği", price: 35, cls: "tcol-cyan", sample: "Camgöbeği yazı rengi" },
   { id: "col_coral", name: "Mercan Kırmızı", price: 45, cls: "tcol-coral", sample: "Mercan kırmızı yazı rengi" },
   { id: "col_emerald", name: "Zümrüt Yeşili", price: 45, cls: "tcol-emerald", sample: "Zümrüt yeşili yazı rengi" }
 ];
 
-const getNaTokens = uid => (!uid || !U[uid]) ? 0 : Math.max(0, Number(U[uid].naTokens) || 0);
-const getUserCosmetics = uid => {
-  const p = (uid && U[uid]) || {};
+function getNaTokens(uid) {
+  if (!uid || !U[uid]) return 0;
+  return Math.max(0, Number(U[uid].naTokens) || 0);
+}
+
+function getUserCosmetics(uid) {
+  const prof = (uid && U[uid]) || {};
   return {
-    owned: Array.isArray(p.ownedItems) ? p.ownedItems : [],
-    activeFont: p.activeFont || "",
-    activeBadge: p.activeBadge || "",
-    activeTextColor: p.activeTextColor || ""
+    owned: Array.isArray(prof.ownedItems) ? prof.ownedItems : [],
+    activeFont: prof.activeFont || "",
+    activeBadge: prof.activeBadge || "",
+    activeTextColor: prof.activeTextColor || ""
   };
-};
-const getFontClass = id => (SHOP_FONTS.find(x => x.id === id) || {}).cls || "";
-const getBadgeLabel = id => (SHOP_BADGES.find(x => x.id === id) || {}).label || "";
-const getTextColorClass = id => (SHOP_COLORS.find(x => x.id === id) || {}).cls || "";
+}
+
+function getFontClass(fontId) {
+  const f = SHOP_FONTS.find(x => x.id === fontId);
+  return f ? f.cls : "";
+}
+
+function getBadgeLabel(badgeId) {
+  const b = SHOP_BADGES.find(x => x.id === badgeId);
+  return b ? b.label : "";
+}
+
+function getTextColorClass(colorId) {
+  const c = SHOP_COLORS.find(x => x.id === colorId);
+  return c ? c.cls : "";
+}
 
 async function rewardMessageNaTokens(amount = MESSAGE_TOKEN_REWARD) {
   if (!S.u) return;
   const uid = S.u.uid;
-  const nextVal = getNaTokens(uid) + amount;
+  const current = getNaTokens(uid);
+  const nextVal = current + amount;
   if (!U[uid]) U[uid] = {};
   U[uid].naTokens = nextVal;
-  try { await updateDoc(doc(db, "users", uid), { naTokens: increment(amount) }); }
-  catch { try { await setDoc(doc(db, "users", uid), { naTokens: nextVal }, { merge: true }); } catch {} }
-  const sv = document.getElementById("sideNaTokenVal");
-  if (sv) sv.textContent = nextVal + " NaToken";
+  try {
+    await updateDoc(doc(db, "users", uid), { naTokens: increment(amount) });
+  } catch (e) {
+    try {
+      await setDoc(doc(db, "users", uid), { naTokens: nextVal }, { merge: true });
+    } catch (x) {}
+  }
+  const sideVal = document.getElementById("sideNaTokenVal");
+  if (sideVal) sideVal.textContent = nextVal + " NaToken";
 }
 
-const isAdminUid = uid => {
-  const u = uid && U[uid];
-  return !!(u && (u.role === "admin" || u.isAdmin === true || String(u.lower || u.name || "").toLowerCase() === "nappag"));
-};
+function isAdminUid(uid) {
+  if (!uid) return false;
+  const u = U[uid];
+  if (!u) return false;
+  return u.role === "admin" || u.isAdmin === true || String(u.lower || u.name || "").toLowerCase() === "nappag";
+}
+
 const isCurrentAdmin = () => !!(S.u && isAdminUid(S.u.uid));
 
 const ERR = {
   "auth/invalid-credential": "E-posta ya da şifre yanlış.",
   "auth/wrong-password": "Şifre yanlış.",
   "auth/user-not-found": "Bu e-postayla hesap yok.",
-  "auth/email-already-in-use": "Bu e-posta zaten kayıtlı.",
+  "auth/email-already-in-use": "Bu e-posta zaten kayıtlı. Giriş yapmayı dene.",
   "auth/weak-password": "Şifre çok zayıf.",
   "auth/invalid-email": "E-posta adresi geçersiz.",
-  "permission-denied": "İzin yok.",
-  "timeout": "İstek zaman aşımına uğradı.",
-  "unavailable": "Veritabanına ulaşılamıyor."
+  "auth/popup-closed-by-user": "Google penceresi kapatıldı.",
+  "auth/cancelled-popup-request": "Google penceresi kapatıldı.",
+  "auth/popup-blocked": "Tarayıcı açılır pencereyi engelledi. İzin ver ve tekrar dene.",
+  "auth/too-many-requests": "Çok fazla deneme yaptın. Biraz bekle.",
+  "auth/network-request-failed": "Bağlantı sorunu. İnternetini kontrol et.",
+  "auth/requires-recent-login": "Güvenlik için çıkış yapıp tekrar giriş yap.",
+  "auth/unauthorized-domain": "Bu site adresi Firebase’de yetkili alan adlarına eklenmemiş.",
+  "permission-denied": "İzin yok. Firestore kurallarını yayınladın mı?",
+  "timeout": "İstek zaman aşımına uğradı. Bağlantıyı veya kuralları kontrol et.",
+  "unavailable": "Veritabanına ulaşılamıyor. Reklam engelleyici veya VPN kapalı mı?"
 };
-const T = (p, ms = 15000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r({ code: "timeout" }), ms))]);
+
+const T = (p, ms = 15000) => Promise.race([
+  p,
+  new Promise((_, r) => setTimeout(() => r({ code: "timeout" }), ms))
+]);
+
 const E = e => {
-  const c = (e && e.code ? String(e.code) : "").replace("firestore/", "");
-  return ERR[e && e.code] || ERR[c] || ("İşlem yapılamadı" + (c ? " (" + c + ")" : "") + ".");
+  const code = (e && e.code ? String(e.code) : "").replace("firestore/", "");
+  return ERR[e && e.code] || ERR[code] || ("İşlem yapılamadı" + (code ? " (" + code + ")" : "") + ".");
 };
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svg(t, a, ...k) {
+  const e = document.createElementNS(SVG_NS, t);
+  for (const n in a || {}) e.setAttribute(n, a[n]);
+  for (const c of k.flat(9)) {
+    if (c == null || c === false) continue;
+    e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
 
 function h(t, a, ...k) {
   const e = document.createElement(t);
   for (const n in a || {}) {
-    if (n === "on") for (const v in a.on) e.addEventListener(v, a.on[v]);
-    else if (n === "class") e.className = a[n];
-    else e.setAttribute(n, a[n]);
+    if (n === "on") {
+      for (const v in a.on) e.addEventListener(v, a.on[v]);
+    } else if (n === "class") {
+      e.className = a[n];
+    } else {
+      e.setAttribute(n, a[n]);
+    }
   }
   for (const c of k.flat(9)) {
     if (c == null || c === false) continue;
@@ -650,8 +806,18 @@ function h(t, a, ...k) {
   }
   return e;
 }
-const tm = t => new Date(t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
-const nameErr = n => /^[A-Za-z0-9_]{3,20}$/.test(n) ? "" : "Kullanıcı adı 3-20 karakter olmalı (harf, rakam, _).";
+
+const tm = t => new Date(t).toLocaleString("tr-TR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit"
+});
+
+const nameErr = n => /^[A-Za-z0-9_]{3,20}$/.test(n)
+  ? ""
+  : "Kullanıcı adı 3-20 karakter olmalı; harf, rakam ve _ kullan.";
 
 function shrink(f, max, sq, q) {
   return new Promise((ok, no) => {
@@ -662,10 +828,21 @@ function shrink(f, max, sq, q) {
       const im = new Image();
       im.onerror = no;
       im.onload = () => {
-        let sx = 0, sy = 0, sw = im.width, sh = im.height, dw, dh;
-        if (sq) { const m = Math.min(im.width, im.height); sx = (im.width - m) / 2; sy = (im.height - m) / 2; sw = sh = m; dw = dh = max; }
-        else { const k = Math.min(1, max / Math.max(im.width, im.height)); dw = Math.round(im.width * k); dh = Math.round(im.height * k); }
-        const c = document.createElement("canvas"); c.width = dw; c.height = dh;
+        let w = im.width, hh = im.height, sx = 0, sy = 0, sw = w, sh = hh, dw, dh;
+        if (sq) {
+          const m = Math.min(w, hh);
+          sx = (w - m) / 2;
+          sy = (hh - m) / 2;
+          sw = sh = m;
+          dw = dh = max;
+        } else {
+          const k = Math.min(1, max / Math.max(w, hh));
+          dw = Math.round(w * k);
+          dh = Math.round(hh * k);
+        }
+        const c = document.createElement("canvas");
+        c.width = dw;
+        c.height = dh;
         c.getContext("2d").drawImage(im, sx, sy, sw, sh, 0, 0, dw, dh);
         ok(c.toDataURL("image/jpeg", q));
       };
@@ -674,38 +851,59 @@ function shrink(f, max, sq, q) {
     r.readAsDataURL(f);
   });
 }
+
 function readVideoFile(f) {
   return new Promise((ok, no) => {
     if (!f || !f.type || !f.type.startsWith("video/")) return no(new Error("type"));
     const r = new FileReader();
     r.onerror = no;
     r.onload = () => {
-      const d = String(r.result || "");
-      if (d.length > MAX_INLINE_VIDEO_CHARS) return no(new Error("too_large"));
-      ok(d);
+      const dataUrl = String(r.result || "");
+      if (dataUrl.length > MAX_INLINE_VIDEO_CHARS) {
+        return no(new Error("too_large"));
+      }
+      ok(dataUrl);
     };
     r.readAsDataURL(f);
   });
 }
+
 function parseEmbedUrl(rawUrl) {
   const val = String(rawUrl || "").trim();
   if (!val) return null;
   let parsed;
-  try { parsed = new URL(val); } catch { return null; }
+  try {
+    parsed = new URL(val);
+  } catch (e) {
+    return null;
+  }
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+
   const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
   if (host === "youtu.be") {
     const id = parsed.pathname.split("/").filter(Boolean)[0] || "";
-    if (/^[A-Za-z0-9_-]{6,20}$/.test(id)) return { type: "iframe", src: "https://www.youtube.com/embed/" + id };
+    if (/^[A-Za-z0-9_-]{6,20}$/.test(id)) {
+      return { type: "iframe", src: "https://www.youtube.com/embed/" + id };
+    }
   }
   if (host === "youtube.com" || host === "m.youtube.com") {
     let id = parsed.searchParams.get("v") || "";
-    if (!id) { const p = parsed.pathname.split("/").filter(Boolean); if (["embed", "shorts", "live"].includes(p[0]) && p[1]) id = p[1]; }
-    if (/^[A-Za-z0-9_-]{6,20}$/.test(id)) return { type: "iframe", src: "https://www.youtube.com/embed/" + id };
+    if (!id) {
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      if ((parts[0] === "embed" || parts[0] === "shorts" || parts[0] === "live") && parts[1]) {
+        id = parts[1];
+      }
+    }
+    if (/^[A-Za-z0-9_-]{6,20}$/.test(id)) {
+      return { type: "iframe", src: "https://www.youtube.com/embed/" + id };
+    }
   }
   if (host === "vimeo.com" || host === "player.vimeo.com") {
-    const id = parsed.pathname.split("/").filter(Boolean).pop() || "";
-    if (/^\d{5,15}$/.test(id)) return { type: "iframe", src: "https://player.vimeo.com/video/" + id };
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    const id = parts[parts.length - 1] || "";
+    if (/^\d{5,15}$/.test(id)) {
+      return { type: "iframe", src: "https://player.vimeo.com/video/" + id };
+    }
   }
   return { type: "video", src: parsed.toString() };
 }
@@ -713,117 +911,177 @@ function parseEmbedUrl(rawUrl) {
 function ensureVideoObserver() {
   if (vidObserver || typeof IntersectionObserver === "undefined") return;
   vidObserver = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (!(e.target instanceof HTMLVideoElement)) return;
-      if (e.isIntersecting && e.intersectionRatio >= 0.5) e.target.play().catch(() => {});
-      else e.target.pause();
+    entries.forEach(entry => {
+      const vid = entry.target;
+      if (!(vid instanceof HTMLVideoElement)) return;
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+        vid.play().catch(() => {});
+      } else {
+        vid.pause();
+      }
     });
   }, { threshold: [0, 0.5, 0.85] });
 }
+
 function registerScrollVideo(vid) {
   ensureVideoObserver();
-  if (vidObserver) vidObserver.observe(vid);
+  if (vidObserver) {
+    vidObserver.observe(vid);
+  } else {
+    vid.play().catch(() => {});
+  }
 }
 
 function closeShortsMode() {
-  if (shortsCleanup) { try { shortsCleanup(); } catch {} shortsCleanup = null; }
-  const el = document.getElementById("shortsOverlay");
-  if (el) el.remove();
+  if (shortsCleanup) {
+    try { shortsCleanup(); } catch (e) {}
+    shortsCleanup = null;
+  }
+  const existing = document.getElementById("shortsOverlay");
+  if (existing) existing.remove();
 }
 
 function openShortsMode(startSrc) {
-  const all = shortsPlaylist.length ? shortsPlaylist : (startSrc ? [{ id: "v0", src: startSrc, title: "Video", uid: S.u && S.u.uid }] : []);
-  if (!all.length) return;
+  const list = shortsPlaylist.length ? shortsPlaylist : (startSrc ? [{ src: startSrc, title: "Video", uid: S.u && S.u.uid }] : []);
+  if (!list.length) return;
   closeShortsMode();
 
-  let list = shortsSavedOnly ? all.filter(x => getSavedShorts().includes(x.id)) : all;
-  if (!list.length) list = all;
   let idx = Math.max(0, list.findIndex(item => item.src === startSrc));
-  let wheelLock = 0, startY = null;
+  let wheelLock = 0;
+  let touchStartY = null;
 
-  const overlay = h("div", { class: "shorts-overlay", id: "shortsOverlay", role: "dialog" });
+  const overlay = h("div", { class: "shorts-overlay", id: "shortsOverlay", role: "dialog", "aria-label": "Shorts Video Modu" });
   const topBar = h("div", { class: "shorts-top" });
   const stage = h("div", { class: "shorts-stage" });
   const navBar = h("div", { class: "shorts-nav" });
 
-  function goSlide(delta) {
-    idx = (idx + delta + list.length) % list.length;
-    renderSlide();
-  }
-
   function renderSlide() {
     const item = list[idx] || list[0];
-    const saved = getSavedShorts().includes(item.id);
     topBar.textContent = "";
     topBar.append(
-      h("span", {}, "Shorts • " + (idx + 1) + "/" + list.length + " • " + shortsRate + "x"),
-      h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
-        h("button", { type: "button", class: "btn", style: "margin:0", on: { click: () => { toggleSavedShort(item.id); renderSlide(); } } }, saved ? "Kaydedildi ✓" : "Kaydet"),
-        h("button", { type: "button", class: "btn", style: "margin:0", on: { click: () => { shortsSavedOnly = !shortsSavedOnly; openShortsMode(item.src); } } }, shortsSavedOnly ? "Tümü" : "Kaydedilenler"),
-        h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: closeShortsMode } }, "Kapat")
-      )
+      h("span", {}, "NAPPAG Shorts • " + (idx + 1) + " / " + list.length),
+      h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: closeShortsMode } }, "Kapat [Esc]")
     );
 
     stage.textContent = "";
     const card = h("div", { class: "shorts-card" });
-    card.append(h("div", { class: "meta" }, item.uid ? [avEl(item.uid, 20), h("b", {}, uname(item.uid)), " • "] : null, h("span", {}, item.title || "Video")));
+    card.append(
+      h("div", { class: "meta", style: "color:#e2e6f0" }, item.uid ? [avEl(item.uid, 18), " ", h("b", {}, uname(item.uid)), " • "] : null, h("span", {}, item.title || "Video"))
+    );
 
     const info = parseEmbedUrl(item.src);
     let activeVid = null;
     if (item.src.startsWith("data:video/") || (info && info.type === "video")) {
-      const v = h("video", { class: "shorts-vid", src: item.src.startsWith("data:video/") ? item.src : info.src, controls: "", loop: "", autoplay: "", playsinline: "" });
-      v.playbackRate = shortsRate;
-      v.muted = silentAll;
+      const vidSrc = item.src.startsWith("data:video/") ? item.src : info.src;
+      const v = h("video", {
+        class: "shorts-vid",
+        src: vidSrc,
+        controls: "",
+        loop: "",
+        autoplay: "",
+        playsinline: "",
+        preload: "metadata"
+      });
+      v.muted = false;
       activeVid = v;
-      v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+      v.play().catch(() => {
+        v.muted = true;
+        v.play().catch(() => {});
+      });
       card.append(v);
     } else if (info && info.type === "iframe") {
-      card.append(h("iframe", { class: "shorts-emb", src: info.src, allowfullscreen: "" }));
+      card.append(h("iframe", {
+        class: "shorts-emb",
+        src: info.src,
+        title: item.title || "Shorts video",
+        allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+        allowfullscreen: ""
+      }));
     }
-    if (item.body) card.append(h("div", { class: "note", style: "white-space:pre-wrap" }, item.body));
+
+    if (item.body) {
+      card.append(h("div", { style: "font-size:13px;color:#cfd5e3;white-space:pre-wrap" }, item.body));
+    }
     stage.append(card);
 
     navBar.textContent = "";
     navBar.append(
-      h("button", { type: "button", class: "btn", style: "margin:0", on: { click: () => goSlide(-1) } }, "↑ Önceki"),
-      h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: () => goSlide(1) } }, "↓ Sonraki"),
-      ...[0.75, 1, 1.25, 1.5].map(r => h("button", {
+      h("button", {
         type: "button",
-        class: "btn" + (shortsRate === r ? " pri" : ""),
+        class: "btn",
         style: "margin:0",
-        on: { click: () => { shortsRate = r; if (activeVid) activeVid.playbackRate = r; renderSlide(); } }
-      }, r + "x"))
+        on: {
+          click: () => {
+            if (activeVid) activeVid.pause();
+            idx = (idx - 1 + list.length) % list.length;
+            renderSlide();
+          }
+        }
+      }, "↑ Önceki"),
+      h("button", {
+        type: "button",
+        class: "btn pri",
+        style: "margin:0",
+        on: {
+          click: () => {
+            if (activeVid) activeVid.pause();
+            idx = (idx + 1) % list.length;
+            renderSlide();
+          }
+        }
+      }, "↓ Sonraki")
     );
   }
 
   function onKey(e) {
-    if (e.key === "Escape") closeShortsMode();
-    else if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); goSlide(1); }
-    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); goSlide(-1); }
+    if (e.key === "Escape") {
+      closeShortsMode();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      e.preventDefault();
+      idx = (idx + 1) % list.length;
+      renderSlide();
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      idx = (idx - 1 + list.length) % list.length;
+      renderSlide();
+    }
   }
+
   function onWheel(e) {
     const now = Date.now();
-    if (now - wheelLock < 260 || Math.abs(e.deltaY) < 24) return;
-    wheelLock = now;
-    goSlide(e.deltaY > 0 ? 1 : -1);
+    if (now - wheelLock < 280) return;
+    if (Math.abs(e.deltaY) > 24) {
+      wheelLock = now;
+      idx = e.deltaY > 0 ? (idx + 1) % list.length : (idx - 1 + list.length) % list.length;
+      renderSlide();
+    }
   }
-  function onTouchStart(e) { if (e.touches && e.touches[0]) startY = e.touches[0].clientY; }
+
+  function onTouchStart(e) {
+    if (e.touches && e.touches.length) {
+      touchStartY = e.touches[0].clientY;
+    }
+  }
+
   function onTouchEnd(e) {
-    if (startY == null || !e.changedTouches || !e.changedTouches[0]) return;
-    const dy = e.changedTouches[0].clientY - startY;
-    startY = null;
-    if (Math.abs(dy) > 45) goSlide(dy < 0 ? 1 : -1);
+    if (touchStartY == null || !e.changedTouches || !e.changedTouches.length) return;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    touchStartY = null;
+    if (Math.abs(dy) > 48) {
+      idx = dy < 0 ? (idx + 1) % list.length : (idx - 1 + list.length) % list.length;
+      renderSlide();
+    }
   }
 
   window.addEventListener("keydown", onKey);
-  stage.addEventListener("wheel", onWheel, { passive: true });
-  stage.addEventListener("touchstart", onTouchStart, { passive: true });
-  stage.addEventListener("touchend", onTouchEnd, { passive: true });
+  overlay.addEventListener("wheel", onWheel, { passive: true });
+  overlay.addEventListener("touchstart", onTouchStart, { passive: true });
+  overlay.addEventListener("touchend", onTouchEnd, { passive: true });
   shortsCleanup = () => {
     window.removeEventListener("keydown", onKey);
-    stage.removeEventListener("wheel", onWheel);
-    stage.removeEventListener("touchstart", onTouchStart);
-    stage.removeEventListener("touchend", onTouchEnd);
+    overlay.removeEventListener("wheel", onWheel);
+    overlay.removeEventListener("touchstart", onTouchStart);
+    overlay.removeEventListener("touchend", onTouchEnd);
   };
 
   renderSlide();
@@ -833,39 +1091,102 @@ function openShortsMode(startSrc) {
 
 function videoEl(src) {
   if (!src) return null;
-  const shortsBtn = h("button", { type: "button", class: "lk", on: { click: () => openShortsMode(src) } }, "[Shorts]");
+  const shortsBtn = h("button", {
+    type: "button",
+    class: "lk",
+    on: { click: () => openShortsMode(src) }
+  }, "[Shorts Modu]");
+
   if (src.startsWith("data:video/")) {
-    const vid = h("video", { class: "pvid", src, controls: "", loop: "", muted: "", playsinline: "", preload: "metadata" });
+    const vid = h("video", {
+      class: "pvid",
+      src,
+      controls: "",
+      loop: "",
+      muted: "",
+      playsinline: "",
+      preload: "metadata"
+    });
     vid.muted = true;
-    const muteBtn = h("button", { type: "button", class: "lk", on: { click: () => { vid.muted = !vid.muted; muteBtn.textContent = vid.muted ? "[Ses Aç]" : "[Sessiz]"; } } }, "[Ses Aç]");
+    const muteBtn = h("button", {
+      type: "button",
+      class: "lk",
+      on: {
+        click: () => {
+          vid.muted = !vid.muted;
+          muteBtn.textContent = vid.muted ? "[Ses Aç]" : "[Sessiz]";
+          if (!vid.muted) vid.play().catch(() => {});
+        }
+      }
+    }, "[Ses Aç]");
     registerScrollVideo(vid);
-    return h("div", { class: "vidwrap" }, h("div", { class: "vidbar" }, muteBtn, shortsBtn), vid);
+    return h("div", { class: "vidwrap" }, h("div", { class: "vidbar" }, h("span", {}, "Kaydırırken otomatik oynatılır"), muteBtn, shortsBtn), vid);
   }
   const info = parseEmbedUrl(src);
   if (!info) return null;
   if (info.type === "iframe") {
-    return h("div", { class: "vidwrap" }, h("div", { class: "vidbar" }, shortsBtn), h("iframe", { class: "pembed", src: info.src, allowfullscreen: "" }));
+    return h(
+      "div",
+      { class: "vidwrap" },
+      h("div", { class: "vidbar" }, h("span", {}, "Embed Video"), shortsBtn),
+      h("iframe", {
+        class: "pembed",
+        src: info.src,
+        title: "Paylaşılan video",
+        allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+        allowfullscreen: ""
+      })
+    );
   }
-  const vid = h("video", { class: "pvid", src: info.src, controls: "", loop: "", muted: "", playsinline: "", preload: "metadata" });
+  const vid = h("video", {
+    class: "pvid",
+    src: info.src,
+    controls: "",
+    loop: "",
+    muted: "",
+    playsinline: "",
+    preload: "metadata"
+  });
   vid.muted = true;
+  const muteBtn = h("button", {
+    type: "button",
+    class: "lk",
+    on: {
+      click: () => {
+        vid.muted = !vid.muted;
+        muteBtn.textContent = vid.muted ? "[Ses Aç]" : "[Sessiz]";
+        if (!vid.muted) vid.play().catch(() => {});
+      }
+    }
+  }, "[Ses Aç]");
   registerScrollVideo(vid);
-  return h("div", { class: "vidwrap" }, h("div", { class: "vidbar" }, shortsBtn), vid);
+  return h("div", { class: "vidwrap" }, h("div", { class: "vidbar" }, h("span", {}, "Kaydırırken otomatik oynatılır"), muteBtn, shortsBtn), vid);
 }
 
 function avEl(uid, sz) {
   const u = U[uid] || {};
   const s = "width:" + sz + "px;height:" + sz + "px";
-  if (u.av) return h("img", { class: "av", src: u.av, alt: "", style: s });
-  return h("span", { class: "av", style: s + ";display:inline-flex;align-items:center;justify-content:center;background:var(--head);color:var(--on);font-weight:700;font-size:" + Math.round(sz * .5) + "px" }, (u.name || "?")[0].toUpperCase());
+  if (u.av) {
+    return h("img", { class: "av", src: u.av, alt: "", style: s });
+  }
+  return h(
+    "span",
+    {
+      class: "av",
+      style: s + ";display:inline-flex;align-items:center;justify-content:center;background:var(--head);color:var(--on);font-weight:700;font-size:" + Math.round(sz * 0.55) + "px"
+    },
+    (u.name || "?")[0].toUpperCase()
+  );
 }
+
 const uname = u => (U[u] || {}).name || "Bilinmiyor";
-const isOnline = u => !!(U[u] && U[u].t && (Date.now() - U[u].t) < 1000 * 60 * 60 * 24);
 const ulink = u => {
   const cos = getUserCosmetics(u);
   const fCls = getFontClass(cos.activeFont);
   const bLbl = getBadgeLabel(cos.activeBadge);
-  return h("span", { style: "display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap" },
-    isOnline(u) ? h("span", { class: "dot", title: "Aktif üye" }) : null,
+  return h(
+    "span",
+    { style: "display:inline-flex;align-items:center;gap:5px;vertical-align:baseline;flex-wrap:wrap" },
     h("a", { class: "n" + (fCls ? " " + fCls : ""), on: { click: () => go("profile", u) } }, uname(u)),
     bLbl ? h("span", { class: "badge ntk", style: "margin-left:0" }, bLbl) : null
   );
@@ -873,6 +1194,7 @@ const ulink = u => {
 
 function jumpToPost(code) {
   const clean = String(code || "").replace(/^>+/, "").trim().toLowerCase();
+  if (!clean) return;
   const target = document.querySelector('[data-shortid="' + clean + '"]');
   if (!target) return;
   target.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -890,11 +1212,7 @@ function body(t, uid) {
     } else if (l[0] === ">") {
       d.append(h("span", { class: "q" }, l));
     } else {
-      l.split(/(\#[A-Za-z0-9_ğüşöçıİĞÜŞÖÇ]{2,24})/g).forEach(part => {
-        if (/^\#[A-Za-z0-9_ğüşöçıİĞÜŞÖÇ]{2,24}$/.test(part)) {
-          d.append(h("a", { on: { click: () => { S.q = part; if (S.view === "feed") render(true); } } }, part));
-        } else d.append(part);
-      });
+      d.append(l);
     }
     if (i < a.length - 1) d.append(h("br"));
   });
@@ -902,191 +1220,861 @@ function body(t, uid) {
 }
 
 const pwUser = u => !!(u && u.providerData && u.providerData.some(p => p.providerId === "password"));
+
+// ---------- ekran yönetimi
 function clearSubs() {
-  closeShortsMode(); shortsPlaylist = [];
-  if (vidObserver) { try { vidObserver.disconnect(); } catch {} vidObserver = null; }
-  S.subs.forEach(u => { try { u(); } catch {} });
+  closeShortsMode();
+  shortsPlaylist = [];
+  if (vidObserver) {
+    try { vidObserver.disconnect(); } catch (e) {}
+    vidObserver = null;
+  }
+  S.subs.forEach(u => {
+    try { u(); } catch (e) {}
+  });
   S.subs = [];
 }
-function mountRaw(...els) { clearSubs(); app.textContent = ""; app.append(...els); }
-const logo = () => h("div", { class: "logo" }, h("h1", {}, "NAPPAG"), h("div", { class: "note" }, "sürüm 4.9-pwa-dm-notify"));
 
+function mountRaw(...els) {
+  clearSubs();
+  app.textContent = "";
+  app.append(...els);
+}
+
+function logoMark() {
+  return svg(
+    "svg",
+    { class: "logo-mark", viewBox: "0 0 64 64", "aria-hidden": "true" },
+    svg("rect", { x: "8", y: "8", width: "48", height: "48", rx: "7", fill: "var(--head)" }),
+    svg("circle", { cx: "24", cy: "27", r: "4.5", fill: "var(--on)" }),
+    svg("circle", { cx: "40", cy: "27", r: "4.5", fill: "var(--on)" }),
+    svg("line", { x1: "22", y1: "42", x2: "42", y2: "42", stroke: "var(--on)", "stroke-width": "4.5", "stroke-linecap": "round" })
+  );
+}
+
+const logo = () => h(
+  "div",
+  { class: "logo" },
+  h("div", { class: "logo-row" }, logoMark(), h("h1", {}, "NAPPAG")),
+  h("div", { class: "note" }, "sürüm 4.7-pwa-30fonts-type")
+);
+
+// ---------- giriş / kayıt
 function authView(mode, msg) {
   mode = mode || "login";
   const reg = mode === "reg";
-  const nm = h("input", { type: "text", maxlength: "20", autocomplete: "username" });
-  const em = h("input", { type: "email", autocomplete: "email" });
-  const pw = h("input", { type: "password", autocomplete: reg ? "new-password" : "current-password" });
-  const pw2 = h("input", { type: "password", autocomplete: "new-password" });
-  const ph = h("input", { type: "file", accept: "image/*" });
-  const err = h("div", { class: "msg" }, msg || "");
+  const nm = h("input", { type: "text", maxlength: "20", autocomplete: "username", id: "nm" });
+  const em = h("input", { type: "email", autocomplete: "email", id: "em" });
+  const pw = h("input", { type: "password", autocomplete: reg ? "new-password" : "current-password", id: "pw" });
+  const pw2 = h("input", { type: "password", autocomplete: "new-password", id: "pw2" });
+  const ph = h("input", { type: "file", accept: "image/*", id: "ph" });
+  const err = h("div", { class: "msg", role: "alert" }, msg || "");
   const go2 = h("button", { type: "submit", class: "btn pri" }, reg ? "Kayıt ol" : "Giriş yap");
-  const eye = h("button", { type: "button", class: "lk", on: { click: () => { const s = pw.type === "password"; pw.type = pw2.type = s ? "text" : "password"; eye.textContent = s ? "Gizle" : "Göster"; } } }, "Göster");
 
-  const f = h("form", { novalidate: "" },
-    reg ? [h("label", {}, "Kullanıcı adı"), nm] : null,
-    h("label", {}, "E-posta"), em,
-    h("label", {}, "Şifre"), h("div", { class: "pw" }, pw, eye),
-    reg ? [h("label", {}, "Şifre tekrar"), pw2, h("label", {}, "Profil fotoğrafı"), ph] : null,
-    go2, err
+  const eye = h("button", {
+    type: "button",
+    class: "lk",
+    on: {
+      click: () => {
+        const s = pw.type === "password";
+        pw.type = pw2.type = s ? "text" : "password";
+        eye.textContent = s ? "Gizle" : "Göster";
+      }
+    }
+  }, "Göster");
+
+  const busy = b => {
+    go2.disabled = b;
+    go2.textContent = b ? "Bekle…" : (reg ? "Kayıt ol" : "Giriş yap");
+  };
+
+  const st = t => {
+    err.className = "msg ok";
+    err.textContent = t;
+  };
+
+  const diag = h("p", { class: "note", role: "status" }, "Veritabanı bağlantısı kontrol ediliyor…");
+  T(getDoc(doc(db, "usernames", "_ping")), 8000)
+    .then(() => {
+      diag.textContent = "Veritabanı: bağlı ✓";
+    })
+    .catch(x => {
+      diag.textContent = x && x.code === "permission-denied"
+        ? "Veritabanı bağlı; kuralları kontrol et."
+        : "Bağlantı kontrolü: " + E(x);
+    });
+
+  const resetBtn = reg ? null : h("button", {
+    type: "button",
+    class: "btn",
+    on: {
+      click: async () => {
+        err.className = "msg";
+        const m = em.value.trim();
+        if (!m) {
+          err.textContent = "Önce e-posta adresini yaz.";
+          return;
+        }
+        try {
+          await sendPasswordResetEmail(auth, m);
+          err.className = "msg ok";
+          err.textContent = "Sıfırlama bağlantısı e-postana gönderildi.";
+        } catch (x) {
+          err.textContent = E(x);
+        }
+      }
+    }
+  }, "Şifremi unuttum");
+
+  const f = h(
+    "form",
+    { novalidate: "" },
+    reg ? [h("label", { for: "nm" }, "Kullanıcı adı"), nm] : null,
+    h("label", { for: "em" }, "E-posta"), em,
+    h("label", { for: "pw" }, "Şifre" + (reg ? " (en az 8 karakter)" : "")),
+    h("div", { class: "pw" }, pw, eye),
+    reg ? [
+      h("label", { for: "pw2" }, "Şifre tekrar"), pw2,
+      h("label", { for: "ph" }, "Profil fotoğrafı (isteğe bağlı)"), ph
+    ] : null,
+    go2,
+    resetBtn,
+    err
   );
+
   f.onsubmit = async e => {
-    e.preventDefault(); err.textContent = "";
-    const email = em.value.trim(), p = pw.value;
-    if (!email || !p) { err.textContent = "E-posta ve şifreyi yaz."; return; }
-    go2.disabled = true;
+    e.preventDefault();
+    err.className = "msg";
+    err.textContent = "";
+    const email = em.value.trim();
+    const p = pw.value;
+    if (!email || !p) {
+      err.textContent = "E-posta ve şifreyi yaz.";
+      return;
+    }
     try {
+      busy(true);
       if (reg) {
-        const n = nm.value.trim(), bad = nameErr(n);
-        if (bad) { err.textContent = bad; go2.disabled = false; return; }
-        if (p.length < 8 || p !== pw2.value) { err.textContent = "Şifre en az 8 karakter ve eşleşmeli."; go2.disabled = false; return; }
-        if ((await T(getDoc(doc(db, "usernames", n.toLowerCase())))).exists()) { err.textContent = "Bu kullanıcı adı alınmış."; go2.disabled = false; return; }
+        const n = nm.value.trim();
+        const bad = nameErr(n);
+        if (bad) {
+          err.textContent = bad;
+          busy(false);
+          return;
+        }
+        if (p.length < 8) {
+          err.textContent = "Şifre en az 8 karakter olmalı.";
+          busy(false);
+          return;
+        }
+        if (p !== pw2.value) {
+          err.textContent = "Şifreler aynı değil.";
+          busy(false);
+          return;
+        }
+        st("Kullanıcı adı kontrol ediliyor…");
+        if ((await T(getDoc(doc(db, "usernames", n.toLowerCase())))).exists()) {
+          err.className = "msg";
+          err.textContent = "Bu kullanıcı adı alınmış.";
+          busy(false);
+          return;
+        }
+        st("Hesap oluşturuluyor…");
         S.busy = true;
         const r = await T(createUserWithEmailAndPassword(auth, email, p), 20000);
         sendEmailVerification(r.user).catch(() => {});
         let av = null;
-        try { if (ph.files && ph.files[0]) av = await shrink(ph.files[0], 160, true, 0.75); } catch {}
-        await saveProfile(r.user, n, av);
-        S.busy = false; route(r.user);
+        try {
+          if (ph.files && ph.files[0]) av = await shrink(ph.files[0], 160, true, 0.75);
+        } catch (x) {}
+        st("Profil kaydediliyor…");
+        try {
+          await saveProfile(r.user, n, av);
+        } catch (x) {
+          S.busy = false;
+          return route(r.user, "Hesabın açıldı ama profil kaydedilemedi. Kullanıcı adını tamamla.");
+        }
+        S.busy = false;
+        route(r.user);
       } else {
+        st("Giriş yapılıyor…");
         await T(signInWithEmailAndPassword(auth, email, p), 20000);
       }
-    } catch (x) { S.busy = false; err.textContent = E(x); go2.disabled = false; }
+    } catch (x) {
+      S.busy = false;
+      err.className = "msg";
+      err.textContent = E(x);
+      busy(false);
+    }
   };
 
-  const gb = h("button", { type: "button", class: "btn", style: "width:100%;margin:0", on: { click: async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (x) { err.textContent = E(x); } } } }, "Google ile devam et");
-  mountRaw(iosInstallBanner(), logo(), h("div", { class: "card" },
-    h("h2", {}, reg ? "Kayıt ol" : "Giriş yap"),
-    h("div", { class: "tabs" },
-      h("button", { type: "button", class: "lk" + (reg ? "" : " on"), on: { click: () => authView("login") } }, "Giriş yap"),
-      h("button", { type: "button", class: "lk" + (reg ? " on" : ""), on: { click: () => authView("reg") } }, "Kayıt ol")
-    ),
-    gb, h("div", { class: "or" }, "YA DA E-POSTAYLA"), f
-  ));
-}
+  const gb = h("button", {
+    type: "button",
+    class: "btn",
+    style: "width:100%;margin:0",
+    on: {
+      click: async () => {
+        err.className = "msg";
+        err.textContent = "";
+        try {
+          await signInWithPopup(auth, new GoogleAuthProvider());
+        } catch (x) {
+          err.textContent = E(x);
+        }
+      }
+    }
+  }, "Google ile devam et");
 
-async function saveProfile(u, name, av) {
-  const l = name.toLowerCase(), isAdm = l === "nappag";
-  await T(setDoc(doc(db, "usernames", l), { uid: u.uid }));
-  await T(setDoc(doc(db, "users", u.uid), {
-    name, lower: l, av: av || u.photoURL || null, bio: "",
-    role: isAdm ? "admin" : "user", isAdmin: isAdm, banned: false,
-    naTokens: 0, ownedItems: [], activeFont: "", activeBadge: "", activeTextColor: "", t: Date.now()
-  }));
-  await updateProfile(u, { displayName: name });
-}
-
-async function route(u) {
-  if (!u) { S.u = null; stopDmWatcher(); gsubs.forEach(x => { try { x(); } catch {} }); gsubs = []; U = {}; F = {}; C = {}; authView("login"); return; }
-  if (S.busy) return;
-  S.u = u;
-  let s;
-  try { s = await T(getDoc(doc(db, "users", u.uid))); } catch (x) { mountRaw(logo(), h("div", { class: "card" }, h("h2", {}, "Hata"), h("p", { class: "msg" }, E(x)))); return; }
-  if (!s.exists()) { await saveProfile(u, (u.displayName || "uye").replace(/[^A-Za-z0-9_]/g, "").slice(0, 20) || "uye_" + u.uid.slice(0, 5), u.photoURL || null); }
-  if (!gsubs.length) {
-    gsubs.push(onSnapshot(query(collection(db, "users"), limit(500)), q => {
-      U = {}; q.docs.forEach(d => { U[d.id] = d.data(); });
-      const sv = document.getElementById("sideNaTokenVal");
-      if (sv && S.u) sv.textContent = getNaTokens(S.u.uid) + " NaToken";
-      if (S.u && ["members", "profile", "communities", "community", "admin", "shop"].includes(S.view)) render(true);
-    }, () => {}));
-    gsubs.push(onSnapshot(query(collection(db, "follows"), limit(3000)), q => { F = {}; q.docs.forEach(d => { F[d.id] = d.data(); }); }, () => {}));
-    gsubs.push(onSnapshot(query(collection(db, "communities"), limit(200)), q => { C = {}; q.docs.forEach(d => { C[d.id] = d.data(); }); }, () => {}));
-  }
-  getStreak();
-  startDmWatcher(u.uid);
-  go("feed");
-}
-onAuthStateChanged(auth, u => { route(u).catch(() => {}); });
-
-function go(v, a, sa) {
-  S.view = v; S.arg = a || null; S.subArg = sa || null; S.q = "";
-  if (v === "dm") { latestDmToast = null; if (S.peer) unreadPeers[S.peer] = 0; updateDocumentTitle(); }
-  render();
-  window.scrollTo({ top: 0, behavior: "instant" });
-}
-const shopQuickBtn = (ex = "") => h("button", { type: "button", class: "btn pri", style: "margin:0;" + ex, on: { click: () => go("shop") } }, "Shop");
-
-function sideNaTokenPanel(uid) {
-  const streak = getStreak();
-  return h("aside", { class: "natoken-side" },
-    h("div", {},
-      h("div", { class: "note" }, "NaToken Bakiye"),
-      h("div", { class: "natoken-amt", id: "sideNaTokenVal" }, getNaTokens(uid) + " NaToken"),
-      h("div", { class: "note" }, "Seri: " + streak + " gün • +" + MESSAGE_TOKEN_REWARD + "/mesaj")
-    ),
-    h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin-top:8px" },
-      h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: () => go("shop") } }, "Shop"),
-      h("button", { type: "button", class: "btn", style: "margin:0", on: { click: () => { silentAll = !silentAll; localStorage.setItem("nappag_silent_all", silentAll ? "1" : "0"); render(true); } } }, silentAll ? "Sessiz: Açık" : "Sessiz: Kapalı")
+  mountRaw(
+    iosInstallBanner(),
+    logo(),
+    h(
+      "div",
+      { class: "card" },
+      h("h2", {}, reg ? "Kayıt ol" : "Giriş yap"),
+      h(
+        "div",
+        { class: "tabs" },
+        h("button", { type: "button", class: "lk" + (reg ? "" : " on"), on: { click: () => authView("login") } }, "Giriş yap"),
+        h("button", { type: "button", class: "lk" + (reg ? " on" : ""), on: { click: () => authView("reg") } }, "Kayıt ol")
+      ),
+      gb,
+      h("div", { class: "or" }, "ya da e-postayla"),
+      f,
+      diag
     )
   );
 }
 
-function render() {
-  const u = S.u; if (!u) return;
-  const adm = isCurrentAdmin(), unread = unreadTotal();
-  const tabs = [["feed", "Pano"], ["communities", "Topluluklar"], ["dm", unread > 0 ? "Mesajlar (" + unread + ")" : "Mesajlar"], ["members", "Üyeler"], ["shop", "Shop"], ["profile", "Profilim"]];
-  if (adm) tabs.push(["admin", "Admin"]);
-
-  const nav = h("div", { class: "top" },
-    ...tabs.map(t => h("a", { class: S.view === t[0] ? "on" : "", on: { click: () => go(t[0], t[0] === "profile" ? u.uid : null) } }, t[1])),
-    canInstallPwa ? h("button", { type: "button", class: "lk", on: { click: triggerPwaInstall } }, "[Yükle]") : null,
-    h("span", { class: "sp" }),
-    avEl(u.uid, 24), h("span", {}, uname(u.uid)),
-    h("span", { class: "badge ntk" }, getNaTokens(u.uid) + " NaToken"),
-    adm ? h("span", { class: "badge adm" }, "ADMIN") : null,
-    h("button", { type: "button", class: "lk", on: { click: () => { wideMode = !wideMode; localStorage.setItem("nappag_wide", wideMode ? "1" : "0"); render(true); } } }, wideMode ? "[Dar]" : "[Geniş]"),
-    h("button", { type: "button", class: "lk", on: { click: () => { compactMode = !compactMode; localStorage.setItem("nappag_compact", compactMode ? "1" : "0"); document.body.classList.toggle("compact", compactMode); } } }, "[Sıkı]"),
-    h("button", { type: "button", class: "lk", on: { click: showShortcutsHelp } }, "[?]"),
-    h("button", { type: "button", class: "lk", on: { click: () => signOut(auth) } }, "[Çıkış]")
-  );
-
-  const main = h("div", { class: "wrap" + (wideMode ? " wide" : "") }, logo());
-  clearSubs(); app.textContent = "";
-  app.append(iosInstallBanner(), dmToastBanner(), nav, sideNaTokenPanel(u.uid), main);
-  ({ feed: feedView, thread: threadView, communities: communitiesView, community: communityView, cthread: cThreadView, shop: shopView, profile: profileView, members: membersView, dm: dmView, admin: adminView }[S.view] || feedView)(main);
-  app.append(h("button", { type: "button", class: "btn pri float-top", on: { click: () => window.scrollTo({ top: 0, behavior: "smooth" }) } }, "↑"));
+async function saveProfile(u, name, av) {
+  const l = name.toLowerCase();
+  const isDefaultAdmin = l === "nappag";
+  await T(setDoc(doc(db, "usernames", l), { uid: u.uid }));
+  await T(setDoc(doc(db, "users", u.uid), {
+    name,
+    lower: l,
+    av: av || u.photoURL || null,
+    bio: "",
+    role: isDefaultAdmin ? "admin" : "user",
+    isAdmin: isDefaultAdmin,
+    banned: false,
+    naTokens: 0,
+    ownedItems: [],
+    activeFont: "",
+    activeBadge: "",
+    activeTextColor: "",
+    t: Date.now()
+  }));
+  await updateProfile(u, { displayName: name });
 }
 
-function postForm(label, subj, onSend, draftKey = "post") {
-  const sub = h("input", { type: "text", maxlength: "80", placeholder: "Konu (isteğe bağlı)" });
-  const txt = h("textarea", { maxlength: "3000", value: loadDraft(draftKey) });
-  const cntEl = h("span", { class: "note" }, txt.value.length + "/3000");
-  txt.addEventListener("input", () => { cntEl.textContent = txt.value.length + "/3000"; saveDraft(draftKey, txt.value); });
+function completeView(u, msg) {
+  const nm = h("input", { type: "text", maxlength: "20", id: "cn" });
+  const ph = h("input", { type: "file", accept: "image/*", id: "cp" });
+  const err = h("div", { class: "msg", role: "alert" }, msg || "");
+  const b = h("button", { class: "btn pri", type: "submit" }, "Kaydı tamamla");
+  const baseName = (u.displayName || (u.email ? u.email.split("@")[0] : "uye")).replace(/[^A-Za-z0-9_]/g, "").slice(0, 20);
+  nm.value = baseName.length >= 3 ? baseName : "uye_" + u.uid.slice(0, 5);
+
+  const f = h(
+    "form",
+    {},
+    u.photoURL ? h("img", { class: "av", src: u.photoURL, alt: "Google fotoğrafın", width: "80", height: "80" }) : null,
+    h("label", { for: "cn" }, "Kullanıcı adı"), nm,
+    h("label", { for: "cp" }, "Profil fotoğrafı (boş bırakırsan " + (u.photoURL ? "Google fotoğrafın" : "harf simgesi") + " kullanılır)"), ph,
+    b,
+    h("button", { type: "button", class: "btn", on: { click: () => signOut(auth) } }, "Vazgeç"),
+    err
+  );
+
+  f.onsubmit = async e => {
+    e.preventDefault();
+    err.textContent = "";
+    const n = nm.value.trim();
+    const bad = nameErr(n);
+    if (bad) {
+      err.textContent = bad;
+      return;
+    }
+    b.disabled = true;
+    try {
+      if ((await T(getDoc(doc(db, "usernames", n.toLowerCase())))).exists()) {
+        err.textContent = "Bu kullanıcı adı alınmış.";
+        b.disabled = false;
+        return;
+      }
+      let av = null;
+      try {
+        if (ph.files && ph.files[0]) av = await shrink(ph.files[0], 160, true, 0.75);
+      } catch (x) {}
+      await saveProfile(u, n, av);
+      route(u);
+    } catch (x) {
+      err.textContent = E(x);
+      b.disabled = false;
+    }
+  };
+
+  mountRaw(
+    iosInstallBanner(),
+    logo(),
+    h("div", { class: "card" }, h("h2", {}, "Kaydı tamamla"), h("p", {}, "Hesabın hazır. Son adım: kullanıcı adını ve fotoğrafını seç."), f)
+  );
+}
+
+async function route(u, msg) {
+  if (!u) {
+    S.u = null;
+    gsubs.forEach(x => { try { x(); } catch (e) {} });
+    gsubs = [];
+    U = {};
+    F = {};
+    C = {};
+    authView("login");
+    return;
+  }
+  if (S.busy) return;
+  S.u = u;
+
+  let s;
+  try {
+    s = await T(getDoc(doc(db, "users", u.uid)));
+  } catch (x) {
+    mountRaw(
+      logo(),
+      h("div", { class: "card" }, h("h2", {}, "Hata"), h("p", { class: "msg" }, E(x)), h("button", { type: "button", class: "btn", on: { click: () => signOut(auth) } }, "Çıkış yap"))
+    );
+    return;
+  }
+
+  if (!s.exists()) {
+    completeView(u, msg);
+    return;
+  }
+
+  const prof = s.data() || {};
+  if (prof.banned === true && prof.role !== "admin" && prof.lower !== "nappag") {
+    mountRaw(
+      logo(),
+      h(
+        "div",
+        { class: "card" },
+        h("h2", {}, "Hesap Askıya Alındı"),
+        h("p", {}, "Bu hesap yönetim tarafından askıya alındı."),
+        h("button", { type: "button", class: "btn", on: { click: () => signOut(auth) } }, "Çıkış yap")
+      )
+    );
+    return;
+  }
+
+  if ((prof.lower === "nappag" || prof.name === "nappag") && prof.role !== "admin") {
+    updateDoc(doc(db, "users", u.uid), { role: "admin", isAdmin: true }).catch(() => {});
+  }
+
+  if (!gsubs.length) {
+    gsubs.push(onSnapshot(query(collection(db, "users"), limit(500)), q => {
+      U = {};
+      q.docs.forEach(d => { U[d.id] = d.data(); });
+      if (S.u) {
+        const sv = document.getElementById("sideNaTokenVal");
+        if (sv) sv.textContent = getNaTokens(S.u.uid) + " NaToken";
+      }
+      if (S.u && (S.view === "members" || S.view === "profile" || S.view === "communities" || S.view === "community" || S.view === "admin" || S.view === "shop")) render(true);
+    }, () => {}));
+
+    gsubs.push(onSnapshot(query(collection(db, "follows"), limit(3000)), q => {
+      F = {};
+      q.docs.forEach(d => { F[d.id] = d.data(); });
+      if (S.u && (S.view === "profile" || S.view === "admin")) render(true);
+    }, () => {}));
+
+    gsubs.push(onSnapshot(query(collection(db, "communities"), limit(200)), q => {
+      C = {};
+      q.docs.forEach(d => { C[d.id] = d.data(); });
+      if (S.u && (S.view === "communities" || S.view === "community" || S.view === "admin")) render(true);
+    }, () => {}));
+  }
+
+  go("feed");
+}
+
+onAuthStateChanged(auth, u => {
+  route(u).catch(() => {});
+});
+
+// ---------- kabuk & yan NaToken paneli
+function go(v, a, sa) {
+  S.view = v;
+  S.arg = a || null;
+  S.subArg = sa || null;
+  S.q = "";
+  render();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+const shopQuickBtn = (extraStyle = "") => h("button", {
+  type: "button",
+  class: "btn pri",
+  style: "margin:0;" + extraStyle,
+  on: { click: () => go("shop") }
+}, "Shop");
+
+function sideNaTokenPanel(uid) {
+  const tokens = getNaTokens(uid);
+  const cos = getUserCosmetics(uid);
+  const fObj = SHOP_FONTS.find(x => x.id === cos.activeFont);
+  const bObj = SHOP_BADGES.find(x => x.id === cos.activeBadge);
+  const cObj = SHOP_COLORS.find(x => x.id === cos.activeTextColor);
+
+  return h(
+    "aside",
+    { class: "natoken-side", "aria-label": "NaToken Cüzdanı" },
+    h(
+      "div",
+      {},
+      h("div", { style: "font-weight:700;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em" }, "NaToken Bakiye"),
+      h("div", { class: "natoken-amt", id: "sideNaTokenVal" }, tokens + " NaToken"),
+      h("div", { class: "note" }, "Her mesajda +" + MESSAGE_TOKEN_REWARD + " NaToken")
+    ),
+    h(
+      "div",
+      { style: "font-size:12px;margin-top:6px" },
+      h("div", { class: "note" }, "Font: ", h("b", {}, fObj ? fObj.name : "Varsayılan")),
+      h("div", { class: "note" }, "Rozet: ", h("b", {}, bObj ? bObj.label : "Yok")),
+      h("div", { class: "note" }, "Renk: ", h("b", {}, cObj ? cObj.name : "Varsayılan"))
+    ),
+    h("button", {
+      type: "button",
+      class: "btn pri",
+      style: "margin:8px 0 0",
+      on: { click: () => go("shop") }
+    }, "Shop")
+  );
+}
+
+function render(soft) {
+  const u = S.u;
+  if (!u) return;
+  const adm = isCurrentAdmin();
+  const tabs = [
+    ["feed", "Akış"],
+    ["communities", "Topluluklar"],
+    ["dm", "Mesajlar"],
+    ["members", "Üyeler"],
+    ["shop", "Shop"],
+    ["profile", "Profilim"]
+  ];
+  if (adm) tabs.push(["admin", "Admin"]);
+
+  const nav = h(
+    "div",
+    { class: "top" },
+    ...tabs.map(t => h(
+      "a",
+      {
+        class: (S.view === t[0] || (t[0] === "communities" && (S.view === "community" || S.view === "cthread"))) && (t[0] !== "profile" || !S.arg || S.arg === u.uid) ? "on" : "",
+        on: { click: () => go(t[0], t[0] === "profile" ? u.uid : null) }
+      },
+      t[1]
+    )),
+    canInstallPwa ? h("button", { type: "button", class: "lk", style: "font-weight:700;color:var(--head)", on: { click: triggerPwaInstall } }, "Yükle") : null,
+    h("span", { class: "sp" }),
+    avEl(u.uid, 22),
+    h("span", {}, uname(u.uid)),
+    h("span", { class: "badge ntk" }, getNaTokens(u.uid) + " NaToken"),
+    adm ? h("span", { class: "badge adm" }, "ADMIN") : null,
+    h("button", {
+      type: "button",
+      class: "lk",
+      on: {
+        click: () => {
+          const d = document.documentElement;
+          d.dataset.theme = d.dataset.theme === "dark" ? "light" : "dark";
+        }
+      }
+    }, "Tema"),
+    h("button", { type: "button", class: "lk", on: { click: () => signOut(auth) } }, "Çıkış")
+  );
+
+  const ban = pwUser(u) && !u.emailVerified
+    ? h(
+      "div",
+      { class: "banner" },
+      "E-postanı doğrulaman gerekiyor. ",
+      h("button", {
+        type: "button",
+        class: "lk",
+        on: {
+          click: async e => {
+            try {
+              await sendEmailVerification(u);
+              e.target.textContent = "Gönderildi, e-postanı kontrol et.";
+            } catch (x) {
+              e.target.textContent = E(x);
+            }
+          }
+        }
+      }, "Doğrulama e-postasını tekrar gönder")
+    )
+    : null;
+
+  const main = h("div", { class: "wrap" }, logo());
+  clearSubs();
+  app.textContent = "";
+  app.append(iosInstallBanner(), nav, ban, sideNaTokenPanel(u.uid), main);
+  ({
+    feed: feedView,
+    thread: threadView,
+    communities: communitiesView,
+    community: communityView,
+    cthread: cThreadView,
+    shop: shopView,
+    profile: profileView,
+    members: membersView,
+    dm: dmView,
+    admin: adminView
+  }[S.view] || feedView)(main);
+}
+
+// ---------- mağaza (30 özel isim fontu, rozetler, text renkleri + filtre, canlı önizleme, envanter)
+function shopView(main) {
+  const uid = S.u.uid;
+  const msg = h("div", { class: "msg", role: "status" });
+
+  function getBal() {
+    return getNaTokens(uid);
+  }
+
+  function getCos() {
+    return getUserCosmetics(uid);
+  }
+
+  async function claimQuickBonus() {
+    msg.className = "msg";
+    await rewardMessageNaTokens(25);
+    msg.className = "msg ok";
+    msg.textContent = "Hesabına +25 NaToken eklendi!";
+    render(true);
+  }
+
+  async function unequipAll() {
+    msg.className = "msg";
+    if (!U[uid]) U[uid] = {};
+    U[uid].activeFont = "";
+    U[uid].activeBadge = "";
+    U[uid].activeTextColor = "";
+    try {
+      await updateDoc(doc(db, "users", uid), {
+        activeFont: "",
+        activeBadge: "",
+        activeTextColor: ""
+      });
+    } catch (x) {
+      try {
+        await setDoc(doc(db, "users", uid), {
+          activeFont: "",
+          activeBadge: "",
+          activeTextColor: ""
+        }, { merge: true });
+      } catch (err2) {
+        msg.textContent = E(err2);
+        return;
+      }
+    }
+    msg.className = "msg ok";
+    msg.textContent = "Tüm aktif kozmetikler varsayılana döndürüldü.";
+    render(true);
+  }
+
+  async function buyOrEquip(item, kind) {
+    msg.className = "msg";
+    const bal = getBal();
+    const cos = getCos();
+    const alreadyOwned = cos.owned.includes(item.id);
+    const fieldMap = {
+      font: "activeFont",
+      badge: "activeBadge",
+      color: "activeTextColor"
+    };
+    const propKey = fieldMap[kind];
+
+    if (!alreadyOwned && bal < item.price) {
+      msg.textContent = "Yetersiz NaToken! Gerekli: " + item.price + ", Mevcut: " + bal;
+      return;
+    }
+
+    const nextBal = alreadyOwned ? bal : bal - item.price;
+    const nextOwned = alreadyOwned ? cos.owned : [...cos.owned, item.id];
+    const isCurrentlyActive = cos[propKey] === item.id;
+    const nextActive = isCurrentlyActive ? "" : item.id;
+
+    if (!U[uid]) U[uid] = {};
+    U[uid].naTokens = nextBal;
+    U[uid].ownedItems = nextOwned;
+    U[uid][propKey] = nextActive;
+
+    try {
+      await updateDoc(doc(db, "users", uid), {
+        naTokens: nextBal,
+        ownedItems: nextOwned,
+        [propKey]: nextActive
+      });
+    } catch (x) {
+      try {
+        await setDoc(doc(db, "users", uid), {
+          naTokens: nextBal,
+          ownedItems: nextOwned,
+          [propKey]: nextActive
+        }, { merge: true });
+      } catch (err2) {
+        msg.textContent = E(err2);
+        return;
+      }
+    }
+
+    msg.className = "msg ok";
+    if (!alreadyOwned) {
+      msg.textContent = item.name + " satın alındı ve aktif edildi! (-" + item.price + " NaToken)";
+    } else {
+      msg.textContent = isCurrentlyActive ? item.name + " kaldırıldı." : item.name + " aktif edildi.";
+    }
+    render(true);
+  }
+
+  const cos = getCos();
+  const prevFontId = (shopPreviewItem && shopPreviewItem.kind === "font") ? shopPreviewItem.item.id : cos.activeFont;
+  const prevBadgeId = (shopPreviewItem && shopPreviewItem.kind === "badge") ? shopPreviewItem.item.id : cos.activeBadge;
+  const prevColorId = (shopPreviewItem && shopPreviewItem.kind === "color") ? shopPreviewItem.item.id : cos.activeTextColor;
+
+  const prevFontCls = getFontClass(prevFontId);
+  const prevBadgeLbl = getBadgeLabel(prevBadgeId);
+  const prevColorCls = getTextColorClass(prevColorId);
+
+  const headCard = h(
+    "div",
+    { class: "card w" },
+    h("h2", {}, "NaToken Shop (" + SHOP_FONTS.length + " Font Çeşidi)"),
+    h("div", { style: "font-size:16px;font-weight:700;color:var(--head)" }, "Mevcut Bakiye: " + getBal() + " NaToken • Sahip Olunan: " + cos.owned.length + " Eşya"),
+    h("div", { class: "note" }, "Pano veya topluluklarda mesaj yazdıkça otomatik +" + MESSAGE_TOKEN_REWARD + " NaToken kazanırsın."),
+    h(
+      "div",
+      { class: "shop-chips" },
+      h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: claimQuickBonus } }, "+25 NaToken Bonus Al"),
+      h("button", { type: "button", class: "btn", style: "margin:0", on: { click: unequipAll } }, "Aktifleri Sıfırla"),
+      shopPreviewItem
+        ? h("button", {
+          type: "button",
+          class: "btn",
+          style: "margin:0",
+          on: { click: () => { shopPreviewItem = null; render(true); } }
+        }, "Önizlemeyi Mevcut Haline Döndür")
+        : null
+    ),
+    h(
+      "div",
+      { class: "shop-preview-post" },
+      h("div", { class: "note", style: "margin-bottom:4px" }, shopPreviewItem ? "Canlı Önizleme (" + shopPreviewItem.item.name + " test ediliyor):" : "Canlı Gönderi & İsim Önizlemesi:"),
+      h(
+        "div",
+        { class: "meta" },
+        avEl(uid, 22),
+        h("span", { class: "n" + (prevFontCls ? " " + prevFontCls : "") }, uname(uid)),
+        prevBadgeLbl ? h("span", { class: "badge ntk", style: "margin-left:0" }, prevBadgeLbl) : null,
+        h("span", { class: "note" }, "• şimdi")
+      ),
+      h("div", { class: "body" + (prevColorCls ? " " + prevColorCls : ""), style: "margin-top:6px" }, "NAPPAG panolarında ve topluluklarda böyle görüneceksin.")
+    ),
+    h(
+      "div",
+      { class: "bar", style: "margin-bottom:0" },
+      ...[
+        ["all", "Tümü"],
+        ["font", "Fontlar (30)"],
+        ["badge", "Rozetler"],
+        ["color", "Yazı Renkleri"]
+      ].map(([cid, label]) => h(
+        "button",
+        {
+          type: "button",
+          class: "btn" + (shopCat === cid ? " pri" : ""),
+          style: "margin:0",
+          on: { click: () => { shopCat = cid; render(true); } }
+        },
+        label
+      )),
+      h("input", {
+        type: "text",
+        placeholder: "Font, rozet veya renk ara…",
+        "aria-label": "Eşya ara",
+        value: shopSearch,
+        on: {
+          input: e => {
+            shopSearch = e.target.value;
+            render(true);
+          }
+        }
+      })
+    ),
+    msg
+  );
+
+  function buildSection(title, list, kind, renderPreview) {
+    if (shopCat !== "all" && shopCat !== kind) return null;
+    const needle = shopSearch.trim().toLowerCase();
+    const filtered = needle
+      ? list.filter(item =>
+        item.name.toLowerCase().includes(needle)
+        || (item.label && item.label.toLowerCase().includes(needle))
+        || (item.preview && item.preview.toLowerCase().includes(needle))
+        || (item.sample && item.sample.toLowerCase().includes(needle))
+      )
+      : list;
+    if (!filtered.length) return null;
+
+    const currentCos = getCos();
+    const sec = h("div", { class: "card w" }, h("h2", {}, title));
+    const grid = h("div", { class: "shop-grid" });
+    const propKey = kind === "font" ? "activeFont" : (kind === "badge" ? "activeBadge" : "activeTextColor");
+
+    filtered.forEach(item => {
+      const owned = currentCos.owned.includes(item.id);
+      const active = currentCos[propKey] === item.id;
+      const btnText = !owned
+        ? "Satın Al (" + item.price + " NaToken)"
+        : (active ? "Kaldır (Aktif)" : "Kullan");
+
+      grid.append(
+        h(
+          "div",
+          { class: "shop-item" + (active ? " active-item" : "") },
+          h(
+            "div",
+            {},
+            h("div", { style: "font-weight:700" }, item.name, active ? h("span", { class: "badge adm" }, "AKTİF") : null),
+            renderPreview(item),
+            h("div", { class: "note" }, owned ? "Satın alındı" : "Fiyat: " + item.price + " NaToken")
+          ),
+          h(
+            "div",
+            { style: "display:flex;flex-wrap:wrap;gap:6px;align-items:center" },
+            h("button", {
+              type: "button",
+              class: "btn",
+              style: "margin:0",
+              on: {
+                click: () => {
+                  shopPreviewItem = { kind, item };
+                  render(true);
+                }
+              }
+            }, "Önizle"),
+            h("button", {
+              type: "button",
+              class: "btn" + (!owned || active ? " pri" : ""),
+              style: "margin:0",
+              on: { click: () => buyOrEquip(item, kind) }
+            }, btnText)
+          )
+        )
+      );
+    });
+
+    sec.append(grid);
+    return sec;
+  }
+
+  const fontSec = buildSection("Özel İsim Fontları (30 Çeşit)", SHOP_FONTS, "font", item =>
+    h("div", { class: item.cls, style: "margin:6px 0;font-size:16px;color:var(--name)" }, item.preview)
+  );
+
+  const badgeSec = buildSection("Özel Rozetler", SHOP_BADGES, "badge", item =>
+    h("div", { style: "margin:6px 0" }, h("span", { class: "badge ntk", style: "margin-left:0" }, item.label))
+  );
+
+  const colorSec = buildSection("Özel Yazı (Text) Renkleri", SHOP_COLORS, "color", item =>
+    h("div", { class: item.cls, style: "margin:6px 0;font-weight:700" }, item.sample)
+  );
+
+  main.append(headCard, fontSec, badgeSec, colorSec);
+}
+
+// ---------- gönderi formu
+function postForm(label, subj, onSend) {
+  const sub = h("input", { type: "text", maxlength: "80" });
+  const txt = h("textarea", { maxlength: "3000" });
   const file = h("input", { type: "file", accept: "image/*" });
-  const vfile = h("input", { type: "file", accept: "video/*" });
-  const vurl = h("input", { type: "url", placeholder: "Video veya YouTube/Vimeo bağlantısı" });
+  const vfile = h("input", { type: "file", accept: "video/mp4,video/webm,video/ogg,video/*" });
+  const vurl = h("input", { type: "url", placeholder: "İsteğe bağlı video veya YouTube/Vimeo bağlantısı" });
   const err = h("div", { class: "msg" });
 
-  const btn = h("button", { type: "button", class: "btn pri", on: { click: async () => {
-    const b = txt.value.trim(), rawV = vurl.value.trim(); err.textContent = "";
-    let vid = null;
-    if (vfile.files && vfile.files[0]) {
-      try { vid = await readVideoFile(vfile.files[0]); } catch (x) { err.textContent = x.message === "too_large" ? "Video büyük (~2.4 MB altı)." : "Video okunamadı."; return; }
-    } else if (rawV) {
-      const p = parseEmbedUrl(rawV);
-      if (!p) { err.textContent = "Geçerli video bağlantısı gir."; return; }
-      vid = p.src;
-    }
-    if (!b && !(file.files && file.files[0]) && !vid) { err.textContent = "Metin, resim veya video ekle."; return; }
-    btn.disabled = true;
-    let img = null;
-    try { if (file.files && file.files[0]) img = await shrink(file.files[0], 900, false, 0.7); } catch {}
-    try {
-      await onSend({ subject: sub.value.trim(), body: b, img, vid });
-      await rewardMessageNaTokens(MESSAGE_TOKEN_REWARD);
-      txt.value = sub.value = vurl.value = ""; file.value = vfile.value = "";
-      saveDraft(draftKey, ""); cntEl.textContent = "0/3000";
-    } catch (x) { err.textContent = E(x); }
-    btn.disabled = false;
-  } } }, label);
+  const btn = h("button", {
+    type: "button",
+    class: "btn pri",
+    on: {
+      click: async () => {
+        const b = txt.value.trim();
+        const rawVurl = vurl.value.trim();
+        err.className = "msg";
 
-  const f = h("div", { class: "form" },
+        let vid = null;
+        if (vfile.files && vfile.files[0]) {
+          try {
+            vid = await readVideoFile(vfile.files[0]);
+          } catch (x) {
+            err.textContent = x && x.message === "too_large"
+              ? "Video dosyası çok büyük (~2.4 MB altı kısa video seç veya video bağlantısı yapıştır)."
+              : "Video dosyası okunamadı.";
+            return;
+          }
+        } else if (rawVurl) {
+          const parsed = parseEmbedUrl(rawVurl);
+          if (!parsed) {
+            err.textContent = "Geçerli bir http/https video veya YouTube/Vimeo bağlantısı gir.";
+            return;
+          }
+          vid = parsed.src;
+        }
+
+        if (!b && !(file.files && file.files[0]) && !vid) {
+          err.textContent = "Bir şey yaz, resim veya video ekle.";
+          return;
+        }
+
+        btn.disabled = true;
+        err.textContent = "";
+        let img = null;
+        try {
+          if (file.files && file.files[0]) img = await shrink(file.files[0], 900, false, 0.7);
+        } catch (x) {
+          err.textContent = "Resim okunamadı.";
+          btn.disabled = false;
+          return;
+        }
+        try {
+          await onSend({ subject: sub.value.trim(), body: b, img, vid });
+          await rewardMessageNaTokens(MESSAGE_TOKEN_REWARD);
+          txt.value = "";
+          sub.value = "";
+          file.value = "";
+          vfile.value = "";
+          vurl.value = "";
+        } catch (x) {
+          err.textContent = E(x);
+        }
+        btn.disabled = false;
+      }
+    }
+  }, label);
+
+  const f = h(
+    "div",
+    { class: "form" },
     subj ? [h("b", {}, "Konu"), sub] : null,
-    h("b", {}, "Metin"), h("div", {}, txt, cntEl),
+    h("b", {}, "Yorum"), txt,
     h("b", {}, "Resim"), file,
-    h("b", {}, "Video"), h("div", {}, vfile, h("div", { style: "margin-top:4px" }, vurl)),
-    h("span"), h("div", {}, btn, err)
+    h("b", {}, "Video"), h("div", {}, vfile, h("div", { style: "margin-top:4px" }, vurl), h("div", { class: "note" }, "Doğrudan yüklemede ~2.4 MB sınırı vardır; daha uzun videolar için bağlantı yapıştır.")),
+    h("span"),
+    h("div", {}, btn, err)
   );
   f.txt = txt;
   return f;
@@ -1095,341 +2083,1342 @@ function postForm(label, subj, onSend, draftKey = "post") {
 function postEl(id, p, isOp, onNo, opts = {}) {
   const canDelete = p.uid === S.u.uid || isCurrentAdmin();
   const likes = Array.isArray(p.likes) ? p.likes : [];
+  const shortId = id.slice(-6).toLowerCase();
   const colName = opts.collectionName || "posts";
   const threadViewName = opts.threadView || "thread";
   const backViewName = opts.backView || "feed";
   const backArg = opts.backArg || null;
 
-  return h("div", { class: "post" + (isOp ? "" : " r"), "data-shortid": id.slice(-6).toLowerCase() },
-    h("div", { class: "meta" },
-      avEl(p.uid, 28), ulink(p.uid),
-      isAdminUid(p.uid) ? h("span", { class: "badge adm" }, "ADMIN") : null,
-      p.subject ? h("span", { class: "s" }, p.subject) : null,
-      h("span", {}, tm(p.t)),
+  return h(
+    "div",
+    { class: "post" + (isOp ? "" : " r"), "data-shortid": shortId },
+    h(
+      "div",
+      { class: "meta" },
+      avEl(p.uid, 20), " ",
+      p.subject ? [h("span", { class: "s" }, p.subject), " "] : null,
+      ulink(p.uid), " ",
+      isAdminUid(p.uid) ? h("span", { class: "badge adm" }, "ADMIN") : null, " ",
+      tm(p.t), " ",
       h("span", { class: "no", on: { click: () => onNo && onNo(id) } }, "No." + id.slice(-6))
     ),
-    p.img ? h("img", { class: "pimg", src: p.img, alt: "Ek resim", on: { click: () => openLightbox(p.img) } }) : null,
+    p.img ? h("img", { class: "pimg", src: p.img, alt: "Ek resim" }) : null,
     p.vid ? videoEl(p.vid) : null,
     body(p.body, p.uid),
-    isOp ? h("div", { class: "acts" },
-      h("a", { on: { click: async () => { try { await updateDoc(doc(db, colName, id), { likes: likes.includes(S.u.uid) ? arrayRemove(S.u.uid) : arrayUnion(S.u.uid) }); } catch {} } } }, (likes.includes(S.u.uid) ? "♥ " : "♡ ") + likes.length),
-      h("a", { on: { click: () => go(threadViewName, id, backArg) } }, "Yanıtla (" + (p.rc || 0) + ")"),
-      h("button", { type: "button", class: "lk", on: { click: () => navigator.clipboard?.writeText(location.href.split("#")[0] + "#" + id) } }, "[kopyala]"),
-      h("button", { type: "button", class: "lk", on: { click: () => { const r = prompt("Rapor sebebi:"); if (r) { addReport({ id, colName, reason: r, uid: p.uid }); alert("Raporlandı."); } } } }, "[raporla]"),
-      canDelete ? h("button", { type: "button", class: "lk", on: { click: async () => { if (confirm("Silinsin mi?")) { await deleteDoc(doc(db, colName, id)); if (S.view === threadViewName) go(backViewName, backArg); } } } }, "[sil]") : null
-    ) : null
+    isOp
+      ? h(
+        "div",
+        { class: "acts" },
+        h("button", {
+          type: "button",
+          class: "lk",
+          on: {
+            click: async () => {
+              try {
+                await updateDoc(doc(db, colName, id), {
+                  likes: likes.includes(S.u.uid) ? arrayRemove(S.u.uid) : arrayUnion(S.u.uid)
+                });
+              } catch (e) {}
+            }
+          }
+        }, (likes.includes(S.u.uid) ? "♥ " : "♡ ") + likes.length),
+        " ",
+        h("a", { on: { click: () => go(threadViewName, id, backArg) } }, "[" + (p.rc || 0) + " yanıt]"),
+        canDelete
+          ? [
+            " ",
+            h("button", {
+              type: "button",
+              class: "lk",
+              on: {
+                click: async () => {
+                  if (confirm("Bu konu silinsin mi?")) {
+                    try {
+                      await deleteDoc(doc(db, colName, id));
+                      if (S.view === threadViewName) go(backViewName, backArg);
+                    } catch (e) {}
+                  }
+                }
+              }
+            }, "[sil]")
+          ]
+          : null
+      )
+      : null
   );
 }
 
+// ---------- akış
 function feedView(main) {
-  const list = h("div"), info = h("p", { class: "note" }, "Konular yükleniyor…");
-  const tabs = h("div", { class: "top", style: "position:static;border:0;background:none;padding:4px 0 10px" },
-    ...BOARDS.map(b => h("a", { class: S.board === b[0] ? "on" : "", on: { click: () => { S.board = b[0]; render(); } } }, "/" + b[0] + "/ " + b[1])),
+  const list = h("div");
+  const info = h("p", { class: "note" }, "Konular yükleniyor…");
+  const tabs = h(
+    "div",
+    { class: "top", style: "border:0;background:none;padding:0 0 8px" },
+    ...BOARDS.map(b => h(
+      "a",
+      { class: S.board === b[0] ? "on" : "", on: { click: () => { S.board = b[0]; render(); } } },
+      "/" + b[0] + "/ " + b[1]
+    )),
     h("span", { class: "sp" }),
     shopQuickBtn("margin-right:6px;"),
-    h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: () => openShortsMode(shortsPlaylist[0] && shortsPlaylist[0].src) } }, "Shorts Modu")
+    h("button", {
+      type: "button",
+      class: "btn pri",
+      style: "margin:0",
+      on: { click: () => openShortsMode(shortsPlaylist[0] && shortsPlaylist[0].src) }
+    }, "Shorts Kaydırma Modu")
   );
 
-  const form = postForm("Yeni konu aç", true, async d => {
+  const form = postForm("Konu aç", true, async d => {
     const t = Date.now();
-    await addDoc(collection(db, "posts"), { b: S.board, uid: S.u.uid, subject: d.subject, body: d.body, img: d.img, vid: d.vid || null, likes: [], rc: 0, t, bump: t });
-  }, "feed_" + S.board);
+    await addDoc(collection(db, "posts"), {
+      b: S.board,
+      uid: S.u.uid,
+      subject: d.subject,
+      body: d.body,
+      img: d.img,
+      vid: d.vid || null,
+      likes: [],
+      rc: 0,
+      t,
+      bump: t
+    });
+  });
 
-  const search = h("input", { type: "text", placeholder: "Konu, etiket (#) veya yazar ara…", value: S.q, on: { input: e => { S.q = e.target.value; draw(); } } });
+  const search = h("input", {
+    type: "text",
+    placeholder: "Konu, yazar veya içerik ara…",
+    "aria-label": "Konu ara",
+    value: S.q,
+    on: { input: e => { S.q = e.target.value; draw(); } }
+  });
+
+  const clearBtn = h("button", {
+    type: "button",
+    class: "btn",
+    style: "margin:0",
+    on: { click: () => { S.q = ""; search.value = ""; draw(); } }
+  }, "Temizle");
+
   let allRows = [];
   function draw() {
     const needle = S.q.trim().toLowerCase();
-    const rows = needle ? allRows.filter(([id, p]) => (p.subject || "").toLowerCase().includes(needle) || (p.body || "").toLowerCase().includes(needle) || uname(p.uid).toLowerCase().includes(needle) || id.toLowerCase().includes(needle)) : allRows;
-    shortsPlaylist = rows.filter(([, p]) => !!p.vid).map(([id, p]) => ({ id, src: p.vid, title: p.subject || ("No." + id.slice(-6)), body: p.body || "", uid: p.uid }));
+    const rows = needle
+      ? allRows.filter(([id, p]) => {
+        const author = uname(p.uid).toLowerCase();
+        return (p.subject || "").toLowerCase().includes(needle)
+          || (p.body || "").toLowerCase().includes(needle)
+          || author.includes(needle)
+          || id.toLowerCase().includes(needle);
+      })
+      : allRows;
+
+    shortsPlaylist = rows
+      .filter(([, p]) => !!p.vid)
+      .map(([id, p]) => ({
+        id,
+        src: p.vid,
+        title: p.subject || ("No." + id.slice(-6)),
+        body: p.body || "",
+        uid: p.uid
+      }));
+
     list.textContent = "";
-    info.textContent = !allRows.length ? "Bu panoda henüz konu yok." : (needle ? rows.length + " sonuç" : "");
+    if (!allRows.length) {
+      info.textContent = "Bu panoda henüz konu yok. İlk konuyu sen aç.";
+      return;
+    }
+    info.textContent = needle ? rows.length + " sonuç bulundu" : "";
     rows.forEach(r => list.append(postEl(r[0], r[1], true)));
   }
 
-  main.append(tabs, form, h("div", { class: "bar" },
-    search,
-    h("button", { type: "button", class: "btn", style: "margin:0", on: { click: () => { S.q = ""; search.value = ""; draw(); } } }, "Temizle"),
-    h("button", { type: "button", class: "btn", style: "margin:0", on: { click: () => { if (allRows.length) { const r = allRows[Math.floor(Math.random() * allRows.length)]; go("thread", r[0]); } } } }, "Rastgele")
-  ), info, list);
-
+  main.append(tabs, form, h("div", { class: "bar" }, search, clearBtn), info, list);
   S.subs.push(onSnapshot(query(collection(db, "posts"), where("b", "==", S.board), limit(100)), q => {
     allRows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].bump || 0) - (a[1].bump || 0));
     draw();
-  }, x => { info.textContent = E(x); }));
+  }, x => {
+    info.textContent = E(x);
+  }));
 }
 
 function threadView(main) {
-  const id = S.arg, list = h("div"), op = h("div");
+  const id = S.arg;
+  const list = h("div");
+  const op = h("div");
+
   const form = postForm("Yanıtla", false, async d => {
     const t = Date.now();
     await addDoc(collection(db, "posts", id, "replies"), { uid: S.u.uid, body: d.body, img: d.img, vid: d.vid || null, t });
     await updateDoc(doc(db, "posts", id), { rc: increment(1), bump: t });
-  }, "reply_" + id);
+  });
+
   main.append(h("a", { on: { click: () => go("feed") } }, "[Panoya dön]"), form, op, list);
+
   S.subs.push(onSnapshot(doc(db, "posts", id), s => {
-    op.textContent = ""; if (!s.exists()) return;
-    const d = s.data();
-    if (d.vid) shortsPlaylist = [{ id, src: d.vid, title: d.subject || ("No." + id.slice(-6)), body: d.body || "", uid: d.uid }];
-    op.append(postEl(id, d, true, () => { form.txt.value += ">>" + id.slice(-6) + "\n"; form.txt.focus(); }));
+    op.textContent = "";
+    if (!s.exists()) {
+      op.append(h("p", { class: "note" }, "Bu konu silinmiş."));
+      return;
+    }
+    const opData = s.data();
+    if (opData.vid) {
+      shortsPlaylist = [{ id, src: opData.vid, title: opData.subject || ("No." + id.slice(-6)), body: opData.body || "", uid: opData.uid }];
+    }
+    op.append(postEl(id, opData, true, () => {
+      form.txt.value += ">>" + id.slice(-6) + "\n";
+      form.txt.focus();
+    }));
   }));
+
   S.subs.push(onSnapshot(query(collection(db, "posts", id, "replies"), orderBy("t", "asc"), limit(500)), q => {
     list.textContent = "";
-    q.docs.forEach(d => list.append(postEl(d.id, d.data(), false, () => { form.txt.value += ">>" + d.id.slice(-6) + "\n"; form.txt.focus(); })));
+    q.docs.forEach(d => {
+      const p = d.data();
+      const el = postEl(d.id, p, false, () => {
+        form.txt.value += ">>" + d.id.slice(-6) + "\n";
+        form.txt.focus();
+      });
+      if (p.uid === S.u.uid || isCurrentAdmin()) {
+        el.append(h("button", {
+          type: "button",
+          class: "lk",
+          on: {
+            click: async () => {
+              if (confirm("Yanıt silinsin mi?")) {
+                try {
+                  await deleteDoc(doc(db, "posts", id, "replies", d.id));
+                  await updateDoc(doc(db, "posts", id), { rc: increment(-1) });
+                } catch (e) {}
+              }
+            }
+          }
+        }, "[sil]"));
+      }
+      list.append(el);
+    });
   }));
 }
 
+// ---------- topluluklar (X / Twitter benzeri)
 function communitiesView(main) {
   const err = h("div", { class: "msg" });
-  const cname = h("input", { type: "text", maxlength: "40", placeholder: "Topluluk adı" });
-  const cdesc = h("textarea", { maxlength: "240", placeholder: "Açıklama", style: "min-height:58px" });
-  const ctype = h("select", {}, h("option", { value: "open" }, "Herkese Açık"), h("option", { value: "private" }, "Onaylı"));
-  const createCard = h("div", { class: "card w" }, h("h2", {}, "Yeni Topluluk"),
-    h("label", {}, "Ad"), cname, h("label", {}, "Açıklama"), cdesc, h("label", {}, "Tür"), ctype,
-    h("button", { type: "button", class: "btn pri", on: { click: async () => {
-      const title = cname.value.trim(); if (title.length < 3) { err.textContent = "En az 3 karakter."; return; }
-      const ref = await addDoc(collection(db, "communities"), { name: title, desc: cdesc.value.trim(), rules: "", isPrivate: ctype.value === "private", owner: S.u.uid, members: [S.u.uid], pending: [], t: Date.now() });
-      go("community", ref.id);
-    } } }, "Oluştur"), err
+  const createCard = h("div", { class: "card w" }, h("h2", {}, "Yeni Topluluk Oluştur"));
+
+  const cname = h("input", { type: "text", maxlength: "40", placeholder: "Örn: Yazılım & Teknoloji" });
+  const cdesc = h("textarea", { maxlength: "240", placeholder: "Topluluğun amacı ne?", style: "min-height:58px" });
+  const crules = h("textarea", { maxlength: "400", placeholder: "Topluluk kuralları (isteğe bağlı)", style: "min-height:58px" });
+  const ctype = h(
+    "select",
+    {},
+    h("option", { value: "open" }, "Herkese Açık (anında katılınabilir)"),
+    h("option", { value: "private" }, "Onaylı (katılım isteği gerekir)")
   );
-  const listCard = h("div", { class: "card w" }, h("h2", {}, "Topluluklar"));
-  Object.entries(C).forEach(([id, c]) => {
-    listCard.append(h("div", { class: "cbox" },
-      h("a", { class: "s", on: { click: () => go("community", id) } }, c.name),
-      h("span", { class: "badge" }, ((c.members || []).length) + " üye"),
-      c.desc ? h("p", { style: "margin:4px 0" }, c.desc) : null
-    ));
+
+  const cbtn = h("button", {
+    type: "button",
+    class: "btn pri",
+    on: {
+      click: async () => {
+        err.className = "msg";
+        const title = cname.value.trim();
+        const desc = cdesc.value.trim();
+        const rules = crules.value.trim();
+        if (title.length < 3) {
+          err.textContent = "Topluluk adı en az 3 karakter olmalı.";
+          return;
+        }
+        cbtn.disabled = true;
+        try {
+          const t = Date.now();
+          const ref = await addDoc(collection(db, "communities"), {
+            name: title,
+            desc,
+            rules,
+            isPrivate: ctype.value === "private",
+            owner: S.u.uid,
+            members: [S.u.uid],
+            pending: [],
+            t
+          });
+          cname.value = "";
+          cdesc.value = "";
+          crules.value = "";
+          go("community", ref.id);
+        } catch (x) {
+          err.textContent = E(x);
+          cbtn.disabled = false;
+        }
+      }
+    }
+  }, "Topluluk oluştur");
+
+  createCard.append(
+    h("label", {}, "Topluluk adı"), cname,
+    h("label", {}, "Açıklama"), cdesc,
+    h("label", {}, "Katılım türü"), ctype,
+    h("label", {}, "Kurallar"), crules,
+    cbtn,
+    err
+  );
+
+  const search = h("input", {
+    type: "text",
+    placeholder: "Topluluk ara…",
+    "aria-label": "Topluluk ara",
+    value: S.q,
+    on: { input: e => { S.q = e.target.value; drawList(); } }
   });
+
+  const listCard = h("div", { class: "card w" }, h("h2", {}, "Topluluklar"), search);
+  const box = h("div");
+
+  function drawList() {
+    box.textContent = "";
+    const needle = S.q.trim().toLowerCase();
+    const items = Object.entries(C)
+      .filter(([id, c]) => {
+        if (!needle) return true;
+        return (c.name || "").toLowerCase().includes(needle)
+          || (c.desc || "").toLowerCase().includes(needle);
+      })
+      .sort((a, b) => ((b[1].members || []).length - (a[1].members || []).length) || ((b[1].t || 0) - (a[1].t || 0)));
+
+    if (!items.length) {
+      box.append(h("p", { class: "note" }, "Henüz topluluk yok. İlk topluluğu sen kur."));
+      return;
+    }
+
+    items.forEach(([id, c]) => {
+      const members = Array.isArray(c.members) ? c.members : [];
+      const pending = Array.isArray(c.pending) ? c.pending : [];
+      const isMem = members.includes(S.u.uid);
+      const isPend = pending.includes(S.u.uid);
+
+      const actionBtn = isMem
+        ? h("button", {
+          type: "button",
+          class: "btn",
+          style: "margin:6px 6px 0 0",
+          on: { click: () => go("community", id) }
+        }, "Topluluğa gir")
+        : c.isPrivate
+          ? h("button", {
+            type: "button",
+            class: "btn pri",
+            style: "margin:6px 6px 0 0",
+            disabled: isPend,
+            on: {
+              click: async () => {
+                try {
+                  await updateDoc(doc(db, "communities", id), { pending: arrayUnion(S.u.uid) });
+                } catch (x) {
+                  err.textContent = E(x);
+                }
+              }
+            }
+          }, isPend ? "İstek gönderildi" : "Katılma isteği gönder")
+          : h("button", {
+            type: "button",
+            class: "btn pri",
+            style: "margin:6px 6px 0 0",
+            on: {
+              click: async () => {
+                try {
+                  await updateDoc(doc(db, "communities", id), { members: arrayUnion(S.u.uid) });
+                  go("community", id);
+                } catch (x) {
+                  err.textContent = E(x);
+                }
+              }
+            }
+          }, "Katıl");
+
+      box.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h(
+            "div",
+            {},
+            h("a", { class: "s", style: "font-size:15px", on: { click: () => go("community", id) } }, c.name),
+            h("span", { class: "badge" }, c.isPrivate ? "Onaylı" : "Açık"),
+            h("span", { class: "badge" }, members.length + " üye")
+          ),
+          c.desc ? h("p", { style: "margin:5px 0" }, c.desc) : null,
+          h("div", { class: "note" }, "Kurucu: ", ulink(c.owner)),
+          actionBtn
+        )
+      );
+    });
+  }
+
+  drawList();
+  listCard.append(box);
   main.append(createCard, listCard);
 }
 
 function communityView(main) {
-  const cid = S.arg, c = C[cid];
-  if (!c) { main.append(h("a", { on: { click: () => go("communities") } }, "[Geri]")); return; }
-  const members = Array.isArray(c.members) ? c.members : [];
-  const isMem = members.includes(S.u.uid);
-  const card = h("div", { class: "card w" }, h("h2", {}, c.name), h("div", { class: "note" }, members.length + " üye • Kurucu: ", ulink(c.owner)), c.desc ? h("p", {}, c.desc) : null);
-  if (!isMem && !c.isPrivate) card.append(h("button", { type: "button", class: "btn pri", on: { click: () => updateDoc(doc(db, "communities", cid), { members: arrayUnion(S.u.uid) }) } }, "Katıl"));
-  const list = h("div");
-  main.append(h("a", { on: { click: () => go("communities") } }, "[Topluluklar]"), card);
-  if (isMem || isCurrentAdmin()) {
-    main.append(postForm("Toplulukta paylaş", true, async d => {
-      const t = Date.now();
-      await addDoc(collection(db, "community_posts"), { cid, uid: S.u.uid, subject: d.subject, body: d.body, img: d.img, vid: d.vid || null, likes: [], rc: 0, t, bump: t });
-    }, "comm_" + cid));
+  const cid = S.arg;
+  const c = C[cid];
+  if (!c) {
+    main.append(
+      h("a", { on: { click: () => go("communities") } }, "[Tüm topluluklara dön]"),
+      h("p", { class: "note" }, "Topluluk bulunamadı veya silinmiş.")
+    );
+    return;
   }
-  main.append(list);
+
+  const members = Array.isArray(c.members) ? c.members : [];
+  const pending = Array.isArray(c.pending) ? c.pending : [];
+  const isOwner = c.owner === S.u.uid || isCurrentAdmin();
+  const isMem = members.includes(S.u.uid);
+  const isPend = pending.includes(S.u.uid);
+  const err = h("div", { class: "msg" });
+
+  const headerCard = h(
+    "div",
+    { class: "card w" },
+    h("h2", {}, c.name),
+    h(
+      "div",
+      {},
+      h("span", { class: "badge" }, c.isPrivate ? "Onaylı Topluluk" : "Açık Topluluk"),
+      h("span", { class: "badge" }, members.length + " üye"),
+      " • Kurucu: ",
+      ulink(c.owner),
+      " ",
+      shopQuickBtn("margin-left:8px;")
+    ),
+    c.desc ? h("p", { style: "margin:8px 0 4px" }, c.desc) : null,
+    c.rules ? h("div", { class: "cbox" }, h("b", {}, "Topluluk Kuralları"), body(c.rules, c.owner)) : null,
+    h(
+      "div",
+      { style: "margin-top:8px" },
+      !isMem && !c.isPrivate
+        ? h("button", {
+          type: "button",
+          class: "btn pri",
+          on: {
+            click: async () => {
+              try { await updateDoc(doc(db, "communities", cid), { members: arrayUnion(S.u.uid) }); }
+              catch (x) { err.textContent = E(x); }
+            }
+          }
+        }, "Topluluğa katıl")
+        : null,
+      !isMem && c.isPrivate
+        ? h("button", {
+          type: "button",
+          class: "btn pri",
+          disabled: isPend,
+          on: {
+            click: async () => {
+              try { await updateDoc(doc(db, "communities", cid), { pending: arrayUnion(S.u.uid) }); }
+              catch (x) { err.textContent = E(x); }
+            }
+          }
+        }, isPend ? "İstek gönderildi" : "Katılma isteği gönder")
+        : null,
+      isMem && c.owner !== S.u.uid
+        ? h("button", {
+          type: "button",
+          class: "btn",
+          on: {
+            click: async () => {
+              try { await updateDoc(doc(db, "communities", cid), { members: arrayRemove(S.u.uid) }); }
+              catch (x) { err.textContent = E(x); }
+            }
+          }
+        }, "Topluluktan ayrıl")
+        : null,
+      isOwner
+        ? h("button", {
+          type: "button",
+          class: "btn",
+          on: {
+            click: async () => {
+              if (confirm("Bu topluluk silinsin mi?")) {
+                try {
+                  await deleteDoc(doc(db, "communities", cid));
+                  go("communities");
+                } catch (x) { err.textContent = E(x); }
+              }
+            }
+          }
+        }, "Topluluğu sil")
+        : null
+    ),
+    err
+  );
+
+  if (isOwner && pending.length) {
+    const reqBox = h("div", { class: "cbox" }, h("b", {}, "Katılım İstekleri (" + pending.length + ")"));
+    pending.forEach(uid => {
+      reqBox.append(
+        h(
+          "div",
+          { style: "margin:6px 0" },
+          avEl(uid, 20), " ", ulink(uid), " ",
+          h("button", {
+            type: "button",
+            class: "btn pri",
+            style: "margin:0 4px",
+            on: {
+              click: async () => {
+                await updateDoc(doc(db, "communities", cid), {
+                  pending: arrayRemove(uid),
+                  members: arrayUnion(uid)
+                });
+              }
+            }
+          }, "Onayla"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:0",
+            on: {
+              click: async () => {
+                await updateDoc(doc(db, "communities", cid), {
+                  pending: arrayRemove(uid)
+                });
+              }
+            }
+          }, "Reddet")
+        )
+      );
+    });
+    headerCard.append(reqBox);
+  }
+
+  const memBox = h("div", { class: "cbox" }, h("b", {}, "Üyeler"));
+  members.forEach(uid => {
+    memBox.append(h("span", { style: "margin-right:10px;display:inline-block" }, avEl(uid, 18), " ", ulink(uid)));
+  });
+  headerCard.append(memBox);
+
+  const list = h("div");
+  const info = h("p", { class: "note" }, "Gönderiler yükleniyor…");
+
+  main.append(h("a", { on: { click: () => go("communities") } }, "[Tüm topluluklara dön]"), headerCard);
+
+  if (isMem || isCurrentAdmin()) {
+    const form = postForm("Toplulukta paylaş", true, async d => {
+      const t = Date.now();
+      await addDoc(collection(db, "community_posts"), {
+        cid,
+        uid: S.u.uid,
+        subject: d.subject,
+        body: d.body,
+        img: d.img,
+        vid: d.vid || null,
+        likes: [],
+        rc: 0,
+        t,
+        bump: t
+      });
+    });
+    main.append(form);
+  } else {
+    main.append(h("p", { class: "note" }, "Paylaşım yapmak için bu topluluğa katılmalısın."));
+  }
+
+  main.append(info, list);
+
   S.subs.push(onSnapshot(query(collection(db, "community_posts"), where("cid", "==", cid), limit(100)), q => {
     const rows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].bump || 0) - (a[1].bump || 0));
-    shortsPlaylist = rows.filter(([, p]) => !!p.vid).map(([id, p]) => ({ id, src: p.vid, title: p.subject || ("No." + id.slice(-6)), body: p.body || "", uid: p.uid }));
+    shortsPlaylist = rows
+      .filter(([, p]) => !!p.vid)
+      .map(([id, p]) => ({
+        id,
+        src: p.vid,
+        title: p.subject || ("No." + id.slice(-6)),
+        body: p.body || "",
+        uid: p.uid
+      }));
     list.textContent = "";
-    rows.forEach(r => list.append(postEl(r[0], r[1], true, null, { collectionName: "community_posts", threadView: "cthread", backView: "community", backArg: cid })));
+    info.textContent = rows.length ? "" : "Bu toplulukta henüz gönderi yok.";
+    rows.forEach(r => list.append(postEl(r[0], r[1], true, null, {
+      collectionName: "community_posts",
+      threadView: "cthread",
+      backView: "community",
+      backArg: cid
+    })));
+  }, x => {
+    info.textContent = E(x);
   }));
 }
 
 function cThreadView(main) {
-  const id = S.arg, cid = S.subArg, list = h("div"), op = h("div");
+  const id = S.arg;
+  const cid = S.subArg || null;
+  const list = h("div");
+  const op = h("div");
+
   const form = postForm("Yanıtla", false, async d => {
     const t = Date.now();
     await addDoc(collection(db, "community_posts", id, "replies"), { uid: S.u.uid, body: d.body, img: d.img, vid: d.vid || null, t });
     await updateDoc(doc(db, "community_posts", id), { rc: increment(1), bump: t });
   });
-  main.append(h("a", { on: { click: () => cid ? go("community", cid) : go("communities") } }, "[Geri]"), form, op, list);
-  S.subs.push(onSnapshot(doc(db, "community_posts", id), s => { op.textContent = ""; if (s.exists()) op.append(postEl(id, s.data(), true, null, { collectionName: "community_posts", threadView: "cthread", backView: "community", backArg: cid })); }));
-  S.subs.push(onSnapshot(query(collection(db, "community_posts", id, "replies"), orderBy("t", "asc"), limit(500)), q => { list.textContent = ""; q.docs.forEach(d => list.append(postEl(d.id, d.data(), false))); }));
+
+  main.append(
+    h("a", { on: { click: () => cid ? go("community", cid) : go("communities") } }, "[Topluluğa dön]"),
+    form,
+    op,
+    list
+  );
+
+  S.subs.push(onSnapshot(doc(db, "community_posts", id), s => {
+    op.textContent = "";
+    if (!s.exists()) {
+      op.append(h("p", { class: "note" }, "Bu gönderi silinmiş."));
+      return;
+    }
+    const data = s.data();
+    if (data.vid) {
+      shortsPlaylist = [{ id, src: data.vid, title: data.subject || ("No." + id.slice(-6)), body: data.body || "", uid: data.uid }];
+    }
+    const targetCid = cid || data.cid;
+    op.append(postEl(id, data, true, () => {
+      form.txt.value += ">>" + id.slice(-6) + "\n";
+      form.txt.focus();
+    }, {
+      collectionName: "community_posts",
+      threadView: "cthread",
+      backView: targetCid ? "community" : "communities",
+      backArg: targetCid
+    }));
+  }));
+
+  S.subs.push(onSnapshot(query(collection(db, "community_posts", id, "replies"), orderBy("t", "asc"), limit(500)), q => {
+    list.textContent = "";
+    q.docs.forEach(d => {
+      const p = d.data();
+      const el = postEl(d.id, p, false, () => {
+        form.txt.value += ">>" + d.id.slice(-6) + "\n";
+        form.txt.focus();
+      });
+      if (p.uid === S.u.uid || isCurrentAdmin()) {
+        el.append(h("button", {
+          type: "button",
+          class: "lk",
+          on: {
+            click: async () => {
+              if (confirm("Yanıt silinsin mi?")) {
+                try {
+                  await deleteDoc(doc(db, "community_posts", id, "replies", d.id));
+                  await updateDoc(doc(db, "community_posts", id), { rc: increment(-1) });
+                } catch (e) {}
+              }
+            }
+          }
+        }, "[sil]"));
+      }
+      list.append(el);
+    });
+  }));
 }
 
-function shopView(main) {
-  const uid = S.u.uid, cos = getUserCosmetics(uid), msg = h("div", { class: "msg" });
-  const prevFontId = (shopPreviewItem && shopPreviewItem.kind === "font") ? shopPreviewItem.item.id : cos.activeFont;
-  const prevBadgeId = (shopPreviewItem && shopPreviewItem.kind === "badge") ? shopPreviewItem.item.id : cos.activeBadge;
-  const prevColorId = (shopPreviewItem && shopPreviewItem.kind === "color") ? shopPreviewItem.item.id : cos.activeTextColor;
+// ---------- admin paneli (tek seferde writeBatch)
+async function boostFollowers(targetUid, count) {
+  if (!isCurrentAdmin()) {
+    throw { code: "permission-denied" };
+  }
+  const safeCount = Math.max(1, Math.min(500, Math.floor(Number(count) || 1)));
+  const now = Date.now();
+  const batch = writeBatch(db);
+  const items = [];
 
-  async function buyOrEquip(item, kind) {
-    const bal = getNaTokens(uid), owned = cos.owned.includes(item.id);
-    const key = kind === "font" ? "activeFont" : (kind === "badge" ? "activeBadge" : "activeTextColor");
-    if (!owned && bal < item.price) { msg.textContent = "Yetersiz NaToken."; return; }
-    const nextBal = owned ? bal : bal - item.price;
-    const nextOwned = owned ? cos.owned : [...cos.owned, item.id];
-    const nextActive = cos[key] === item.id ? "" : item.id;
-    U[uid] = { ...U[uid], naTokens: nextBal, ownedItems: nextOwned, [key]: nextActive };
-    await updateDoc(doc(db, "users", uid), { naTokens: nextBal, ownedItems: nextOwned, [key]: nextActive }).catch(() => {});
-    msg.className = "msg ok"; msg.textContent = item.name + " güncellendi."; render();
+  for (let i = 0; i < safeCount; i++) {
+    const token = now.toString(36) + "_" + i + "_" + Math.random().toString(36).slice(2, 6);
+    const fid = "boost_" + targetUid + "_" + token;
+    const fakeFollower = "bot_" + token;
+    const payload = { a: fakeFollower, b: targetUid, t: now + i, boosted: true };
+    batch.set(doc(db, "follows", fid), payload);
+    items.push([fid, payload]);
   }
 
-  const head = h("div", { class: "card w" }, h("h2", {}, "NaToken Shop"),
-    h("div", { class: "natoken-amt" }, getNaTokens(uid) + " NaToken"),
-    h("div", { class: "shop-chips" },
-      h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: async () => { await rewardMessageNaTokens(25); render(); } } }, "+25 Bonus"),
-      shopPreviewItem ? h("button", { type: "button", class: "btn", style: "margin:0", on: { click: () => { shopPreviewItem = null; render(); } } }, "Önizlemeyi Sıfırla") : null
-    ),
-    h("div", { class: "shop-preview-post" },
-      h("div", { class: "meta" }, avEl(uid, 24), h("span", { class: "n " + getFontClass(prevFontId) }, uname(uid)), getBadgeLabel(prevBadgeId) ? h("span", { class: "badge ntk" }, getBadgeLabel(prevBadgeId)) : null),
-      h("div", { class: "body " + getTextColorClass(prevColorId) }, "Önizleme metni")
-    ),
-    h("div", { class: "bar" },
-      ...[["all", "Tümü"], ["font", "Fontlar"], ["badge", "Rozetler"], ["color", "Renkler"]].map(([c, l]) => h("button", { type: "button", class: "btn" + (shopCat === c ? " pri" : ""), style: "margin:0", on: { click: () => { shopCat = c; render(); } } }, l)),
-      h("input", { type: "text", placeholder: "Ara…", value: shopSearch, on: { input: e => { shopSearch = e.target.value; render(); } } })
+  await T(batch.commit(), 15000);
+  items.forEach(([fid, payload]) => {
+    F[fid] = payload;
+  });
+  return items.length;
+}
+
+async function clearBoostedFollowers(targetUid) {
+  if (!isCurrentAdmin()) {
+    throw { code: "permission-denied" };
+  }
+  const prefix = "boost_" + targetUid + "_";
+  const keys = Object.keys(F).filter(
+    k => k.startsWith(prefix) || (F[k] && F[k].b === targetUid && F[k].boosted === true)
+  );
+  if (!keys.length) return 0;
+
+  const batch = writeBatch(db);
+  keys.forEach(k => {
+    batch.delete(doc(db, "follows", k));
+  });
+
+  await T(batch.commit(), 15000);
+  keys.forEach(k => {
+    delete F[k];
+  });
+  return keys.length;
+}
+
+function adminView(main) {
+  if (!isCurrentAdmin()) {
+    main.append(
+      h("div", { class: "card w" }, h("h2", {}, "Erişim Engellendi"), h("p", { class: "msg" }, "Bu panel yalnızca NAPPAG admin hesabına açıktır."))
+    );
+    return;
+  }
+
+  const msg = h("div", { class: "msg", role: "status" });
+  const statUsers = h("b", {}, String(Object.keys(U).length));
+  const statComms = h("b", {}, String(Object.keys(C).length));
+  const statPosts = h("b", {}, "0");
+  const statCPosts = h("b", {}, "0");
+
+  const statsCard = h(
+    "div",
+    { class: "card w" },
+    h("h2", {}, "NAPPAG Admin Paneli — Genel Durum"),
+    h(
+      "div",
+      { class: "stats" },
+      h("div", { class: "stat" }, statUsers, h("span", { class: "note" }, "Toplam Üye")),
+      h("div", { class: "stat" }, statComms, h("span", { class: "note" }, "Topluluk")),
+      h("div", { class: "stat" }, statPosts, h("span", { class: "note" }, "Pano Konusu")),
+      h("div", { class: "stat" }, statCPosts, h("span", { class: "note" }, "Topluluk Gönderisi"))
     ),
     msg
   );
 
-  function sec(title, list, kind, prevFn) {
-    if (shopCat !== "all" && shopCat !== kind) return null;
-    const q = shopSearch.trim().toLowerCase();
-    const rows = q ? list.filter(x => x.name.toLowerCase().includes(q)) : list;
-    const card = h("div", { class: "card w" }, h("h2", {}, title));
-    const grid = h("div", { class: "shop-grid" });
-    const key = kind === "font" ? "activeFont" : (kind === "badge" ? "activeBadge" : "activeTextColor");
-    rows.forEach(item => {
-      const owned = cos.owned.includes(item.id), active = cos[key] === item.id;
-      grid.append(h("div", { class: "shop-item" + (active ? " active-item" : "") },
-        h("div", {}, h("b", {}, item.name), prevFn(item)),
-        h("div", {},
-          h("button", { type: "button", class: "btn", style: "margin:0 6px 0 0", on: { click: () => { shopPreviewItem = { kind, item }; render(); } } }, "Önizle"),
-          h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: () => buyOrEquip(item, kind) } }, !owned ? item.price + " NaToken" : (active ? "Kaldır" : "Kullan"))
-        )
-      ));
-    });
-    card.append(grid);
-    return card;
+  // Üye yönetimi
+  const uFilter = h("input", {
+    type: "text",
+    placeholder: "Üye adı veya rol ara…",
+    "aria-label": "Üye ara",
+    style: "max-width:260px;margin-bottom:8px"
+  });
+  const uBox = h("div");
+  const usersCard = h("div", { class: "card w" }, h("h2", {}, "Üye, Takipçi ve Yetki Yönetimi"), uFilter, uBox);
+
+  function drawAdminUsers() {
+    uBox.textContent = "";
+    const needle = uFilter.value.trim().toLowerCase();
+    Object.entries(U)
+      .filter(([uid, prof]) => {
+        if (!needle) return true;
+        return (prof.name || "").toLowerCase().includes(needle)
+          || (prof.role || "").toLowerCase().includes(needle)
+          || uid.toLowerCase().includes(needle);
+      })
+      .sort((a, b) => (a[1].name || "").localeCompare(b[1].name || ""))
+      .forEach(([uid, prof]) => {
+        const adm = isAdminUid(uid);
+        const banned = prof.banned === true;
+        const isPrimaryNappag = String(prof.lower || prof.name || "").toLowerCase() === "nappag";
+        const [fCount] = cnt(uid);
+        const boostCountInp = h("input", {
+          type: "number",
+          min: "1",
+          max: "500",
+          value: "10",
+          "aria-label": "Takipçi adedi",
+          style: "width:82px;display:inline-block;margin-right:6px"
+        });
+
+        uBox.append(
+          h(
+            "div",
+            { class: "cbox" },
+            avEl(uid, 20), " ", ulink(uid), " ",
+            adm ? h("span", { class: "badge adm" }, "ADMIN") : h("span", { class: "badge" }, "ÜYE"),
+            h("span", { class: "badge ntk" }, getNaTokens(uid) + " NaToken"),
+            h("span", { class: "badge" }, fCount + " takipçi"),
+            banned ? h("span", { class: "badge adm" }, "ASKIDA") : null,
+            h(
+              "div",
+              { style: "margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px" },
+              boostCountInp,
+              h("button", {
+                type: "button",
+                class: "btn pri",
+                style: "margin:0 4px 0 0",
+                on: {
+                  click: async () => {
+                    try {
+                      const added = await boostFollowers(uid, boostCountInp.value);
+                      msg.className = "msg ok";
+                      msg.textContent = (prof.name || uid) + " hesabına tek seferde +" + added + " takipçi basıldı.";
+                      render(true);
+                    } catch (x) {
+                      msg.className = "msg";
+                      msg.textContent = E(x);
+                    }
+                  }
+                }
+              }, "Takipçi Bas"),
+              h("button", {
+                type: "button",
+                class: "btn",
+                style: "margin:0 4px 0 0",
+                on: {
+                  click: async () => {
+                    try {
+                      const removed = await clearBoostedFollowers(uid);
+                      msg.className = "msg ok";
+                      msg.textContent = (prof.name || uid) + " için " + removed + " basılan takipçi temizlendi.";
+                      render(true);
+                    } catch (x) {
+                      msg.className = "msg";
+                      msg.textContent = E(x);
+                    }
+                  }
+                }
+              }, "Basılanları Temizle"),
+              !isPrimaryNappag
+                ? h("button", {
+                  type: "button",
+                  class: "btn",
+                  style: "margin:0 4px 0 0",
+                  on: {
+                    click: async () => {
+                      try {
+                        await updateDoc(doc(db, "users", uid), {
+                          role: adm ? "user" : "admin",
+                          isAdmin: !adm
+                        });
+                        msg.className = "msg ok";
+                        msg.textContent = (prof.name || uid) + (adm ? " admin yetkisi alındı." : " admin yapıldı.");
+                      } catch (x) {
+                        msg.className = "msg";
+                        msg.textContent = E(x);
+                      }
+                    }
+                  }
+                }, adm ? "Adminliği Al" : "Admin Yap")
+                : null,
+              !isPrimaryNappag
+                ? h("button", {
+                  type: "button",
+                  class: "btn",
+                  style: "margin:0",
+                  on: {
+                    click: async () => {
+                      try {
+                        await updateDoc(doc(db, "users", uid), { banned: !banned });
+                        msg.className = "msg ok";
+                        msg.textContent = (prof.name || uid) + (banned ? " askı kaldırıldı." : " hesap askıya alındı.");
+                      } catch (x) {
+                        msg.className = "msg";
+                        msg.textContent = E(x);
+                      }
+                    }
+                  }
+                }, banned ? "Askıyı Kaldır" : "Askıya Al")
+                : null
+            )
+          )
+        );
+      });
   }
 
-  main.append(head,
-    sec("Fontlar (30)", SHOP_FONTS, "font", x => h("div", { class: x.cls }, x.preview)),
-    sec("Rozetler", SHOP_BADGES, "badge", x => h("div", {}, h("span", { class: "badge ntk" }, x.label))),
-    sec("Renkler", SHOP_COLORS, "color", x => h("div", { class: x.cls }, x.sample))
-  );
+  uFilter.addEventListener("input", drawAdminUsers);
+  drawAdminUsers();
+
+  // Topluluk moderasyonu
+  const cBox = h("div");
+  const commsCard = h("div", { class: "card w" }, h("h2", {}, "Topluluk Moderasyonu"), cBox);
+
+  function drawAdminComms() {
+    cBox.textContent = "";
+    const entries = Object.entries(C);
+    if (!entries.length) {
+      cBox.append(h("p", { class: "note" }, "Topluluk bulunmuyor."));
+      return;
+    }
+    entries.forEach(([cid, c]) => {
+      cBox.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h("b", {}, c.name),
+          h("span", { class: "badge" }, ((c.members || []).length) + " üye"),
+          h("div", { class: "note" }, "Kurucu: ", ulink(c.owner)),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 6px 0 0",
+            on: { click: () => go("community", cid) }
+          }, "Aç"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 0 0",
+            on: {
+              click: async () => {
+                if (confirm("'" + c.name + "' topluluğu silinsin mi?")) {
+                  try {
+                    await deleteDoc(doc(db, "communities", cid));
+                    msg.className = "msg ok";
+                    msg.textContent = "Topluluk silindi.";
+                  } catch (x) {
+                    msg.className = "msg";
+                    msg.textContent = E(x);
+                  }
+                }
+              }
+            }
+          }, "Sil")
+        )
+      );
+    });
+  }
+
+  drawAdminComms();
+
+  // Son pano konuları moderasyonu
+  const pBox = h("div");
+  const postsCard = h("div", { class: "card w" }, h("h2", {}, "Son Pano Konuları (Moderasyon)"), pBox);
+
+  // Son topluluk gönderileri moderasyonu
+  const cpBox = h("div");
+  const cpostsCard = h("div", { class: "card w" }, h("h2", {}, "Son Topluluk Gönderileri (Moderasyon)"), cpBox);
+
+  main.append(statsCard, usersCard, commsCard, postsCard, cpostsCard);
+
+  S.subs.push(onSnapshot(query(collection(db, "posts"), limit(100)), q => {
+    statPosts.textContent = String(q.size);
+    pBox.textContent = "";
+    const rows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 25);
+    if (!rows.length) {
+      pBox.append(h("p", { class: "note" }, "Pano konusu yok."));
+      return;
+    }
+    rows.forEach(([id, p]) => {
+      pBox.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h("span", { class: "badge" }, "/" + (p.b || "n") + "/"), " ",
+          p.subject ? h("b", { class: "s" }, p.subject + " — ") : null,
+          h("span", {}, (p.body || "").slice(0, 120) || (p.vid ? "[Video]" : "[Resim]")),
+          h("div", { class: "note" }, "Yazar: ", ulink(p.uid), " • ", tm(p.t || 0)),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 6px 0 0",
+            on: { click: () => go("thread", id) }
+          }, "Konuya Git"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 0 0",
+            on: {
+              click: async () => {
+                if (confirm("Bu pano konusu silinsin mi?")) {
+                  try {
+                    await deleteDoc(doc(db, "posts", id));
+                    msg.className = "msg ok";
+                    msg.textContent = "Pano konusu silindi.";
+                  } catch (x) {
+                    msg.className = "msg";
+                    msg.textContent = E(x);
+                  }
+                }
+              }
+            }
+          }, "Sil")
+        )
+      );
+    });
+  }, x => {
+    pBox.textContent = E(x);
+  }));
+
+  S.subs.push(onSnapshot(query(collection(db, "community_posts"), limit(100)), q => {
+    statCPosts.textContent = String(q.size);
+    cpBox.textContent = "";
+    const rows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 25);
+    if (!rows.length) {
+      cpBox.append(h("p", { class: "note" }, "Topluluk gönderisi yok."));
+      return;
+    }
+    rows.forEach(([id, p]) => {
+      const comm = C[p.cid];
+      cpBox.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h("span", { class: "badge" }, comm ? comm.name : "Topluluk"), " ",
+          p.subject ? h("b", { class: "s" }, p.subject + " — ") : null,
+          h("span", {}, (p.body || "").slice(0, 120) || (p.vid ? "[Video]" : "[Resim]")),
+          h("div", { class: "note" }, "Yazar: ", ulink(p.uid), " • ", tm(p.t || 0)),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 6px 0 0",
+            on: { click: () => go("cthread", id, p.cid || null) }
+          }, "Gönderiye Git"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 0 0",
+            on: {
+              click: async () => {
+                if (confirm("Bu topluluk gönderisi silinsin mi?")) {
+                  try {
+                    await deleteDoc(doc(db, "community_posts", id));
+                    msg.className = "msg ok";
+                    msg.textContent = "Topluluk gönderisi silindi.";
+                  } catch (x) {
+                    msg.className = "msg";
+                    msg.textContent = E(x);
+                  }
+                }
+              }
+            }
+          }, "Sil")
+        )
+      );
+    });
+  }, x => {
+    cpBox.textContent = E(x);
+  }));
+}
+
+// ---------- profil ve takip
+const cnt = uid => {
+  let a = 0, b = 0;
+  for (const k in F) {
+    if (F[k].b === uid) a++;
+    if (F[k].a === uid) b++;
+  }
+  return [a, b];
+};
+
+async function toggleF(b) {
+  const id = S.u.uid + "_" + b;
+  const r = doc(db, "follows", id);
+  if (F[id]) {
+    delete F[id];
+    await deleteDoc(r);
+  } else {
+    F[id] = { a: S.u.uid, b };
+    await setDoc(r, { a: S.u.uid, b, t: Date.now() });
+  }
+}
+
+function followBtn(uid) {
+  const b = h("button", {
+    type: "button",
+    class: "btn",
+    on: {
+      click: async () => {
+        b.disabled = true;
+        try { await toggleF(uid); } catch (x) {}
+        render(true);
+      }
+    }
+  }, F[S.u.uid + "_" + uid] ? "Takibi bırak" : "Takip et");
+  return b;
 }
 
 function profileView(main) {
-  const uid = S.arg || S.u.uid, u = U[uid]; if (!u) return;
-  const cos = getUserCosmetics(uid);
-  const ownedBadges = SHOP_BADGES.filter(b => cos.owned.includes(b.id));
-  const card = h("div", { class: "card w" }, h("h2", {}, uid === S.u.uid ? "Profilim" : "Profil"),
-    h("div", { class: "row" }, avEl(uid, 96), h("div", {},
-      h("b", { class: "n" }, u.name),
-      h("div", { class: "note" }, getNaTokens(uid) + " NaToken • Seri: " + getStreak() + " gün"),
-      h("p", {}, u.bio || "Biyografi yok."),
-      ownedBadges.length ? h("div", {}, "Rozetler: ", ...ownedBadges.map(b => h("span", { class: "badge ntk" }, b.label))) : null
-    ))
-  );
-  if (uid === S.u.uid) {
-    const bio = h("textarea", { value: u.bio || "", style: "min-height:60px" });
-    card.append(h("label", {}, "Biyografi"), bio,
-      h("button", { type: "button", class: "btn pri", on: { click: () => updateDoc(doc(db, "users", uid), { bio: bio.value.trim() }) } }, "Kaydet"),
-      h("button", { type: "button", class: "btn", on: { click: () => {
-        const blob = new Blob([JSON.stringify({ profile: u, reports: getReports(), savedShorts: getSavedShorts() }, null, 2)], { type: "application/json" });
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "nappag-yedek.json"; a.click();
-      } } }, "JSON Yedek İndir")
-    );
+  const uid = S.arg || S.u.uid;
+  const u = U[uid];
+  if (!u) {
+    main.append(h("p", { class: "note" }, "Profil bulunamadı."));
+    return;
   }
+  const c = cnt(uid);
+  const me = uid === S.u.uid;
+  const msg = h("div", { class: "msg", role: "status" });
+
+  const card = h(
+    "div",
+    { class: "card w" },
+    h("h2", {}, me ? "Profilim" : "Profil"),
+    h(
+      "div",
+      { class: "row" },
+      avEl(uid, 96),
+      h(
+        "div",
+        {},
+        h("b", { class: "meta" }, h("span", { class: "n" }, u.name)),
+        isAdminUid(uid) ? [" ", h("span", { class: "badge adm" }, "ADMIN")] : null,
+        h("div", {}, getNaTokens(uid) + " NaToken"),
+        h("div", {}, c[0] + " takipçi, " + c[1] + " takip"),
+        h("p", {}, u.bio || "Henüz bir şey yazılmamış.")
+      )
+    )
+  );
+
+  if (!me) {
+    card.append(
+      followBtn(uid),
+      h("button", { type: "button", class: "btn", on: { click: () => { S.peer = uid; go("dm"); } } }, "Mesaj gönder")
+    );
+  } else {
+    const np = h("input", { type: "file", accept: "image/*", id: "np" });
+    const nn = h("input", { type: "text", maxlength: "20", id: "nn" });
+    const bio = h("textarea", { maxlength: "200", id: "bio", style: "min-height:55px" });
+    nn.value = u.name;
+    bio.value = u.bio || "";
+
+    np.onchange = async () => {
+      if (!np.files || !np.files[0]) return;
+      msg.className = "msg";
+      msg.textContent = "Fotoğraf yükleniyor…";
+      try {
+        await updateDoc(doc(db, "users", uid), { av: await shrink(np.files[0], 160, true, 0.75) });
+        msg.className = "msg ok";
+        msg.textContent = "Fotoğraf güncellendi.";
+      } catch (x) {
+        msg.textContent = "Fotoğraf yüklenemedi. Bir resim dosyası seç.";
+      }
+    };
+
+    card.append(
+      h("label", { for: "np" }, "Profil fotoğrafını değiştir"), np,
+      h("label", { for: "nn" }, "Kullanıcı adı"), nn,
+      h("label", { for: "bio" }, "Hakkında"), bio,
+      h("button", {
+        type: "button",
+        class: "btn pri",
+        on: {
+          click: async () => {
+            msg.className = "msg";
+            const n = nn.value.trim();
+            const bad = nameErr(n);
+            if (bad) {
+              msg.textContent = bad;
+              return;
+            }
+            try {
+              if (n.toLowerCase() !== u.lower) {
+                if ((await getDoc(doc(db, "usernames", n.toLowerCase()))).exists()) {
+                  msg.textContent = "Bu kullanıcı adı alınmış.";
+                  return;
+                }
+                await setDoc(doc(db, "usernames", n.toLowerCase()), { uid });
+                if (u.lower) await deleteDoc(doc(db, "usernames", u.lower));
+              }
+              await updateDoc(doc(db, "users", uid), { name: n, lower: n.toLowerCase(), bio: bio.value.trim() });
+              await updateProfile(S.u, { displayName: n });
+              msg.className = "msg ok";
+              msg.textContent = "Kaydedildi.";
+            } catch (x) {
+              msg.textContent = E(x);
+            }
+          }
+        }
+      }, "Kaydet")
+    );
+
+    if (pwUser(S.u)) {
+      const op = h("input", { type: "password", autocomplete: "current-password", id: "op" });
+      const npw = h("input", { type: "password", autocomplete: "new-password", id: "npw" });
+      card.append(
+        h("hr"),
+        h("label", { for: "op" }, "Şifreyi değiştir: mevcut şifre"), op,
+        h("label", { for: "npw" }, "Yeni şifre (en az 8 karakter)"), npw,
+        h("button", {
+          type: "button",
+          class: "btn",
+          on: {
+            click: async () => {
+              msg.className = "msg";
+              if (npw.value.length < 8) {
+                msg.textContent = "Yeni şifre en az 8 karakter olmalı.";
+                return;
+              }
+              try {
+                await reauthenticateWithCredential(S.u, EmailAuthProvider.credential(S.u.email, op.value));
+                await updatePassword(S.u, npw.value);
+                op.value = "";
+                npw.value = "";
+                msg.className = "msg ok";
+                msg.textContent = "Şifre güncellendi.";
+              } catch (x) {
+                msg.textContent = E(x);
+              }
+            }
+          }
+        }, "Şifreyi kaydet")
+      );
+    }
+  }
+
+  card.append(msg);
   main.append(card);
 }
 
 function membersView(main) {
   const c = h("div", { class: "card w" }, h("h2", {}, "Üyeler"));
-  Object.keys(U).sort((a, b) => (U[a].name || "").localeCompare(U[b].name || "")).forEach(k => {
-    c.append(h("div", { style: "margin:7px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap" }, avEl(k, 28), ulink(k), h("span", { class: "badge ntk" }, getNaTokens(k) + " NaToken")));
+  const filter = h("input", {
+    type: "text",
+    placeholder: "Üye ara…",
+    "aria-label": "Üye ara",
+    style: "max-width:260px;margin-bottom:8px"
   });
+  const rowsBox = h("div");
+
+  function drawMembers() {
+    rowsBox.textContent = "";
+    const needle = filter.value.trim().toLowerCase();
+    Object.keys(U)
+      .sort((a, b) => (U[a].name || "").localeCompare(U[b].name || ""))
+      .filter(k => {
+        if (!needle) return true;
+        return (U[k].name || "").toLowerCase().includes(needle)
+          || (U[k].bio || "").toLowerCase().includes(needle);
+      })
+      .forEach(k => {
+        rowsBox.append(
+          h(
+            "div",
+            { style: "margin:5px 0" },
+            avEl(k, 24), " ", ulink(k),
+            h("span", { class: "badge ntk" }, getNaTokens(k) + " NaToken"),
+            isAdminUid(k) ? [" ", h("span", { class: "badge adm" }, "ADMIN")] : null,
+            k === S.u.uid ? " (sen)" : [" ", followBtn(k)]
+          )
+        );
+      });
+  }
+
+  filter.addEventListener("input", drawMembers);
+  c.append(filter, rowsBox);
+  drawMembers();
   main.append(c);
 }
 
+// ---------- özel mesajlar
 const pairId = (a, b) => [a, b].sort().join("_");
+
 function dmView(main) {
   const list = h("div", { class: "card w", style: "margin:0" });
   const pane = h("div", { class: "chat" });
   const head = h("b");
-  const filterInp = h("input", { type: "text", placeholder: "Sohbette ara…", style: "max-width:240px" });
-  const inp = h("input", { type: "text", maxlength: "500", placeholder: "Mesaj yaz…" });
-  const dmCnt = h("span", { class: "note" }, "0/500");
-  inp.addEventListener("input", () => { dmCnt.textContent = inp.value.length + "/500"; });
-  const to = h("input", { type: "text", placeholder: "Kullanıcı adı" });
+  const inp = h("input", { type: "text", maxlength: "500", placeholder: "Mesaj yaz", "aria-label": "Mesaj" });
+  const to = h("input", { type: "text", placeholder: "Kullanıcı adı", "aria-label": "Kullanıcı adı" });
   const err = h("div", { class: "msg" });
-  let metas = [], rawMsgs = [], unM = null;
-
-  function drawPane() {
-    pane.textContent = "";
-    const q = filterInp.value.trim().toLowerCase();
-    const clearedAt = (getClearedChats()[S.peer] || 0);
-    rawMsgs.filter(m => (m.t || 0) > clearedAt && (!q || String(m.body || "").toLowerCase().includes(q))).forEach(m => {
-      const mine = m.from === S.u.uid;
-      pane.append(h("div", {}, h("span", { class: "note" }, tm(m.t) + " "), h("b", { class: mine ? "n" : "s" }, (mine ? "Sen" : uname(m.from)) + ": "), m.body, mine ? h("span", { class: "note" }, " ✓") : null));
-    });
-    pane.scrollTop = pane.scrollHeight;
-  }
+  let metas = [], unM = null;
 
   function open(p) {
     S.peer = p;
-    if (p) { unreadPeers[p] = 0; updateDocumentTitle(); }
     if (unM) unM();
-    rawMsgs = []; pane.textContent = "";
-    head.textContent = p ? uname(p) : "Sohbet seç";
+    unM = null;
+    pane.textContent = "";
+    head.textContent = p ? uname(p) : "Bir sohbet seç ya da yeni başlat.";
     drawList();
     if (!p) return;
-    unM = onSnapshot(query(collection(db, "dms", pairId(S.u.uid, p), "m"), orderBy("t", "asc"), limit(300)), q => {
-      rawMsgs = q.docs.map(d => ({ id: d.id, ...d.data() }));
-      drawPane();
+    const pid = pairId(S.u.uid, p);
+    unM = onSnapshot(query(collection(db, "dms", pid, "m"), orderBy("t", "asc"), limit(300)), q => {
+      pane.textContent = "";
+      q.docs.forEach(d => {
+        const m = d.data();
+        const mine = m.from === S.u.uid;
+        const row = h("div", {}, h("span", { class: "meta" }, tm(m.t) + " "), h("b", { class: mine ? "n" : "s" }, (mine ? "Sen" : uname(m.from)) + ": "), m.body);
+        if (mine) {
+          row.append(" ", h("button", {
+            type: "button",
+            class: "lk",
+            on: {
+              click: async () => {
+                try { await deleteDoc(doc(db, "dms", pid, "m", d.id)); } catch (x) { err.textContent = E(x); }
+              }
+            }
+          }, "[sil]"));
+        }
+        pane.append(row);
+      });
+      pane.scrollTop = pane.scrollHeight;
+    }, x => {
+      err.textContent = E(x);
     });
     S.subs.push(() => { if (unM) unM(); });
   }
 
   function drawList() {
-    list.textContent = ""; list.append(h("h2", {}, "Mesaj Kutusu"));
+    list.textContent = "";
+    list.append(h("h2", {}, "Sohbetler"));
     metas.sort((a, b) => (b.t || 0) - (a.t || 0)).forEach(m => {
-      const p = (m.users || []).find(x => x !== S.u.uid); if (!p) return;
-      list.append(h("div", { style: "margin:7px 0" }, avEl(p, 24), " ", h("a", { class: p === S.peer ? "n on" : "", on: { click: () => open(p) } }, uname(p)), unreadPeers[p] ? h("span", { class: "badge adm" }, "+" + unreadPeers[p]) : null));
+      const users = Array.isArray(m.users) ? m.users : [];
+      const p = users.find(x => x !== S.u.uid);
+      if (!p) return;
+      list.append(
+        h("div", { style: "margin:5px 0" }, avEl(p, 20), " ", h("a", { class: p === S.peer ? "n on" : "", on: { click: () => open(p) } }, uname(p)), h("div", { class: "note" }, (m.last || "").slice(0, 32)))
+      );
     });
+    if (!metas.length) list.append(h("p", { class: "note" }, "Henüz sohbet yok."));
   }
 
   async function send() {
-    const v = inp.value.trim(); if (!v || !S.peer) return;
-    inp.value = ""; dmCnt.textContent = "0/500";
-    const t = Date.now(), pid = pairId(S.u.uid, S.peer);
-    await addDoc(collection(db, "dms", pid, "m"), { from: S.u.uid, body: v, t });
-    await setDoc(doc(db, "dmmeta", pid), { users: [S.u.uid, S.peer], last: v, t });
-    await rewardMessageNaTokens(MESSAGE_TOKEN_REWARD);
+    const v = inp.value.trim();
+    if (!v || !S.peer) return;
+    inp.value = "";
+    err.textContent = "";
+    const t = Date.now();
+    const pid = pairId(S.u.uid, S.peer);
+    try {
+      await addDoc(collection(db, "dms", pid, "m"), { from: S.u.uid, body: v, t });
+      await setDoc(doc(db, "dmmeta", pid), { users: [S.u.uid, S.peer], last: v, t });
+      await rewardMessageNaTokens(MESSAGE_TOKEN_REWARD);
+    } catch (x) {
+      err.textContent = E(x);
+    }
   }
-  inp.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
-  filterInp.addEventListener("input", drawPane);
+
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter") send();
+  });
+
+  const nb = h("button", {
+    type: "button",
+    class: "btn",
+    on: {
+      click: async () => {
+        err.textContent = "";
+        const n = to.value.trim().toLowerCase();
+        if (!n) return;
+        try {
+          const s = await getDoc(doc(db, "usernames", n));
+          if (!s.exists() || s.data().uid === S.u.uid) {
+            err.textContent = "Kullanıcı bulunamadı.";
+            return;
+          }
+          to.value = "";
+          open(s.data().uid);
+        } catch (x) {
+          err.textContent = E(x);
+        }
+      }
+    }
+  }, "Sohbet başlat");
 
   main.append(
-    h("div", { class: "bar" },
-      to,
-      h("button", { type: "button", class: "btn", style: "margin:0", on: { click: async () => {
-        const s = await getDoc(doc(db, "usernames", to.value.trim().toLowerCase()));
-        if (s.exists() && s.data().uid !== S.u.uid) { to.value = ""; open(s.data().uid); }
-      } } }, "Başlat"),
-      filterInp,
-      h("button", { type: "button", class: "btn", style: "margin:0", on: { click: () => { if (S.peer) { clearChatLocal(S.peer); drawPane(); } } } }, "Temizle"),
-      h("button", { type: "button", class: "btn", style: "margin:0", on: { click: requestDmNotificationPermission } }, "Bildirim İzni")
-    ),
+    h("p", { class: "note" }, "Mesajlar yalnızca senin ve alıcının hesabında okunabilir."),
+    h("div", {}, to, " ", nb),
     err,
-    h("div", { class: "dm" }, list, h("div", {}, head, pane, h("div", { style: "display:flex;gap:6px;margin-top:6px;align-items:center" }, inp, dmCnt, h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: send } }, "Gönder"))))
+    h("div", { class: "dm" }, list, h("div", {}, head, pane, h("div", { style: "display:flex;gap:6px;margin-top:6px" }, inp, h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: send } }, "Gönder"))))
   );
 
   S.subs.push(onSnapshot(query(collection(db, "dmmeta"), where("users", "array-contains", S.u.uid), limit(100)), q => {
-    metas = q.docs.map(d => d.data()); drawList();
+    metas = q.docs.map(d => d.data());
+    drawList();
+  }, x => {
+    err.textContent = E(x);
   }));
-  open(S.peer);
-}
 
-function adminView(main) {
-  if (!isCurrentAdmin()) { main.append(h("div", { class: "card w" }, h("h2", {}, "Yetkisiz"))); return; }
-  const reps = getReports();
-  const repCard = h("div", { class: "card w" }, h("h2", {}, "Rapor Kuyruğu (" + reps.length + ")"));
-  if (!reps.length) repCard.append(h("p", { class: "note" }, "Rapor yok."));
-  reps.forEach(r => repCard.append(h("div", { class: "cbox" }, "Gönderi: ", r.id, " • Sebep: ", r.reason)));
-  const uCard = h("div", { class: "card w" }, h("h2", {}, "Üyeler"));
-  Object.entries(U).forEach(([uid, p]) => {
-    uCard.append(h("div", { class: "cbox" }, avEl(uid, 20), " ", ulink(uid), " ",
-      h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: async () => {
-        const b = writeBatch(db), now = Date.now();
-        for (let i = 0; i < 10; i++) b.set(doc(db, "follows", "boost_" + uid + "_" + now + "_" + i), { a: "bot_" + i, b: uid, t: now + i, boosted: true });
-        await b.commit(); alert("+10 takipçi eklendi.");
-      } } }, "+10 Takipçi")
-    ));
-  });
-  main.append(repCard, uCard);
+  open(S.peer);
+  drawList();
 }
 </script>
 </body>
