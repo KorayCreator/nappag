@@ -433,7 +433,7 @@ textarea{min-height:92px;resize:vertical}
   function show(t){
     var a=document.getElementById("app");
     if(a && /Yükleniyor/.test(a.textContent||"")){
-      a.innerHTML='<div style="max-width:460px;margin:60px auto;padding:0 16px;text-align:center;font:15px/1.6 sans-serif"><p><b>Site yüklenemedi.</b></p><p>'+t+'</p><p><a href="javascript:location.reload()">Yeniden dene</a></p></div>';
+      a.innerHTML='<div style="max-width:460px;margin:60px auto;padding:0 16px;text-align:center;font:15px/1.6 sans-serif"><p><b>Site yüklenemedi.</b> (sürüm 5)</p><p>'+t+'</p><p><a href="javascript:location.reload()">Yeniden dene</a></p></div>';
     }
   }
   window.addEventListener("error",function(e){ show("Hata: "+(e&&e.message?e.message:"bilinmiyor")); });
@@ -2597,7 +2597,6 @@ function communityView(main) {
     );
     return;
   }
-
   const members = Array.isArray(c.members) ? c.members : [];
   const pending = Array.isArray(c.pending) ? c.pending : [];
   const isOwner = c.owner === S.u.uid || isCurrentAdmin();
@@ -2957,4 +2956,610 @@ function adminView(main) {
           max: "500",
           value: "10",
           "aria-label": "Takipçi adedi",
-          style: "width:82px;display:inline-block;margin-r
+          style: "width:82px;display:inline-block;margin-right:6px"
+        });
+
+        uBox.append(
+          h(
+            "div",
+            { class: "cbox" },
+            avEl(uid, 20), " ", ulink(uid), " ",
+            adm ? h("span", { class: "badge adm" }, "ADMIN") : h("span", { class: "badge" }, "ÜYE"),
+            h("span", { class: "badge ntk" }, getNaTokens(uid) + " NaToken"),
+            h("span", { class: "badge" }, fCount + " takipçi"),
+            banned ? h("span", { class: "badge adm" }, "ASKIDA") : null,
+            h(
+              "div",
+              { style: "margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px" },
+              boostCountInp,
+              h("button", {
+                type: "button",
+                class: "btn pri",
+                style: "margin:0 4px 0 0",
+                on: {
+                  click: async () => {
+                    try {
+                      const added = await boostFollowers(uid, boostCountInp.value);
+                      msg.className = "msg ok";
+                      msg.textContent = (prof.name || uid) + " hesabına tek seferde +" + added + " takipçi basıldı.";
+                      render(true);
+                    } catch (x) {
+                      msg.className = "msg";
+                      msg.textContent = E(x);
+                    }
+                  }
+                }
+              }, "Takipçi Bas"),
+              h("button", {
+                type: "button",
+                class: "btn",
+                style: "margin:0 4px 0 0",
+                on: {
+                  click: async () => {
+                    try {
+                      const removed = await clearBoostedFollowers(uid);
+                      msg.className = "msg ok";
+                      msg.textContent = (prof.name || uid) + " için " + removed + " basılan takipçi temizlendi.";
+                      render(true);
+                    } catch (x) {
+                      msg.className = "msg";
+                      msg.textContent = E(x);
+                    }
+                  }
+                }
+              }, "Basılanları Temizle"),
+              !isPrimaryNappag
+                ? h("button", {
+                  type: "button",
+                  class: "btn",
+                  style: "margin:0 4px 0 0",
+                  on: {
+                    click: async () => {
+                      try {
+                        await updateDoc(doc(db, "users", uid), {
+                          role: adm ? "user" : "admin",
+                          isAdmin: !adm
+                        });
+                        msg.className = "msg ok";
+                        msg.textContent = (prof.name || uid) + (adm ? " admin yetkisi alındı." : " admin yapıldı.");
+                      } catch (x) {
+                        msg.className = "msg";
+                        msg.textContent = E(x);
+                      }
+                    }
+                  }
+                }, adm ? "Adminliği Al" : "Admin Yap")
+                : null,
+              !isPrimaryNappag
+                ? h("button", {
+                  type: "button",
+                  class: "btn",
+                  style: "margin:0",
+                  on: {
+                    click: async () => {
+                      try {
+                        await updateDoc(doc(db, "users", uid), { banned: !banned });
+                        msg.className = "msg ok";
+                        msg.textContent = (prof.name || uid) + (banned ? " askı kaldırıldı." : " hesap askıya alındı.");
+                      } catch (x) {
+                        msg.className = "msg";
+                        msg.textContent = E(x);
+                      }
+                    }
+                  }
+                }, banned ? "Askıyı Kaldır" : "Askıya Al")
+                : null
+            )
+          )
+        );
+      });
+  }
+
+  uFilter.addEventListener("input", drawAdminUsers);
+  drawAdminUsers();
+
+  // Topluluk moderasyonu
+  const cBox = h("div");
+  const commsCard = h("div", { class: "card w" }, h("h2", {}, "Topluluk Moderasyonu"), cBox);
+
+  function drawAdminComms() {
+    cBox.textContent = "";
+    const entries = Object.entries(C);
+    if (!entries.length) {
+      cBox.append(h("p", { class: "note" }, "Topluluk bulunmuyor."));
+      return;
+    }
+    entries.forEach(([cid, c]) => {
+      cBox.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h("b", {}, c.name),
+          h("span", { class: "badge" }, ((c.members || []).length) + " üye"),
+          h("div", { class: "note" }, "Kurucu: ", ulink(c.owner)),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 6px 0 0",
+            on: { click: () => go("community", cid) }
+          }, "Aç"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 0 0",
+            on: {
+              click: async () => {
+                if (confirm("'" + c.name + "' topluluğu silinsin mi?")) {
+                  try {
+                    await deleteDoc(doc(db, "communities", cid));
+                    msg.className = "msg ok";
+                    msg.textContent = "Topluluk silindi.";
+                  } catch (x) {
+                    msg.className = "msg";
+                    msg.textContent = E(x);
+                  }
+                }
+              }
+            }
+          }, "Sil")
+        )
+      );
+    });
+  }
+
+  drawAdminComms();
+
+  // Son pano konuları moderasyonu
+  const pBox = h("div");
+  const postsCard = h("div", { class: "card w" }, h("h2", {}, "Son Pano Konuları (Moderasyon)"), pBox);
+
+  // Son topluluk gönderileri moderasyonu
+  const cpBox = h("div");
+  const cpostsCard = h("div", { class: "card w" }, h("h2", {}, "Son Topluluk Gönderileri (Moderasyon)"), cpBox);
+
+  main.append(statsCard, usersCard, commsCard, postsCard, cpostsCard);
+
+  S.subs.push(onSnapshot(query(collection(db, "posts"), limit(100)), q => {
+    statPosts.textContent = String(q.size);
+    pBox.textContent = "";
+    const rows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 25);
+    if (!rows.length) {
+      pBox.append(h("p", { class: "note" }, "Pano konusu yok."));
+      return;
+    }
+    rows.forEach(([id, p]) => {
+      pBox.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h("span", { class: "badge" }, "/" + (p.b || "n") + "/"), " ",
+          p.subject ? h("b", { class: "s" }, p.subject + " — ") : null,
+          h("span", {}, (p.body || "").slice(0, 120) || (p.vid ? "[Video]" : "[Resim]")),
+          h("div", { class: "note" }, "Yazar: ", ulink(p.uid), " • ", tm(p.t || 0)),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 6px 0 0",
+            on: { click: () => go("thread", id) }
+          }, "Konuya Git"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 0 0",
+            on: {
+              click: async () => {
+                if (confirm("Bu pano konusu silinsin mi?")) {
+                  try {
+                    await deleteDoc(doc(db, "posts", id));
+                    msg.className = "msg ok";
+                    msg.textContent = "Pano konusu silindi.";
+                  } catch (x) {
+                    msg.className = "msg";
+                    msg.textContent = E(x);
+                  }
+                }
+              }
+            }
+          }, "Sil")
+        )
+      );
+    });
+  }, x => {
+    pBox.textContent = E(x);
+  }));
+
+  S.subs.push(onSnapshot(query(collection(db, "community_posts"), limit(100)), q => {
+    statCPosts.textContent = String(q.size);
+    cpBox.textContent = "";
+    const rows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 25);
+    if (!rows.length) {
+      cpBox.append(h("p", { class: "note" }, "Topluluk gönderisi yok."));
+      return;
+    }
+    rows.forEach(([id, p]) => {
+      const comm = C[p.cid];
+      cpBox.append(
+        h(
+          "div",
+          { class: "cbox" },
+          h("span", { class: "badge" }, comm ? comm.name : "Topluluk"), " ",
+          p.subject ? h("b", { class: "s" }, p.subject + " — ") : null,
+          h("span", {}, (p.body || "").slice(0, 120) || (p.vid ? "[Video]" : "[Resim]")),
+          h("div", { class: "note" }, "Yazar: ", ulink(p.uid), " • ", tm(p.t || 0)),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 6px 0 0",
+            on: { click: () => go("cthread", id, p.cid || null) }
+          }, "Gönderiye Git"),
+          h("button", {
+            type: "button",
+            class: "btn",
+            style: "margin:4px 0 0",
+            on: {
+              click: async () => {
+                if (confirm("Bu topluluk gönderisi silinsin mi?")) {
+                  try {
+                    await deleteDoc(doc(db, "community_posts", id));
+                    msg.className = "msg ok";
+                    msg.textContent = "Topluluk gönderisi silindi.";
+                  } catch (x) {
+                    msg.className = "msg";
+                    msg.textContent = E(x);
+                  }
+                }
+              }
+            }
+          }, "Sil")
+        )
+      );
+    });
+  }, x => {
+    cpBox.textContent = E(x);
+  }));
+}
+
+// ---------- profil ve takip
+const cnt = uid => {
+  let a = 0, b = 0;
+  for (const k in F) {
+    if (F[k].b === uid) a++;
+    if (F[k].a === uid) b++;
+  }
+  return [a, b];
+};
+
+async function toggleF(b) {
+  const id = S.u.uid + "_" + b;
+  const r = doc(db, "follows", id);
+  if (F[id]) {
+    delete F[id];
+    await deleteDoc(r);
+  } else {
+    F[id] = { a: S.u.uid, b };
+    await setDoc(r, { a: S.u.uid, b, t: Date.now() });
+  }
+}
+
+function followBtn(uid) {
+  const b = h("button", {
+    type: "button",
+    class: "btn",
+    on: {
+      click: async () => {
+        b.disabled = true;
+        try { await toggleF(uid); } catch (x) {}
+        render(true);
+      }
+    }
+  }, F[S.u.uid + "_" + uid] ? "Takibi bırak" : "Takip et");
+  return b;
+}
+
+function profileView(main) {
+  const uid = S.arg || S.u.uid;
+  const u = U[uid];
+  if (!u) {
+    main.append(h("p", { class: "note" }, "Profil bulunamadı."));
+    return;
+  }
+  const c = cnt(uid);
+  const me = uid === S.u.uid;
+  const msg = h("div", { class: "msg", role: "status" });
+
+  const card = h(
+    "div",
+    { class: "card w" },
+    h("h2", {}, me ? "Profilim" : "Profil"),
+    h(
+      "div",
+      { class: "row" },
+      avEl(uid, 96),
+      h(
+        "div",
+        {},
+        h("b", { class: "meta" }, h("span", { class: "n" }, u.name)),
+        isAdminUid(uid) ? [" ", h("span", { class: "badge adm" }, "ADMIN")] : null,
+        h("div", {}, getNaTokens(uid) + " NaToken"),
+        h("div", {}, c[0] + " takipçi, " + c[1] + " takip"),
+        h("p", {}, u.bio || "Henüz bir şey yazılmamış.")
+      )
+    )
+  );
+
+  if (!me) {
+    card.append(
+      followBtn(uid),
+      h("button", { type: "button", class: "btn", on: { click: () => { S.peer = uid; go("dm"); } } }, "Mesaj gönder")
+    );
+  } else {
+    const np = h("input", { type: "file", accept: "image/*", id: "np" });
+    const nn = h("input", { type: "text", maxlength: "20", id: "nn" });
+    const bio = h("textarea", { maxlength: "200", id: "bio", style: "min-height:55px" });
+    nn.value = u.name;
+    bio.value = u.bio || "";
+
+    np.onchange = async () => {
+      if (!np.files || !np.files[0]) return;
+      msg.className = "msg";
+      msg.textContent = "Fotoğraf yükleniyor…";
+      try {
+        await updateDoc(doc(db, "users", uid), { av: await shrink(np.files[0], 160, true, 0.75) });
+        msg.className = "msg ok";
+        msg.textContent = "Fotoğraf güncellendi.";
+      } catch (x) {
+        msg.textContent = "Fotoğraf yüklenemedi. Bir resim dosyası seç.";
+      }
+    };
+
+    card.append(
+      h("label", { for: "np" }, "Profil fotoğrafını değiştir"), np,
+      h("label", { for: "nn" }, "Kullanıcı adı"), nn,
+      h("label", { for: "bio" }, "Hakkında"), bio,
+      h("button", {
+        type: "button",
+        class: "btn pri",
+        on: {
+          click: async () => {
+            msg.className = "msg";
+            const n = nn.value.trim();
+            const bad = nameErr(n);
+            if (bad) {
+              msg.textContent = bad;
+              return;
+            }
+            try {
+              if (n.toLowerCase() !== u.lower) {
+                if ((await getDoc(doc(db, "usernames", n.toLowerCase()))).exists()) {
+                  msg.textContent = "Bu kullanıcı adı alınmış.";
+                  return;
+                }
+                await setDoc(doc(db, "usernames", n.toLowerCase()), { uid });
+                if (u.lower) await deleteDoc(doc(db, "usernames", u.lower));
+              }
+              await updateDoc(doc(db, "users", uid), { name: n, lower: n.toLowerCase(), bio: bio.value.trim() });
+              await updateProfile(S.u, { displayName: n });
+              msg.className = "msg ok";
+              msg.textContent = "Kaydedildi.";
+            } catch (x) {
+              msg.textContent = E(x);
+            }
+          }
+        }
+      }, "Kaydet")
+    );
+
+    card.append(avatarCatalog(uid, msg));
+
+    if (pwUser(S.u)) {
+      const op = h("input", { type: "password", autocomplete: "current-password", id: "op" });
+      const npw = h("input", { type: "password", autocomplete: "new-password", id: "npw" });
+      card.append(
+        h("hr"),
+        h("label", { for: "op" }, "Şifreyi değiştir: mevcut şifre"), op,
+        h("label", { for: "npw" }, "Yeni şifre (en az 8 karakter)"), npw,
+        h("button", {
+          type: "button",
+          class: "btn",
+          on: {
+            click: async () => {
+              msg.className = "msg";
+              if (npw.value.length < 8) {
+                msg.textContent = "Yeni şifre en az 8 karakter olmalı.";
+                return;
+              }
+              try {
+                await reauthenticateWithCredential(S.u, EmailAuthProvider.credential(S.u.email, op.value));
+                await updatePassword(S.u, npw.value);
+                op.value = "";
+                npw.value = "";
+                msg.className = "msg ok";
+                msg.textContent = "Şifre güncellendi.";
+              } catch (x) {
+                msg.textContent = E(x);
+              }
+            }
+          }
+        }, "Şifreyi kaydet")
+      );
+    }
+  }
+
+  card.append(msg);
+  main.append(card);
+}
+
+function membersView(main) {
+  const c = h("div", { class: "card w" }, h("h2", {}, "Üyeler"));
+  const filter = h("input", {
+    type: "text",
+    placeholder: "Üye ara…",
+    "aria-label": "Üye ara",
+    style: "max-width:260px;margin-bottom:8px"
+  });
+  const rowsBox = h("div");
+
+  function drawMembers() {
+    rowsBox.textContent = "";
+    const needle = filter.value.trim().toLowerCase();
+    Object.keys(U)
+      .sort((a, b) => (U[a].name || "").localeCompare(U[b].name || ""))
+      .filter(k => {
+        if (!needle) return true;
+        return (U[k].name || "").toLowerCase().includes(needle)
+          || (U[k].bio || "").toLowerCase().includes(needle);
+      })
+      .forEach(k => {
+        rowsBox.append(
+          h(
+            "div",
+            { style: "margin:5px 0" },
+            avEl(k, 24), " ", ulink(k),
+            h("span", { class: "badge ntk" }, getNaTokens(k) + " NaToken"),
+            isAdminUid(k) ? [" ", h("span", { class: "badge adm" }, "ADMIN")] : null,
+            k === S.u.uid ? " (sen)" : [" ", followBtn(k)]
+          )
+        );
+      });
+  }
+
+  filter.addEventListener("input", drawMembers);
+  c.append(filter, rowsBox);
+  drawMembers();
+  main.append(c);
+}
+
+// ---------- özel mesajlar
+const pairId = (a, b) => [a, b].sort().join("_");
+
+function dmView(main) {
+  const list = h("div", { class: "card w", style: "margin:0" });
+  const pane = h("div", { class: "chat" });
+  const head = h("b");
+  const inp = h("input", { type: "text", maxlength: "500", placeholder: "Mesaj yaz", "aria-label": "Mesaj" });
+  const to = h("input", { type: "text", placeholder: "Kullanıcı adı", "aria-label": "Kullanıcı adı" });
+  const err = h("div", { class: "msg" });
+  let metas = [], unM = null;
+
+  function open(p) {
+    S.peer = p;
+    if (unM) unM();
+    unM = null;
+    pane.textContent = "";
+    head.textContent = p ? uname(p) : "Bir sohbet seç ya da yeni başlat.";
+    drawList();
+    if (!p) return;
+    const pid = pairId(S.u.uid, p);
+    markSeen(pid, Date.now());
+    unM = onSnapshot(query(collection(db, "dms", pid, "m"), orderBy("t", "asc"), limit(300)), q => {
+      pane.textContent = "";
+      q.docs.forEach(d => {
+        const m = d.data();
+        const mine = m.from === S.u.uid;
+        const row = h("div", {}, h("span", { class: "meta" }, tm(m.t) + " "), h("b", { class: mine ? "n" : "s" }, (mine ? "Sen" : uname(m.from)) + ": "), m.body);
+        if (mine) {
+          row.append(" ", h("button", {
+            type: "button",
+            class: "lk",
+            on: {
+              click: async () => {
+                try { await deleteDoc(doc(db, "dms", pid, "m", d.id)); } catch (x) { err.textContent = E(x); }
+              }
+            }
+          }, "[sil]"));
+        }
+        pane.append(row);
+      });
+      pane.scrollTop = pane.scrollHeight;
+      markSeen(pid, Date.now());
+    }, x => {
+      err.textContent = E(x);
+    });
+    S.subs.push(() => { if (unM) unM(); });
+  }
+
+  function drawList() {
+    list.textContent = "";
+    list.append(h("h2", {}, "Sohbetler"));
+    metas.sort((a, b) => (b.t || 0) - (a.t || 0)).forEach(m => {
+      const users = Array.isArray(m.users) ? m.users : [];
+      const p = users.find(x => x !== S.u.uid);
+      if (!p) return;
+      list.append(
+        h("div", { style: "margin:5px 0" }, avEl(p, 20), " ", h("a", { class: p === S.peer ? "n on" : "", on: { click: () => open(p) } }, uname(p)), h("div", { class: "note" }, (m.last || "").slice(0, 32)))
+      );
+    });
+    if (!metas.length) list.append(h("p", { class: "note" }, "Henüz sohbet yok."));
+  }
+
+  async function send() {
+    const v = inp.value.trim();
+    if (!v || !S.peer) return;
+    inp.value = "";
+    err.textContent = "";
+    const t = Date.now();
+    const pid = pairId(S.u.uid, S.peer);
+    try {
+      await addDoc(collection(db, "dms", pid, "m"), { from: S.u.uid, body: v, t });
+      await setDoc(doc(db, "dmmeta", pid), { users: [S.u.uid, S.peer], last: v, from: S.u.uid, t });
+      await rewardMessageNaTokens(MESSAGE_TOKEN_REWARD);
+    } catch (x) {
+      err.textContent = E(x);
+    }
+  }
+
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter") send();
+  });
+
+  const nb = h("button", {
+    type: "button",
+    class: "btn",
+    on: {
+      click: async () => {
+        err.textContent = "";
+        const n = to.value.trim().toLowerCase();
+        if (!n) return;
+        try {
+          const s = await getDoc(doc(db, "usernames", n));
+          if (!s.exists() || s.data().uid === S.u.uid) {
+            err.textContent = "Kullanıcı bulunamadı.";
+            return;
+          }
+          to.value = "";
+          open(s.data().uid);
+        } catch (x) {
+          err.textContent = E(x);
+        }
+      }
+    }
+  }, "Sohbet başlat");
+
+  main.append(
+    h("p", { class: "note" }, "Mesajlar yalnızca senin ve alıcının hesabında okunabilir."),
+    h("div", {}, to, " ", nb),
+    err,
+    h("div", { class: "dm" }, list, h("div", {}, head, pane, h("div", { style: "display:flex;gap:6px;margin-top:6px" }, inp, h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: send } }, "Gönder"))))
+  );
+
+  S.subs.push(onSnapshot(query(collection(db, "dmmeta"), where("users", "array-contains", S.u.uid), limit(100)), q => {
+    metas = q.docs.map(d => d.data());
+    drawList();
+  }, x => {
+    err.textContent = E(x);
+  }));
+
+  open(S.peer);
+  drawList();
+}
+})().catch(function (e) {
+  var a = document.getElementById("app");
+  window.__nap.err = String((e && e.message) || e);
+  if (a && /Yükleniyor/.test(a.textContent || "")) {
+    a.innerHTML = '<div style="max-width:460px;margin:60px auto;padding:0 16px;text-align:center;font:15px/1.6 sans-serif"><p><b>Site yüklenemedi.</b> (sürüm 5)</p><p>' + window.__nap.err + '</p><p><a href="javascript:location.reload()">Yeniden dene</a></p></div>';
+  }
+});
+</script>
+</body>
+</html>
+
