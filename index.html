@@ -3552,6 +3552,240 @@ function dmView(main) {
   open(S.peer);
   drawList();
 }
+  // ================== ANTİK TOKEN + NaToken Merkez Bankası Sistemi ==================
+
+// Antik token renkleri (her biri kendine has)
+(function injectAntikTokenStyles() {
+  const style = document.createElement("style");
+  style.textContent = `
+    @keyframes antikFlash_gold { 0%,100%{color:#D97706;text-shadow:0 0 4px #D97706} 50%{color:#FDE68A;text-shadow:0 0 12px #FDE68A} }
+    @keyframes antikFlash_diamond { 0%,100%{color:#06B6D4;text-shadow:0 0 4px #06B6D4} 50%{color:#A5F3FC;text-shadow:0 0 12px #A5F3FC} }
+    @keyframes antikFlash_noxer { 0%,100%{color:#DC2626;text-shadow:0 0 4px #DC2626} 50%{color:#F472B6;text-shadow:0 0 14px #7C3AED} }
+  `;
+  document.head.appendChild(style);
+})();
+
+const ANCIENT_TOKENS = {
+  obsidian: { key: "obsidian", name: "Obsidyen Antik Token", every: 20, color: "#4B5563", flash: false },
+  amethyst: { key: "amethyst", name: "Ametist Antik Token", every: 50, color: "#9333EA", flash: false },
+  gold: { key: "gold", name: "Altın Antik Token", every: 100, color: "#D97706", flash: true },
+  diamond: { key: "diamond", name: "Elmas Antik Token", every: 200, color: "#06B6D4", flash: true },
+  noxer: { key: "noxer", name: "Noxer Antik Token", every: 500, color: "#DC2626", flash: true }
+};
+
+function isNappagAccount(uid) {
+  const u = U[uid];
+  if (!u) return false;
+  return String(u.lower || u.name || "").toLowerCase() === "nappag";
+}
+
+// Her gerçek mesajda (post/yanıt/DM) mesaj sayacını artırır ve eşik tutan antik tokenleri verir
+async function handleMessageMilestones() {
+  if (!S.u) return;
+  const uid = S.u.uid;
+  if (!U[uid]) U[uid] = {};
+  const current = Math.max(0, Number(U[uid].msgCount) || 0);
+  const next = current + 1;
+  const earned = Object.values(ANCIENT_TOKENS).filter(def => next % def.every === 0);
+
+  const updates = { msgCount: increment(1) };
+  if (!U[uid].ancientTokens) U[uid].ancientTokens = {};
+  earned.forEach(def => {
+    U[uid].ancientTokens[def.key] = (U[uid].ancientTokens[def.key] || 0) + 1;
+    updates["ancientTokens." + def.key] = increment(1);
+  });
+  U[uid].msgCount = next;
+
+  try {
+    await updateDoc(doc(db, "users", uid), updates);
+  } catch (e) {
+    try {
+      await setDoc(doc(db, "users", uid), { msgCount: next, ancientTokens: U[uid].ancientTokens }, { merge: true });
+    } catch (e2) {}
+  }
+
+  if (earned.length) {
+    showToast("🏺 Kazandın: " + earned.map(d => d.name).join(", ") + " (Toplam mesaj: " + next + ")");
+  }
+}
+
+// rewardMessageNaTokens'ı override et: standart mesaj ödülü (10) herkese serbest,
+// farklı miktarlar (bonus/basım) sadece Nappag hesabına açık.
+const _origRewardMessageNaTokens = rewardMessageNaTokens;
+rewardMessageNaTokens = async function (amount = MESSAGE_TOKEN_REWARD) {
+  if (!S.u) return;
+  const isStandardReward = amount === MESSAGE_TOKEN_REWARD;
+  if (!isStandardReward && !isNappagAccount(S.u.uid)) {
+    throw new Error("Sadece Nappag hesabı istediği kadar NaToken verebilir.");
+  }
+  await _origRewardMessageNaTokens(amount);
+  if (isStandardReward) {
+    await handleMessageMilestones();
+  }
+};
+
+// Antik token envanteri + takas kartı (Shop sayfasının altına eklenir)
+function ancientTokenSection() {
+  const uid = S.u.uid;
+  const err = h("div", { class: "msg", role: "status" });
+  const prof = U[uid] || {};
+  const inv = prof.ancientTokens || {};
+  const msgCount = Math.max(0, Number(prof.msgCount) || 0);
+
+  const card = h(
+    "div",
+    { class: "card w" },
+    h("h2", {}, "Antik Tokenler"),
+    h("div", { class: "note" }, "Toplam mesaj sayın: " + msgCount + " • Her 20/50/100/200/500 mesajda otomatik kazanılır.")
+  );
+
+  const grid = h("div", { class: "shop-grid" });
+  Object.values(ANCIENT_TOKENS).forEach(def => {
+    const count = (inv[def.key] || 0);
+    grid.append(
+      h(
+        "div",
+        { class: "shop-item" },
+        h(
+          "div",
+          {},
+          h("div", {
+            style: "font-weight:700;color:" + def.color + (def.flash ? ";animation:antikFlash_" + def.key + " 1.4s infinite" : "")
+          }, def.name),
+          h("div", { class: "note" }, "Her " + def.every + " mesajda bir kazanılır")
+        ),
+        h("div", { style: "font-size:20px;font-weight:800;color:" + def.color }, count + " adet")
+      )
+    );
+  });
+  card.append(grid);
+
+  const typeSel = h("select", {}, ...Object.values(ANCIENT_TOKENS).map(def => h("option", { value: def.key }, def.name)));
+  const amountInp = h("input", { type: "number", min: "1", value: "1" });
+  const targetInp = h("input", { type: "text", placeholder: "Alıcının kullanıcı adı" });
+
+  const sendBtn = h(
+    "button",
+    {
+      type: "button",
+      class: "btn pri",
+      on: {
+        click: async () => {
+          err.className = "msg";
+          const key = typeSel.value;
+          const amt = Math.max(1, Math.floor(Number(amountInp.value) || 0));
+          const targetName = targetInp.value.trim().toLowerCase();
+          if (!targetName) { err.textContent = "Alıcı kullanıcı adı gir."; return; }
+          const have = ((U[uid].ancientTokens || {})[key] || 0);
+          if (have < amt) { err.textContent = "Yeterli antik tokenin yok."; return; }
+
+          sendBtn.disabled = true;
+          try {
+            const unameSnap = await getDoc(doc(db, "usernames", targetName));
+            if (!unameSnap.exists()) { err.textContent = "Kullanıcı bulunamadı."; sendBtn.disabled = false; return; }
+            const targetUid = unameSnap.data().uid;
+            if (targetUid === uid) { err.textContent = "Kendine takas yapamazsın."; sendBtn.disabled = false; return; }
+
+            const batch = writeBatch(db);
+            batch.update(doc(db, "users", uid), { ["ancientTokens." + key]: increment(-amt) });
+            batch.update(doc(db, "users", targetUid), { ["ancientTokens." + key]: increment(amt) });
+            await batch.commit();
+
+            if (!U[uid].ancientTokens) U[uid].ancientTokens = {};
+            U[uid].ancientTokens[key] = have - amt;
+
+            err.className = "msg ok";
+            err.textContent = ANCIENT_TOKENS[key].name + " x" + amt + " gönderildi.";
+            render(true);
+          } catch (x) {
+            err.textContent = E(x);
+          }
+          sendBtn.disabled = false;
+        }
+      }
+    },
+    "Takasla / Gönder"
+  );
+
+  card.append(
+    h(
+      "div",
+      { style: "margin-top:10px" },
+      h("label", {}, "Takas edilecek token"), typeSel,
+      h("label", {}, "Adet"), amountInp,
+      h("label", {}, "Alıcı kullanıcı adı"), targetInp,
+      sendBtn,
+      err
+    )
+  );
+  return card;
+}
+
+const _origShopView = shopView;
+shopView = function (main) {
+  _origShopView(main);
+  main.append(ancientTokenSection());
+};
+
+// Nappag için sınırsız NaToken basma paneli (Admin sayfasına eklenir)
+function nappagMintCard() {
+  const err = h("div", { class: "msg" });
+  const targetInp = h("input", { type: "text", placeholder: "Kullanıcı adı (boş bırak = kendine)" });
+  const amountInp = h("input", { type: "number", min: "1", value: "100" });
+
+  const btn = h(
+    "button",
+    {
+      type: "button",
+      class: "btn pri",
+      on: {
+        click: async () => {
+          err.className = "msg";
+          const amt = Math.floor(Number(amountInp.value) || 0);
+          if (amt <= 0) { err.textContent = "Geçerli bir miktar gir."; return; }
+          let targetUid = S.u.uid;
+          const tname = targetInp.value.trim().toLowerCase();
+          try {
+            if (tname) {
+              const s = await getDoc(doc(db, "usernames", tname));
+              if (!s.exists()) { err.textContent = "Kullanıcı bulunamadı."; return; }
+              targetUid = s.data().uid;
+            }
+            btn.disabled = true;
+            await updateDoc(doc(db, "users", targetUid), { naTokens: increment(amt) });
+            if (U[targetUid]) U[targetUid].naTokens = (U[targetUid].naTokens || 0) + amt;
+            err.className = "msg ok";
+            err.textContent = amt + " NaToken basıldı → " + (tname || "kendi hesabın");
+            render(true);
+          } catch (x) {
+            err.textContent = E(x);
+          }
+          btn.disabled = false;
+        }
+      }
+    },
+    "NaToken Bas (Sınırsız)"
+  );
+
+  return h(
+    "div",
+    { class: "card w" },
+    h("h2", {}, "Nappag Merkez Bankası — Sınırsız NaToken Basımı"),
+    h("div", { class: "note" }, "Bu özellik yalnızca Nappag hesabına açıktır."),
+    h("label", {}, "Alıcı kullanıcı adı"), targetInp,
+    h("label", {}, "Miktar"), amountInp,
+    btn,
+    err
+  );
+}
+
+const _origAdminView = adminView;
+adminView = function (main) {
+  _origAdminView(main);
+  if (S.u && isNappagAccount(S.u.uid)) {
+    main.append(nappagMintCard());
+  }
+};
 })().catch(function (e) {
   var a = document.getElementById("app");
   window.__nap.err = String((e && e.message) || e);
