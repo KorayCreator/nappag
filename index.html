@@ -438,51 +438,31 @@ textarea{min-height:92px;resize:vertical}
   }
   window.addEventListener("error",function(e){ show("Hata: "+(e&&e.message?e.message:"bilinmiyor")); });
   window.addEventListener("unhandledrejection",function(e){ show("Hata: "+((e.reason&&(e.reason.code||e.reason.message))||"bilinmiyor")); });
-  setTimeout(function(){ var n=window.__nap||{}; show("Firebase dosyaları yüklenemedi veya veritabanına ulaşılamıyor. Aşama: "+(n.imp?"dosyalar yüklendi":"dosyalar yüklenemedi")+", "+(n.auth?"oturum kontrol edildi":"oturum kontrol edilemedi")+"."); },12000);
+  setTimeout(function(){ var n=window.__nap||{}; show("Firebase dosyaları yüklenemedi veya veritabanına ulaşılamıyor. Aşama: "+(n.imp?"dosyalar yüklendi":"dosyalar yüklenemedi")+", "+(n.auth?"oturum kontrol edildi":"oturum kontrol edilemedi")+"."+(n.err?" Hata: "+n.err:"")); },20000);
 })();
 </script>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {
-  getAuth,
-  initializeAuth,
-  indexedDBLocalPersistence,
-  browserLocalPersistence,
-  browserSessionPersistence,
-  inMemoryPersistence,
-  browserPopupRedirectResolver,
-  onAuthStateChanged,
-  signInWithPopup,
-  GoogleAuthProvider,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  updateProfile,
-  updatePassword,
-  sendPasswordResetEmail,
-  sendEmailVerification,
-  reauthenticateWithCredential,
-  EmailAuthProvider
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {
-  initializeFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  writeBatch,
-  collection,
-  query,
-  where,
-  orderBy,
-  limit,
-  onSnapshot,
-  addDoc,
-  arrayUnion,
-  arrayRemove,
-  increment
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+<script>
+(async function () {
+window.__nap = window.__nap || {};
+const FB_V = "10.12.2";
+const FB_SOURCES = [
+  ["https://www.gstatic.com/firebasejs/" + FB_V + "/firebase-app.js", "https://www.gstatic.com/firebasejs/" + FB_V + "/firebase-auth.js", "https://www.gstatic.com/firebasejs/" + FB_V + "/firebase-firestore.js"],
+  ["https://esm.sh/firebase@" + FB_V + "/app", "https://esm.sh/firebase@" + FB_V + "/auth", "https://esm.sh/firebase@" + FB_V + "/firestore"],
+  ["https://cdn.jsdelivr.net/npm/firebase@" + FB_V + "/app/+esm", "https://cdn.jsdelivr.net/npm/firebase@" + FB_V + "/auth/+esm", "https://cdn.jsdelivr.net/npm/firebase@" + FB_V + "/firestore/+esm"]
+];
+let FBM = null;
+for (const src of FB_SOURCES) {
+  try {
+    FBM = await Promise.all(src.map(u => import(u)));
+    break;
+  } catch (e) {
+    window.__nap.err = String((e && e.message) || e);
+  }
+}
+if (!FBM) throw new Error("Firebase yüklenemedi: " + (window.__nap.err || ""));
+const { initializeApp } = FBM[0];
+const { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, updatePassword, sendPasswordResetEmail, sendEmailVerification, reauthenticateWithCredential, EmailAuthProvider } = FBM[1];
+const { initializeFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, query, where, orderBy, limit, onSnapshot, addDoc, arrayUnion, arrayRemove, increment } = FBM[2];
 
 const firebaseConfig = {
   apiKey: "AIzaSyCDY2vSq6EwDMfTjS7n8GkIqRubSXrfYwg",
@@ -2977,21 +2957,4 @@ function adminView(main) {
           max: "500",
           value: "10",
           "aria-label": "Takipçi adedi",
-          style: "width:82px;display:inline-block;margin-right:6px"
-        });
-
-        uBox.append(
-          h(
-            "div",
-            { class: "cbox" },
-            avEl(uid, 20), " ", ulink(uid), " ",
-            adm ? h("span", { class: "badge adm" }, "ADMIN") : h("span", { class: "badge" }, "ÜYE"),
-            h("span", { class: "badge ntk" }, getNaTokens(uid) + " NaToken"),
-            h("span", { class: "badge" }, fCount + " takipçi"),
-            banned ? h("span", { class: "badge adm" }, "ASKIDA") : null,
-            h(
-              "div",
-              { style: "margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px" },
-              boostCountInp,
-              h("button", {
-                type: "button",
+          style: "width:82px;display:inline-block;margin-r
