@@ -428,6 +428,19 @@ textarea{min-height:92px;resize:vertical}
 </head>
 <body>
 <div id="app"><p class="note" style="text-align:center;margin-top:80px">Yükleniyor…</p></div>
+<script>
+(function(){
+  function show(t){
+    var a=document.getElementById("app");
+    if(a && /Yükleniyor/.test(a.textContent||"")){
+      a.innerHTML='<div style="max-width:460px;margin:60px auto;padding:0 16px;text-align:center;font:15px/1.6 sans-serif"><p><b>Site yüklenemedi.</b></p><p>'+t+'</p><p><a href="javascript:location.reload()">Yeniden dene</a></p></div>';
+    }
+  }
+  window.addEventListener("error",function(e){ show("Hata: "+(e&&e.message?e.message:"bilinmiyor")); });
+  window.addEventListener("unhandledrejection",function(e){ show("Hata: "+((e.reason&&(e.reason.code||e.reason.message))||"bilinmiyor")); });
+  setTimeout(function(){ show("Firebase dosyaları yüklenemedi veya veritabanına ulaşılamıyor. Reklam engelleyici/VPN kapalı mı, internet var mı ve site https ile mi açılıyor kontrol et."); },12000);
+})();
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -1331,7 +1344,7 @@ function clearSubs() {
 function mountRaw(...els) {
   clearSubs();
   app.textContent = "";
-  app.append(...els);
+  app.append(...els.filter(Boolean));
 }
 
 function logoMark() {
@@ -1831,7 +1844,7 @@ function render(soft) {
   const main = h("div", { class: "wrap" }, logo());
   clearSubs();
   app.textContent = "";
-  app.append(iosInstallBanner(), nav, ban, sideNaTokenPanel(u.uid), main);
+  app.append(...[iosInstallBanner(), nav, ban, sideNaTokenPanel(u.uid), main].filter(Boolean));
   updateDmBadge();
   ({
     feed: feedView,
@@ -2976,106 +2989,4 @@ function adminView(main) {
               h("button", {
                 type: "button",
                 class: "btn",
-                style: "margin:0 4px 0 0",
-                on: {
-                  click: async () => {
-                    try {
-                      const removed = await clearBoostedFollowers(uid);
-                      msg.className = "msg ok";
-                      msg.textContent = (prof.name || uid) + " için " + removed + " basılan takipçi temizlendi.";
-                      render(true);
-                    } catch (x) {
-                      msg.className = "msg";
-                      msg.textContent = E(x);
-                    }
-                  }
-                }
-              }, "Basılanları Temizle"),
-              !isPrimaryNappag
-                ? h("button", {
-                  type: "button",
-                  class: "btn",
-                  style: "margin:0 4px 0 0",
-                  on: {
-                    click: async () => {                      try {
-                        await updateDoc(doc(db, "users", uid), { role: adm ? "user" : "admin", isAdmin: !adm });
-                        msg.className = "msg ok";
-                        msg.textContent = (prof.name || uid) + " için yetki güncellendi.";
-                        render(true);
-                      } catch (x) {
-                        msg.className = "msg";
-                        msg.textContent = E(x);
-                      }
-                    }
-                  }
-                }, adm ? "Admin Al" : "Admin Yap")
-                : null,
-              !isPrimaryNappag
-                ? h("button", {
-                  type: "button",
-                  class: "btn",
-                  style: "margin:0 4px 0 0",
-                  on: {
-                    click: async () => {
-                      try {
-                        await updateDoc(doc(db, "users", uid), { banned: !banned });
-                        msg.className = "msg ok";
-                        msg.textContent = (prof.name || uid) + (banned ? " askıdan çıkarıldı." : " askıya alındı.");
-                        render(true);
-                      } catch (x) {
-                        msg.className = "msg";
-                        msg.textContent = E(x);
-                      }
-                    }
-                  }
-                }, banned ? "Askıyı Kaldır" : "Askıya Al")
-                : null
-            )
-          )
-        );
-      });
-  }
-  uFilter.addEventListener("input", drawAdminUsers);
-  drawAdminUsers();
-  main.append(statsCard, usersCard);
-}
-
-// Dosyada zaten tanımlı değilse ekle (çift tanımlama yapma):
-if (typeof pairId !== "function") {
-  var pairId = (a, b) => [a, b].sort().join("_");
-}
-if (typeof cnt !== "function") {
-  var cnt = uid => {
-    let followers = 0, following = 0;
-    Object.values(F).forEach(f => {
-      if (!f) return;
-      if (f.b === uid) followers++;
-      if (f.a === uid) following++;
-    });
-    return [followers, following];
-  };
-}
-if (typeof membersView !== "function") {
-  function membersView(main) {
-    const list = h("div");
-    Object.keys(U).forEach(uid => {
-      const [fCount] = cnt(uid);
-      list.append(h("div", { class: "cbox" }, avEl(uid, 24), " ", ulink(uid), " ", h("span", { class: "badge" }, fCount + " takipçi")));
-    });
-    main.append(h("div", { class: "card w" }, h("h2", {}, "Üyeler"), list));
-  }
-}
-if (typeof profileView !== "function") {
-  function profileView(main) {
-    const uid = S.arg || S.u.uid;
-    const [followers, following] = cnt(uid);
-    main.append(h("div", { class: "card w" }, h("h2", {}, uname(uid)), h("p", { class: "note" }, followers + " takipçi • " + following + " takip")));
-  }
-}
-if (typeof dmView !== "function") {
-  function dmView(main) {
-    main.append(h("div", { class: "card w" }, h("h2", {}, "Mesajlar"), h("p", { class: "note" }, "Kişi seçerek yazışabilirsin.")));
-  }
-}
-
-                    
+    
