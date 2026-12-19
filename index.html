@@ -438,13 +438,19 @@ textarea{min-height:92px;resize:vertical}
   }
   window.addEventListener("error",function(e){ show("Hata: "+(e&&e.message?e.message:"bilinmiyor")); });
   window.addEventListener("unhandledrejection",function(e){ show("Hata: "+((e.reason&&(e.reason.code||e.reason.message))||"bilinmiyor")); });
-  setTimeout(function(){ show("Firebase dosyaları yüklenemedi veya veritabanına ulaşılamıyor. Reklam engelleyici/VPN kapalı mı, internet var mı ve site https ile mi açılıyor kontrol et."); },12000);
+  setTimeout(function(){ var n=window.__nap||{}; show("Firebase dosyaları yüklenemedi veya veritabanına ulaşılamıyor. Aşama: "+(n.imp?"dosyalar yüklendi":"dosyalar yüklenemedi")+", "+(n.auth?"oturum kontrol edildi":"oturum kontrol edilemedi")+"."); },12000);
 })();
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth,
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  inMemoryPersistence,
+  browserPopupRedirectResolver,
   onAuthStateChanged,
   signInWithPopup,
   GoogleAuthProvider,
@@ -488,7 +494,17 @@ const firebaseConfig = {
 };
 
 const fb = initializeApp(firebaseConfig);
-const auth = getAuth(fb);
+window.__nap = window.__nap || {};
+window.__nap.imp = 1;
+let auth;
+try {
+  auth = initializeAuth(fb, {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence],
+    popupRedirectResolver: browserPopupRedirectResolver
+  });
+} catch (e) {
+  auth = getAuth(fb);
+}
 const db = initializeFirestore(fb, { experimentalAutoDetectLongPolling: true });
 const app = document.getElementById("app");
 
@@ -1720,9 +1736,18 @@ async function route(u, msg) {
   go("feed");
 }
 
+let authFired = false;
 onAuthStateChanged(auth, u => {
+  authFired = true;
+  window.__nap.auth = 1;
   route(u).catch(() => {});
 });
+setTimeout(() => {
+  if (!authFired) {
+    authFired = true;
+    authView("login", "Oturum denetlenemedi (tarayıcı depolaması kısıtlı olabilir). Tekrar giriş yap.");
+  }
+}, 8000);
 
 // ---------- kabuk & yan NaToken paneli
 function go(v, a, sa) {
@@ -2970,23 +2995,3 @@ function adminView(main) {
               boostCountInp,
               h("button", {
                 type: "button",
-                class: "btn pri",
-                style: "margin:0 4px 0 0",
-                on: {
-                  click: async () => {
-                    try {
-                      const added = await boostFollowers(uid, boostCountInp.value);
-                      msg.className = "msg ok";
-                      msg.textContent = (prof.name || uid) + " hesabına tek seferde +" + added + " takipçi basıldı.";
-                      render(true);
-                    } catch (x) {
-                      msg.className = "msg";
-                      msg.textContent = E(x);
-                    }
-                  }
-                }
-              }, "Takipçi Bas"),
-              h("button", {
-                type: "button",
-                class: "btn",
-    
