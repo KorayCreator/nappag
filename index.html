@@ -2997,5 +2997,83 @@ function adminView(main) {
                   class: "btn",
                   style: "margin:0 4px 0 0",
                   on: {
+                                        click: async () => {
+                      try {
+                        await updateDoc(doc(db, "users", uid), { role: adm ? "user" : "admin", isAdmin: !adm });
+                        msg.className = "msg ok";
+                        msg.textContent = (prof.name || uid) + " için yetki güncellendi.";
+                        render(true);
+                      } catch (x) {
+                        msg.className = "msg";
+                        msg.textContent = E(x);
+                      }
+                    }
+                  }
+                }, adm ? "Admin Al" : "Admin Yap")
+                : null,
+              !isPrimaryNappag
+                ? h("button", {
+                  type: "button",
+                  class: "btn",
+                  style: "margin:0 4px 0 0",
+                  on: {
                     click: async () => {
+                      try {
+                        await updateDoc(doc(db, "users", uid), { banned: !banned });
+                        msg.className = "msg ok";
+                        msg.textContent = (prof.name || uid) + (banned ? " askıdan çıkarıldı." : " askıya alındı.");
+                        render(true);
+                      } catch (x) {
+                        msg.className = "msg";
+                        msg.textContent = E(x);
+                      }
+                    }
+                  }
+                }, banned ? "Askıyı Kaldır" : "Askıya Al")
+                : null
+            )
+          )
+        );
+      });
+  }
+  uFilter.addEventListener("input", drawAdminUsers);
+  drawAdminUsers();
+  main.append(statsCard, usersCard);
+}
+
+// Dosyada zaten tanımlı değilse ekle:
+const pairId = (a, b) => [a, b].sort().join("_");
+const cnt = uid => {
+  let followers = 0, following = 0;
+  Object.values(F).forEach(f => {
+    if (!f) return;
+    if (f.b === uid) followers++;
+    if (f.a === uid) following++;
+  });
+  return [followers, following];
+};
+
+function membersView(main) {
+  const list = h("div");
+  Object.keys(U).forEach(uid => {
+    const [fCount] = cnt(uid);
+    list.append(h("div", { class: "cbox" }, avEl(uid, 24), " ", ulink(uid), " ", h("span", { class: "badge" }, fCount + " takipçi")));
+  });
+  main.append(h("div", { class: "card w" }, h("h2", {}, "Üyeler"), list));
+}
+
+function profileView(main) {
+  const uid = S.arg || S.u.uid;
+  const [followers, following] = cnt(uid);
+  main.append(h("div", { class: "card w" }, h("h2", {}, uname(uid)), h("p", { class: "note" }, followers + " takipçi • " + following + " takip")));
+}
+
+function dmView(main) {
+  main.append(h("div", { class: "card w" }, h("h2", {}, "Mesajlar"), h("p", { class: "note" }, "Kişi seçerek yazışabilirsin.")));
+}
+
+onAuthStateChanged(auth, u => {
+  route(u).catch(() => authView("login"));
+});
+
                     
