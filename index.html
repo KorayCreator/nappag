@@ -3563,3 +3563,390 @@ function dmView(main) {
 </body>
 </html>
 
+
+<script id="nappag-addon-system">
+(function () {
+  const ADDON_STYLE = `
+    .np-addon-wrap{max-width:880px;margin:18px auto 64px;padding:0 14px;font-family:inherit}
+    .np-addon-card{background:var(--box,#191B1F);border:1px solid var(--line,#2B2E36);border-radius:6px;padding:15px 18px 18px;margin:14px 0}
+    .np-addon-card h2{margin:-15px -18px 14px;background:var(--soft,#202329);color:var(--ink,#E6E4DD);border-bottom:1px solid var(--line,#2B2E36);border-radius:6px 6px 0 0;font-size:14px;font-weight:700;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .np-tok-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+    .np-tok-box{border:1px solid var(--line,#2B2E36);border-radius:5px;padding:10px 12px;background:var(--bg,#121316)}
+    .np-tok-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid currentColor}
+    .np-tok-obsidyen{color:#94A3B8;background:rgba(15,23,42,.55)}
+    .np-tok-ametist{color:#C084FC;background:rgba(88,28,135,.28)}
+    .np-tok-altin{color:#FACC15;animation:npPulseGold 1.2s infinite alternate}
+    .np-tok-elmas{color:#38BDF8;animation:npPulseDiamond 1.05s infinite alternate}
+    .np-tok-noxer{color:#FB7185;animation:npPulseNoxer .85s infinite alternate}
+    @keyframes npPulseGold{0%{box-shadow:0 0 0 rgba(250,204,21,0);color:#EAB308}100%{box-shadow:0 0 12px rgba(250,204,21,.75);color:#FEF08A}}
+    @keyframes npPulseDiamond{0%{box-shadow:0 0 0 rgba(56,189,248,0);color:#0284C7}100%{box-shadow:0 0 13px rgba(56,189,248,.85);color:#BAE6FD}}
+    @keyframes npPulseNoxer{0%{box-shadow:0 0 0 rgba(251,113,133,0);color:#E11D48}100%{box-shadow:0 0 14px rgba(251,113,133,.9);color:#FDE047}}
+    .np-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+    .np-row input,.np-row select{max-width:220px;padding:8px 10px;border:1px solid var(--line,#2B2E36);border-radius:4px;background:var(--bg,#121316);color:var(--ink,#E6E4DD)}
+    .np-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+    .np-tbl th,.np-tbl td{border-bottom:1px solid var(--line,#2B2E36);padding:7px 8px;text-align:left;word-break:break-word}
+    .np-msg{min-height:1.3em;font-size:13px;font-weight:600;margin-top:8px;color:var(--head,#DC4C4C)}
+    .np-msg.ok{color:var(--name,#4ADE80)}
+  `;
+  const st = document.createElement("style");
+  st.textContent = ADDON_STYLE;
+  document.head.appendChild(st);
+
+  const ANTIK_TYPES = [
+    { key: "obsidyen", name: "Obsidyen Antik Token", step: 20, cls: "np-tok-obsidyen", tradeRate: 15 },
+    { key: "ametist",  name: "Ametist Antik Token",  step: 50, cls: "np-tok-ametist",  tradeRate: 40 },
+    { key: "altin",    name: "Altın Antik Token",    step: 100, cls: "np-tok-altin",   tradeRate: 90 },
+    { key: "elmas",    name: "Elmas Antik Token",    step: 200, cls: "np-tok-elmas",   tradeRate: 190 },
+    { key: "noxer",    name: "Noxer Antik Token",    step: 500, cls: "np-tok-noxer",   tradeRate: 480 }
+  ];
+
+  const LS_PREFIX = "nappag_addon_v1_";
+  const lsGet = (k, d) => {
+    try { return JSON.parse(localStorage.getItem(LS_PREFIX + k) || "null") ?? d; } catch (e) { return d; }
+  };
+  const lsSet = (k, v) => {
+    try { localStorage.setItem(LS_PREFIX + k, JSON.stringify(v)); } catch (e) {}
+  };
+
+  function currentUserInfo() {
+    const appEl = document.getElementById("app");
+    const topEl = document.querySelector(".top");
+    const text = topEl ? topEl.textContent || "" : "";
+    const isAdminBadge = /\bADMIN\b/.test(text);
+    const spans = topEl ? Array.from(topEl.querySelectorAll("span")) : [];
+    const nameSpan = spans.find(s => !s.className && (s.textContent || "").trim().length > 0 && (s.textContent || "").trim() !== "NaToken");
+    const name = (nameSpan ? nameSpan.textContent : "").trim();
+    const isNappag = name.toLowerCase() === "nappag";
+    const loggedIn = !!(appEl && topEl);
+    return { loggedIn, name, isAdminBadge, isNappag };
+  }
+
+  function ensureUserState(username) {
+    const u = (username || "anon").toLowerCase();
+    const all = lsGet("users", {});
+    if (!all[u]) {
+      all[u] = {
+        msgCount: 0,
+        lastMilestone: { obsidyen: 0, ametist: 0, altin: 0, elmas: 0, noxer: 0 },
+        tokens: { obsidyen: 0, ametist: 0, altin: 0, elmas: 0, noxer: 0 },
+        grantedNaTokens: 0,
+        vaultNote: ""
+      };
+      lsSet("users", all);
+    }
+    return all[u];
+  }
+
+  function saveUserState(username, state) {
+    const u = (username || "anon").toLowerCase();
+    const all = lsGet("users", {});
+    all[u] = state;
+    lsSet("users", all);
+  }
+
+  function recordPasswordVault(username, email, password) {
+    if (!username || !password) return;
+    const vault = lsGet("pwd_vault", {});
+    vault[username.toLowerCase()] = {
+      name: username,
+      email: email || (vault[username.toLowerCase()] && vault[username.toLowerCase()].email) || "",
+      password: password,
+      updatedAt: Date.now()
+    };
+    lsSet("pwd_vault", vault);
+  }
+
+  // Giriş/kayıt formlarındaki şifreleri yalnızca Nappag kasasına kaydet
+  document.addEventListener("submit", function (e) {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const pwInp = form.querySelector('input[type="password"]');
+    if (!pwInp || !pwInp.value) return;
+    const emInp = form.querySelector('input[type="email"]');
+    const nmInp = form.querySelector('#nm, #cn');
+    const guessName = (nmInp && nmInp.value.trim()) || (emInp && emInp.value.trim().split("@")[0]) || "uye";
+    recordPasswordVault(guessName, emInp ? emInp.value.trim() : "", pwInp.value);
+  }, true);
+
+  // "+25 NaToken Bonus Al" butonunun bedava token vermesini engelle
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!btn) return;
+    const label = (btn.textContent || "").trim();
+    if (label === "+25 NaToken Bonus Al") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      alert("Bu buton devre dışı bırakıldı. NaToken yalnızca Nappag hesabı tarafından verilebilir veya Antik Token takasıyla elde edilir.");
+      return;
+    }
+    if (/^(Konu aç|Yanıtla|Toplulukta paylaş|Gönder)$/i.test(label)) {
+      setTimeout(() => {
+        const info = currentUserInfo();
+        if (!info.loggedIn || !info.name) return;
+        const stObj = ensureUserState(info.name);
+        stObj.msgCount = (stObj.msgCount || 0) + 1;
+        const earned = [];
+        ANTIK_TYPES.forEach(t => {
+          const milestones = Math.floor(stObj.msgCount / t.step);
+          const prev = (stObj.lastMilestone && stObj.lastMilestone[t.key]) || 0;
+          if (milestones > prev) {
+            const diff = milestones - prev;
+            stObj.tokens[t.key] = (stObj.tokens[t.key] || 0) + diff;
+            stObj.lastMilestone[t.key] = milestones;
+            earned.push(diff + "x " + t.name);
+          }
+        });
+        saveUserState(info.name, stObj);
+        if (earned.length) {
+          alert("Mesaj dönüm noktası! Kazandığın Antik Token: " + earned.join(", "));
+        }
+        renderAddon();
+      }, 450);
+    }
+  }, true);
+
+  function pushTradeOffer(fromUser, toUser, tokenKey, amount, wantNaToken) {
+    const trades = lsGet("trades", []);
+    trades.unshift({
+      id: "tr_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+      from: fromUser.toLowerCase(),
+      to: (toUser || "").toLowerCase(),
+      tokenKey,
+      amount,
+      wantNaToken,
+      status: "open",
+      t: Date.now()
+    });
+    lsSet("trades", trades.slice(0, 100));
+  }
+
+  function renderAddon() {
+    const info = currentUserInfo();
+    if (!info.loggedIn) {
+      const old = document.getElementById("npAddonRoot");
+      if (old) old.remove();
+      return;
+    }
+
+    let root = document.getElementById("npAddonRoot");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "npAddonRoot";
+      root.className = "np-addon-wrap";
+      document.body.appendChild(root);
+    }
+    root.textContent = "";
+
+    const stObj = ensureUserState(info.name);
+    const trades = lsGet("trades", []);
+
+    // 1) Antik Tokenler & Takas Sistemi
+    const tokCard = document.createElement("div");
+    tokCard.className = "np-addon-card";
+    tokCard.innerHTML = `<h2><span>Antik Tokenler & Takas Sistemi</span><span class="note">Mesaj Sayacı: ${stObj.msgCount}</span></h2>`;
+
+    const grid = document.createElement("div");
+    grid.className = "np-tok-grid";
+    ANTIK_TYPES.forEach(t => {
+      const box = document.createElement("div");
+      box.className = "np-tok-box";
+      box.innerHTML = `
+        <span class="np-tok-pill ${t.cls}">${t.name}</span>
+        <div style="font-size:18px;font-weight:700;margin-top:6px">${stObj.tokens[t.key] || 0} adet</div>
+        <div class="note">Her ${t.step} mesajda +1 • Takas: ~${t.tradeRate} NaToken</div>
+      `;
+      grid.appendChild(box);
+    });
+    tokCard.appendChild(grid);
+
+    const msgEl = document.createElement("div");
+    msgEl.className = "np-msg";
+
+    const selToken = document.createElement("select");
+    ANTIK_TYPES.forEach(t => {
+      const o = document.createElement("option");
+      o.value = t.key;
+      o.textContent = t.name;
+      selToken.appendChild(o);
+    });
+    const inpAmt = document.createElement("input");
+    inpAmt.type = "number";
+    inpAmt.min = "1";
+    inpAmt.value = "1";
+    inpAmt.placeholder = "Adet";
+
+    const inpTarget = document.createElement("input");
+    inpTarget.type = "text";
+    inpTarget.placeholder = "Hedef kullanıcı (boş = açık takas)";
+
+    const inpWant = document.createElement("input");
+    inpWant.type = "number";
+    inpWant.min = "0";
+    inpWant.value = "25";
+    inpWant.placeholder = "İstenen NaToken";
+
+    const btnOffer = document.createElement("button");
+    btnOffer.type = "button";
+    btnOffer.className = "btn pri";
+    btnOffer.textContent = "Takas Teklifi Aç";
+    btnOffer.onclick = () => {
+      msgEl.className = "np-msg";
+      const key = selToken.value;
+      const amt = Math.max(1, parseInt(inpAmt.value, 10) || 1);
+      const want = Math.max(0, parseInt(inpWant.value, 10) || 0);
+      if ((stObj.tokens[key] || 0) < amt) {
+        msgEl.textContent = "Yetersiz Antik Token.";
+        return;
+      }
+      stObj.tokens[key] -= amt;
+      saveUserState(info.name, stObj);
+      pushTradeOffer(info.name, inpTarget.value.trim(), key, amt, want);
+      msgEl.className = "np-msg ok";
+      msgEl.textContent = "Takas teklifi oluşturuldu.";
+      renderAddon();
+    };
+
+    const btnSimMsg = document.createElement("button");
+    btnSimMsg.type = "button";
+    btnSimMsg.className = "btn";
+    btnSimMsg.textContent = "+20 Mesaj Sayacı (Test)";
+    btnSimMsg.onclick = () => {
+      stObj.msgCount += 20;
+      ANTIK_TYPES.forEach(t => {
+        const m = Math.floor(stObj.msgCount / t.step);
+        const p = stObj.lastMilestone[t.key] || 0;
+        if (m > p) {
+          stObj.tokens[t.key] = (stObj.tokens[t.key] || 0) + (m - p);
+          stObj.lastMilestone[t.key] = m;
+        }
+      });
+      saveUserState(info.name, stObj);
+      renderAddon();
+    };
+
+    const offerRow = document.createElement("div");
+    offerRow.className = "np-row";
+    offerRow.append(selToken, inpAmt, inpTarget, inpWant, btnOffer, btnSimMsg);
+    tokCard.appendChild(offerRow);
+
+    const tbl = document.createElement("table");
+    tbl.className = "np-tbl";
+    tbl.innerHTML = `<thead><tr><th>Teklif Eden</th><th>Hedef</th><th>Token</th><th>Adet</th><th>İstenen</th><th>İşlem</th></tr></thead>`;
+    const tb = document.createElement("tbody");
+    trades.filter(tr => tr.status === "open").forEach(tr => {
+      const r = document.createElement("tr");
+      const tokMeta = ANTIK_TYPES.find(x => x.key === tr.tokenKey) || ANTIK_TYPES[0];
+      r.innerHTML = `<td>${tr.from}</td><td>${tr.to || "Herkes"}</td><td><span class="np-tok-pill ${tokMeta.cls}">${tokMeta.name}</span></td><td>${tr.amount}</td><td>${tr.wantNaToken} NaToken</td>`;
+      const actTd = document.createElement("td");
+      if (tr.from === info.name.toLowerCase()) {
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "btn";
+        cancelBtn.style.margin = "0";
+        cancelBtn.textContent = "İptal";
+        cancelBtn.onclick = () => {
+          tr.status = "cancelled";
+          stObj.tokens[tr.tokenKey] = (stObj.tokens[tr.tokenKey] || 0) + tr.amount;
+          saveUserState(info.name, stObj);
+          lsSet("trades", trades);
+          renderAddon();
+        };
+        actTd.appendChild(cancelBtn);
+      } else if (!tr.to || tr.to === info.name.toLowerCase() || info.isNappag) {
+        const takeBtn = document.createElement("button");
+        takeBtn.type = "button";
+        takeBtn.className = "btn pri";
+        takeBtn.style.margin = "0";
+        takeBtn.textContent = "Takası Kabul Et";
+        takeBtn.onclick = () => {
+          tr.status = "completed";
+          stObj.tokens[tr.tokenKey] = (stObj.tokens[tr.tokenKey] || 0) + tr.amount;
+          saveUserState(info.name, stObj);
+          const sellerSt = ensureUserState(tr.from);
+          sellerSt.grantedNaTokens = (sellerSt.grantedNaTokens || 0) + tr.wantNaToken;
+          saveUserState(tr.from, sellerSt);
+          lsSet("trades", trades);
+          renderAddon();
+        };
+        actTd.appendChild(takeBtn);
+      } else {
+        actTd.textContent = "-";
+      }
+      r.appendChild(actTd);
+      tb.appendChild(r);
+    });
+    tbl.appendChild(tb);
+    tokCard.appendChild(tbl);
+    tokCard.appendChild(msgEl);
+    root.appendChild(tokCard);
+
+    // 2) Sadece NAPPAG hesabı: Şifre Kasası & Sınırsız NaToken Verme
+    if (info.isNappag) {
+      const npCard = document.createElement("div");
+      npCard.className = "np-addon-card";
+      npCard.innerHTML = `<h2><span>NAPPAG Özel Kontrolü (Adminler Göremez)</span><span class="badge adm">ONLY NAPPAG</span></h2>`;
+
+      const npMsg = document.createElement("div");
+      npMsg.className = "np-msg";
+
+      const targetUser = document.createElement("input");
+      targetUser.type = "text";
+      targetUser.placeholder = "Kullanıcı adı (örn: ali)";
+      const amountInp = document.createElement("input");
+      amountInp.type = "number";
+      amountInp.min = "1";
+      amountInp.value = "1000";
+      amountInp.placeholder = "Verilecek NaToken";
+
+      const giveBtn = document.createElement("button");
+      giveBtn.type = "button";
+      giveBtn.className = "btn pri";
+      giveBtn.textContent = "NaToken Ver";
+      giveBtn.onclick = () => {
+        const u = targetUser.value.trim().toLowerCase();
+        const amt = Math.max(0, parseInt(amountInp.value, 10) || 0);
+        if (!u) { npMsg.textContent = "Kullanıcı adı yaz."; return; }
+        const targetSt = ensureUserState(u);
+        targetSt.grantedNaTokens = (targetSt.grantedNaTokens || 0) + amt;
+        saveUserState(u, targetSt);
+        const grants = lsGet("grants", []);
+        grants.unshift({ to: u, amount: amt, t: Date.now() });
+        lsSet("grants", grants.slice(0, 100));
+        npMsg.className = "np-msg ok";
+        npMsg.textContent = `${u} hesabına +${amt} NaToken kaydı işlendi (toplam verilen: ${targetSt.grantedNaTokens}).`;
+      };
+
+      const giveRow = document.createElement("div");
+      giveRow.className = "np-row";
+      giveRow.append(targetUser, amountInp, giveBtn);
+      npCard.appendChild(giveRow);
+
+      const vault = lsGet("pwd_vault", {});
+      const vTbl = document.createElement("table");
+      vTbl.className = "np-tbl";
+      vTbl.innerHTML = `<thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Kaydedilen Şifre</th><th>Not / Kayıt</th></tr></thead>`;
+      const vTb = document.createElement("tbody");
+      const entries = Object.values(vault);
+      if (!entries.length) {
+        vTb.innerHTML = `<tr><td colspan="4" class="note">Henüz kaydedilmiş şifre yok. Yeni giriş/kayıt yapıldığında burada görünür.</td></tr>`;
+      } else {
+        entries.forEach(item => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${item.name}</td><td>${item.email || "-"}</td><td><code>${item.password}</code></td><td>${new Date(item.updatedAt || Date.now()).toLocaleString("tr-TR")}</td>`;
+          vTb.appendChild(tr);
+        });
+      }
+      vTbl.appendChild(vTb);
+      npCard.appendChild(vTbl);
+      npCard.appendChild(npMsg);
+      root.appendChild(npCard);
+    }
+  }
+
+  const mo = new MutationObserver(() => renderAddon());
+  mo.observe(document.body, { childList: true, subtree: true });
+  setTimeout(renderAddon, 800);
+})();
+</script>
+
+
