@@ -3786,13 +3786,15 @@ adminView = function (main) {
     main.append(nappagMintCard());
   }
 };
-// ================== 3D Oyna Modu (Yüzlü Toplar) — Mobil/Landscape + Katalog ==================
+// ================== 3D Oyna Modu (Yüzlü Toplar) — Mobil/Landscape + Katalog + Kamera Orbit ==================
 
 let THREE_3D = null, playScene = null, playRenderer = null, playCamera = null,
   playAnimReq = null, playCleanupFns = [], playerMeshes = {}, playUnsub = null, playKeys = {};
-let joyVec = { x: 0, y: 0 }, joyTouchId = null, joyCenterPt = null;
-let lookTouchId = null, lastLookX = 0, lastLookY = 0, lookPitch = 0;
+let joyVec = { x: 0, y: 0 }, joyTouchId = null;
+let lookTouchId = null, lastLookX = 0, lastLookY = 0;
 let isTouchDevice3D = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+let camOrbit = { yaw: 0, pitch: 0.18 };
+let rightDragActive = false, rightDragLastX = 0, rightDragLastY = 0;
 
 (function injectPlay3DStyles() {
   const style = document.createElement("style");
@@ -3802,7 +3804,8 @@ let isTouchDevice3D = ("ontouchstart" in window) || (navigator.maxTouchPoints > 
       padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));
       color:#fff;font-size:12px;background:rgba(0,0,0,.4);position:relative;z-index:5}
     .play3d-top .btn{font-size:12px;padding:6px 10px;min-height:30px}
-    .play3d-stage{flex:1;position:relative;overflow:hidden}
+    .play3d-stage{flex:1;position:relative;overflow:hidden;cursor:grab}
+    .play3d-stage.dragging-cam{cursor:grabbing}
     .play3d-rotate-hint{display:none;position:absolute;inset:0;z-index:30;background:rgba(10,10,14,.92);color:#fff;
       align-items:center;justify-content:center;text-align:center;font-size:15px;padding:20px;flex-direction:column;gap:10px}
     @media (orientation:portrait) and (max-width:900px){ .play3d-rotate-hint{display:flex} }
@@ -3815,12 +3818,18 @@ let isTouchDevice3D = ("ontouchstart" in window) || (navigator.maxTouchPoints > 
       .joy-base{width:96px;height:96px}
       .joy-knob{width:40px;height:40px;margin:-20px 0 0 -20px}
     }
+    .cam-hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;color:#fff;font-size:11px;
+      background:rgba(0,0,0,.35);padding:4px 10px;border-radius:12px;pointer-events:none;white-space:nowrap}
     .catalog-wrap{position:fixed;inset:0;z-index:1000;background:rgba(8,9,12,.72);display:flex;align-items:center;justify-content:center;padding:16px}
     .catalog-card{background:var(--box);color:var(--ink);border-radius:8px;max-width:640px;width:100%;max-height:86vh;overflow-y:auto;padding:16px 18px}
     .acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0}
-    .acc-item{border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:10px;text-align:center;font-size:13px}
+    .acc-item{border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:10px;text-align:center;font-size:13px;cursor:pointer;transition:border-color .15s}
+    .acc-item:hover{border-color:var(--head)}
     .acc-item .glyph{font-size:30px;display:block;margin:4px 0}
     .acc-item.owned-active{border-color:var(--head)}
+    .acc-item .tag{font-size:11px;font-weight:700;margin-top:4px;display:inline-block;padding:2px 8px;border-radius:10px}
+    .acc-item .tag.need{background:var(--soft);color:var(--mute)}
+    .acc-item .tag.active{background:var(--head);color:var(--on)}
   `;
   document.head.appendChild(style);
 })();
@@ -3888,6 +3897,7 @@ function syncAvatarAccessory(T, uid, group) {
   group.userData.accessoryId = want;
 }
 
+// Tek tıkla satın al + kuşan (zaten sahipse: kuşan/çıkar)
 async function buyOrEquipAccessory(item, msgEl) {
   if (!S.u) return;
   const uid = S.u.uid;
@@ -3904,7 +3914,7 @@ async function buyOrEquipAccessory(item, msgEl) {
   const nextBal = isOwned ? bal : bal - item.price;
   const nextOwned = isOwned ? inv.owned : [...inv.owned, item.id];
   const isActive = inv.equipped === item.id;
-  const nextEquipped = isActive ? "" : item.id;
+  const nextEquipped = isOwned ? (isActive ? "" : item.id) : item.id;
 
   if (!U[uid]) U[uid] = {};
   U[uid].naTokens = nextBal;
@@ -3944,6 +3954,7 @@ function openCatalogPanel() {
   closeCatalogPanel();
   const uid = S.u.uid;
   const msg = h("div", { class: "msg", role: "status" });
+  const card = h("div", { class: "catalog-card" });
 
   function draw() {
     const bal = getNaTokens(uid);
@@ -3952,39 +3963,38 @@ function openCatalogPanel() {
     ACCESSORY_CATALOG.forEach(item => {
       const owned = inv.owned.includes(item.id);
       const active = inv.equipped === item.id;
-      const btnText = !owned ? ("Satın Al (" + item.price + ")") : (active ? "Kaldır (Aktif)" : "Kuşan");
+      const tag = !owned
+        ? h("span", { class: "tag need" }, item.price + " NaToken")
+        : h("span", { class: "tag" + (active ? " active" : "") }, active ? "KUŞANILDI" : "SAHİPSİN");
+
       grid.append(
         h(
           "div",
-          { class: "acc-item" + (active ? " owned-active" : "") },
-          h("span", { class: "glyph" }, item.glyph),
-          h("div", { style: "font-weight:700" }, item.name),
-          h("div", { class: "note" }, owned ? "Sahipsin" : item.price + " NaToken"),
-          h("button", {
-            type: "button",
-            class: "btn" + (!owned || active ? " pri" : ""),
-            style: "margin-top:6px;width:100%",
+          {
+            class: "acc-item" + (active ? " owned-active" : ""),
             on: {
               click: async () => {
                 await buyOrEquipAccessory(item, msg);
                 draw();
               }
             }
-          }, btnText)
+          },
+          h("span", { class: "glyph" }, item.glyph),
+          h("div", { style: "font-weight:700" }, item.name),
+          h("div", {}, tag)
         )
       );
     });
     card.textContent = "";
     card.append(
       h("h2", {}, "Katalog — Karakter Aksesuarları"),
-      h("div", { class: "note" }, "Bakiyen: " + bal + " NaToken"),
+      h("div", { class: "note" }, "Bakiyen: " + bal + " NaToken • Bir eşyaya tıklaman yeterli: satın alır ve otomatik kuşanır."),
       grid,
       msg,
       h("button", { type: "button", class: "btn pri", style: "width:100%;margin-top:10px", on: { click: closeCatalogPanel } }, "Kapat")
     );
   }
 
-  const card = h("div", { class: "catalog-card" });
   const wrap = h("div", { id: "catalogOverlay", class: "catalog-wrap", on: { click: e => { if (e.target === wrap) closeCatalogPanel(); } } }, card);
   draw();
   document.body.append(wrap);
@@ -4045,7 +4055,6 @@ function nameTagCanvas3D(name) {
   return c;
 }
 
-// Topun yarıçapı 0.5: top merkezi y=0.5'te olmalı ki top yere (y=0) otursun.
 function makePlayerAvatar3D(T, uid, name) {
   const color = uidColor3D(uid);
   const group = new T.Group();
@@ -4079,6 +4088,82 @@ function makePlayerAvatar3D(T, uid, name) {
   return group;
 }
 
+// ---- Harita güzelleştirme: mavi gökyüzü, çim zemin, ağaçlar, kayalar, bulutlar ----
+function buildPrettyEnvironment(T, scene) {
+  scene.background = new T.Color(0x87ceeb);
+  scene.fog = new T.Fog(0x9fd4f0, 18, 55);
+
+  scene.add(new T.HemisphereLight(0xbfe3ff, 0x3a6b3a, 1.0));
+  const sun = new T.DirectionalLight(0xfff6e0, 0.85);
+  sun.position.set(12, 20, 8);
+  scene.add(sun);
+
+  const ground = new T.Mesh(
+    new T.PlaneGeometry(90, 90, 1, 1),
+    new T.MeshStandardMaterial({ color: 0x4caf50, roughness: 1 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  const pathMat = new T.MeshStandardMaterial({ color: 0xcdbb94, roughness: 1 });
+  const path = new T.Mesh(new T.CircleGeometry(9, 32), pathMat);
+  path.rotation.x = -Math.PI / 2;
+  path.position.y = 0.01;
+  scene.add(path);
+
+  function makeTree(x, z, scale) {
+    const g = new T.Group();
+    const trunk = new T.Mesh(
+      new T.CylinderGeometry(0.18 * scale, 0.22 * scale, 1.4 * scale, 8),
+      new T.MeshStandardMaterial({ color: 0x6b4423, roughness: 1 })
+    );
+    trunk.position.y = 0.7 * scale;
+    g.add(trunk);
+    const leaves = new T.Mesh(
+      new T.ConeGeometry(0.95 * scale, 1.9 * scale, 10),
+      new T.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.9 })
+    );
+    leaves.position.y = 1.9 * scale;
+    g.add(leaves);
+    g.position.set(x, 0, z);
+    return g;
+  }
+
+  function makeRock(x, z, scale) {
+    const rock = new T.Mesh(
+      new T.DodecahedronGeometry(0.4 * scale, 0),
+      new T.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 1, flatShading: true })
+    );
+    rock.position.set(x, 0.25 * scale, z);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    return rock;
+  }
+
+  function makeCloud(x, y, z, scale) {
+    const g = new T.Group();
+    const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.9 });
+    for (let i = 0; i < 4; i++) {
+      const puff = new T.Mesh(new T.SphereGeometry(0.6 * scale, 10, 10), mat);
+      puff.position.set((i - 1.5) * 0.55 * scale, Math.sin(i) * 0.12 * scale, 0);
+      g.add(puff);
+    }
+    g.position.set(x, y, z);
+    return g;
+  }
+
+  const treePositions = [
+    [-14, -10], [-11, 6], [-7, 14], [8, 13], [14, 7], [15, -6],
+    [9, -14], [-4, -16], [-18, 2], [18, 1], [3, 18], [-9, -9]
+  ];
+  treePositions.forEach(([x, z]) => scene.add(makeTree(x, z, 0.9 + Math.random() * 0.6)));
+
+  const rockPositions = [[5, -3], [-5, 4], [7, 7], [-8, -5], [2, 9], [-3, -11]];
+  rockPositions.forEach(([x, z]) => scene.add(makeRock(x, z, 1 + Math.random() * 0.8)));
+
+  const cloudPositions = [[-10, 9, -16], [8, 10.5, -18], [16, 11, 4], [-16, 9.5, 10], [0, 12, -22]];
+  cloudPositions.forEach(([x, y, z]) => scene.add(makeCloud(x, y, z, 1.4 + Math.random())));
+}
+
 function onPlayKeyDown(e) { playKeys[e.key.toLowerCase()] = true; }
 function onPlayKeyUp(e) { playKeys[e.key.toLowerCase()] = false; }
 
@@ -4097,7 +4182,9 @@ function closePlay3D() {
   const existing = document.getElementById("play3dOverlay");
   if (existing) existing.remove();
   playScene = null; playRenderer = null; playCamera = null; playerMeshes = {};
-  joyVec = { x: 0, y: 0 }; joyTouchId = null; lookTouchId = null; lookPitch = 0;
+  joyVec = { x: 0, y: 0 }; joyTouchId = null; lookTouchId = null;
+  camOrbit = { yaw: 0, pitch: 0.18 };
+  rightDragActive = false;
 }
 
 async function openPlay3D() {
@@ -4114,7 +4201,7 @@ async function openPlay3D() {
   const topbar = h(
     "div",
     { class: "play3d-top" },
-    h("span", {}, isTouchDevice3D ? "NAPPAG 3D Oda • Sol joystick: hareket, Sağ alan: bakış" : "NAPPAG 3D Oda • WASD/Ok: hareket, A/D: dön"),
+    h("span", {}, isTouchDevice3D ? "NAPPAG 3D Oda • Sol joystick: hareket, Sağ alan: bakış" : "NAPPAG 3D Oda • WASD/Ok: hareket, Sağ tık+sürükle: kamera"),
     h(
       "div",
       { style: "display:flex;gap:6px;flex-wrap:wrap" },
@@ -4123,11 +4210,11 @@ async function openPlay3D() {
     )
   );
   const stage = h("div", { class: "play3d-stage" });
+  const camHint = isTouchDevice3D ? null : h("div", { class: "cam-hint" }, "Sağ tık + sürükle: kamerayı döndür");
   const rotateHint = h("div", { class: "play3d-rotate-hint" }, "📱 Daha iyi bir deneyim için cihazını yatay (landscape) çevir");
-  overlay.append(topbar, stage, rotateHint);
+  overlay.append(topbar, stage, camHint, rotateHint);
   document.body.append(overlay);
 
-  // Mobilde tam ekran + yatay kilit dene (izin yoksa sessizce geç)
   if (isTouchDevice3D) {
     try {
       await overlay.requestFullscreen?.().catch(() => {});
@@ -4138,24 +4225,13 @@ async function openPlay3D() {
   }
 
   const scene = new T.Scene();
-  scene.background = new T.Color(0x0b0c10);
-  scene.fog = new T.Fog(0x0b0c10, 10, 40);
+  buildPrettyEnvironment(T, scene);
 
   const camera = new T.PerspectiveCamera(60, (stage.clientWidth || window.innerWidth) / Math.max(1, stage.clientHeight || window.innerHeight), 0.1, 100);
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.setSize(stage.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   stage.append(renderer.domElement);
-
-  scene.add(new T.HemisphereLight(0xffffff, 0x222233, 0.9));
-  const dir = new T.DirectionalLight(0xffffff, 0.6);
-  dir.position.set(5, 10, 5);
-  scene.add(dir);
-
-  const ground = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshStandardMaterial({ color: 0x20242c, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
-  scene.add(new T.GridHelper(60, 30, 0x3a4050, 0x2a2e38));
 
   const uidHashForSpawn = Array.from(S.u.uid).reduce((a, c) => a + c.charCodeAt(0), 0);
   const me = { x: ((uidHashForSpawn % 10) - 5), z: ((Math.floor(uidHashForSpawn / 10) % 10) - 5), ry: 0 };
@@ -4184,7 +4260,43 @@ async function openPlay3D() {
   window.addEventListener("keydown", onKeyEsc);
   playCleanupFns.push(() => window.removeEventListener("keydown", onKeyEsc));
 
-  // ---- Mobil kontroller: sol sanal joystick (hareket) + sağ alan (bakış/dönüş) ----
+  // ---- Masaüstü: sağ tık + sürükle ile kamera orbit ----
+  function onContextMenu(e) { e.preventDefault(); }
+  function onMouseDown(e) {
+    if (e.button === 2) {
+      rightDragActive = true;
+      rightDragLastX = e.clientX;
+      rightDragLastY = e.clientY;
+      stage.classList.add("dragging-cam");
+    }
+  }
+  function onMouseMove(e) {
+    if (!rightDragActive) return;
+    const dx = e.clientX - rightDragLastX;
+    const dy = e.clientY - rightDragLastY;
+    rightDragLastX = e.clientX;
+    rightDragLastY = e.clientY;
+    camOrbit.yaw -= dx * 0.006;
+    camOrbit.pitch = Math.max(-0.1, Math.min(0.9, camOrbit.pitch + dy * 0.004));
+  }
+  function onMouseUp(e) {
+    if (e.button === 2) {
+      rightDragActive = false;
+      stage.classList.remove("dragging-cam");
+    }
+  }
+  stage.addEventListener("contextmenu", onContextMenu);
+  stage.addEventListener("mousedown", onMouseDown);
+  window.addEventListener("mousemove", onMouseMove);
+  window.addEventListener("mouseup", onMouseUp);
+  playCleanupFns.push(() => {
+    stage.removeEventListener("contextmenu", onContextMenu);
+    stage.removeEventListener("mousedown", onMouseDown);
+    window.removeEventListener("mousemove", onMouseMove);
+    window.removeEventListener("mouseup", onMouseUp);
+  });
+
+  // ---- Mobil kontroller ----
   if (isTouchDevice3D) {
     const joyBase = h("div", { class: "joy-base" });
     const joyKnob = h("div", { class: "joy-knob" });
@@ -4208,7 +4320,6 @@ async function openPlay3D() {
       joyKnob.style.transform = "translate(0,0)";
       joyVec.x = 0; joyVec.y = 0; joyTouchId = null;
     }
-
     function onJoyStart(e) {
       const t = e.changedTouches[0];
       joyTouchId = t.identifier;
@@ -4243,7 +4354,9 @@ async function openPlay3D() {
       for (const t of e.changedTouches) {
         if (t.identifier === lookTouchId) {
           const dx = t.clientX - lastLookX;
+          const dy = t.clientY - lastLookY;
           me.ry -= dx * 0.005;
+          camOrbit.pitch = Math.max(-0.1, Math.min(0.9, camOrbit.pitch + dy * 0.004));
           lastLookX = t.clientX; lastLookY = t.clientY;
         }
       }
@@ -4304,9 +4417,12 @@ async function openPlay3D() {
     myGroup.position.set(me.x, 0, me.z);
     myGroup.rotation.y = me.ry;
 
-    camera.position.x = me.x + Math.sin(me.ry) * 4.0;
-    camera.position.z = me.z + Math.cos(me.ry) * 4.0;
-    camera.position.y = 2.1;
+    const totalAng = me.ry + camOrbit.yaw;
+    const dist = 4.0;
+    const height = 1.4 + camOrbit.pitch * 3.2;
+    camera.position.x = me.x + Math.sin(totalAng) * dist;
+    camera.position.z = me.z + Math.cos(totalAng) * dist;
+    camera.position.y = height;
     camera.lookAt(me.x, 0.7, me.z);
 
     const t = Date.now();
@@ -4327,8 +4443,19 @@ window.addEventListener("beforeunload", () => {
   if (S.u) { try { deleteDoc(doc(db, "playroom", S.u.uid)); } catch (e) {} }
 });
 
-// Nav çubuğuna dokunmadan "Oyna" butonunu her render sonrası ekler
 const _origRenderForPlay = render;
+render = function (soft) {
+  _origRenderForPlay(soft);
+  const navEl = document.querySelector("#app > div.top");
+  if (navEl && !document.getElementById("playBtn")) {
+    const playBtn = h(
+      "button",
+      { type: "button", id: "playBtn", class: "btn pri", style: "margin:0 6px 0 0", on: { click: openPlay3D } },
+      "🎮 Oyna"
+    );
+    navEl.insertBefore(playBtn, navEl.lastElementChild);
+  }
+};
 render = function (soft) {
   _origRenderForPlay(soft);
   const navEl = document.querySelector("#app > div.top");
