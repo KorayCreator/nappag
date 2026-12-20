@@ -450,11 +450,10 @@ const FB_SOURCES = [
   ["https://esm.sh/firebase@" + FB_V + "/app", "https://esm.sh/firebase@" + FB_V + "/auth", "https://esm.sh/firebase@" + FB_V + "/firestore"],
   ["https://cdn.jsdelivr.net/npm/firebase@" + FB_V + "/app/+esm", "https://cdn.jsdelivr.net/npm/firebase@" + FB_V + "/auth/+esm", "https://cdn.jsdelivr.net/npm/firebase@" + FB_V + "/firestore/+esm"]
 ];
-const withTimeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("zaman aşımı")), ms))]);
 let FBM = null;
 for (const src of FB_SOURCES) {
   try {
-    FBM = await withTimeout(Promise.all(src.map(u => import(u))), 8000);
+    FBM = await Promise.all(src.map(u => import(u)));
     break;
   } catch (e) {
     window.__nap.err = String((e && e.message) || e);
