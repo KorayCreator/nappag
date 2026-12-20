@@ -4088,80 +4088,288 @@ function makePlayerAvatar3D(T, uid, name) {
   return group;
 }
 
-// ---- Harita güzelleştirme: mavi gökyüzü, çim zemin, ağaçlar, kayalar, bulutlar ----
-function buildPrettyEnvironment(T, scene) {
-  scene.background = new T.Color(0x87ceeb);
-  scene.fog = new T.Fog(0x9fd4f0, 18, 55);
+// ---- Harita güzelleştirme: ortak, sabit tohumlu, 10x büyük dünya ----
+const WORLD_SIZE = 900, WORLD_HALF = 440;
 
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function resolveColliders(me, cols) {
+  for (const c of cols) {
+    const dx = me.x - c.x, dz = me.z - c.z, d = Math.hypot(dx, dz), m = c.r + 0.6;
+    if (d < m) {
+      if (d > 1e-4) { me.x = c.x + dx / d * m; me.z = c.z + dz / d * m; }
+      else { me.x = c.x + m; }
+    }
+  }
+}
+
+function buildPrettyEnvironment(T, scene) {
+  const rnd = mulberry32(20240607);          // SABİT tohum: herkes aynı dünyayı görür
+  const R = (a, b) => a + rnd() * (b - a);
+  const colliders = [], updaters = [], occupied = [];
+
+  scene.background = new T.Color(0x87ceeb);
+  scene.fog = new T.Fog(0xa9d8f2, 180, 620);
   scene.add(new T.HemisphereLight(0xbfe3ff, 0x3a6b3a, 1.0));
-  const sun = new T.DirectionalLight(0xfff6e0, 0.85);
-  sun.position.set(12, 20, 8);
+  const sun = new T.DirectionalLight(0xfff6e0, 0.9);
+  sun.position.set(120, 200, 80);
   scene.add(sun);
 
-  const ground = new T.Mesh(
-    new T.PlaneGeometry(90, 90, 1, 1),
-    new T.MeshStandardMaterial({ color: 0x4caf50, roughness: 1 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
+  const M = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 1 }, o || {}));
+  const tex = (w, h, draw, rx, ry) => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    draw(c.getContext("2d"), w, h);
+    const t = new T.CanvasTexture(c);
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry);
+    return t;
+  };
+  const box = (w, h, d, mat, x, y, z, parent) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); (parent || scene).add(m); return m;
+  };
+  const inst = (geo, mat, items) => {
+    const m = new T.InstancedMesh(geo, mat, items.length);
+    const d = new T.Object3D(), col = new T.Color();
+    items.forEach((it, i) => {
+      d.position.set(it.x, it.y || 0, it.z);
+      d.rotation.set(it.rx || 0, it.ry || 0, 0);
+      d.scale.set(it.sx || it.s, it.sy || it.s, it.sx || it.s);
+      d.updateMatrix(); m.setMatrixAt(i, d.matrix);
+      if (it.c) { col.set(it.c); m.setColorAt(i, col); }
+    });
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    m.frustumCulled = false;                 // r128: uzak örnekler kaybolmasın
+    scene.add(m); return m;
+  };
 
-  const pathMat = new T.MeshStandardMaterial({ color: 0xcdbb94, roughness: 1 });
-  const path = new T.Mesh(new T.CircleGeometry(9, 32), pathMat);
-  path.rotation.x = -Math.PI / 2;
-  path.position.y = 0.01;
-  scene.add(path);
-
-  function makeTree(x, z, scale) {
-    const g = new T.Group();
-    const trunk = new T.Mesh(
-      new T.CylinderGeometry(0.18 * scale, 0.22 * scale, 1.4 * scale, 8),
-      new T.MeshStandardMaterial({ color: 0x6b4423, roughness: 1 })
-    );
-    trunk.position.y = 0.7 * scale;
-    g.add(trunk);
-    const leaves = new T.Mesh(
-      new T.ConeGeometry(0.95 * scale, 1.9 * scale, 10),
-      new T.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.9 })
-    );
-    leaves.position.y = 1.9 * scale;
-    g.add(leaves);
-    g.position.set(x, 0, z);
-    return g;
-  }
-
-  function makeRock(x, z, scale) {
-    const rock = new T.Mesh(
-      new T.DodecahedronGeometry(0.4 * scale, 0),
-      new T.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 1, flatShading: true })
-    );
-    rock.position.set(x, 0.25 * scale, z);
-    rock.rotation.set(Math.random(), Math.random(), Math.random());
-    return rock;
-  }
-
-  function makeCloud(x, y, z, scale) {
-    const g = new T.Group();
-    const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.9 });
-    for (let i = 0; i < 4; i++) {
-      const puff = new T.Mesh(new T.SphereGeometry(0.6 * scale, 10, 10), mat);
-      puff.position.set((i - 1.5) * 0.55 * scale, Math.sin(i) * 0.12 * scale, 0);
-      g.add(puff);
+  // ---- dokular
+  const grassTex = tex(128, 128, (x, w, h) => {
+    x.fillStyle = "#4a9e48"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 600; i++) { x.fillStyle = rnd() < .5 ? "#3f8c3d" : "#5cb459"; x.fillRect(rnd() * w, rnd() * h, 2, 3); }
+  }, 150, 150);
+  const stoneTex = tex(128, 128, (x, w, h) => {
+    x.fillStyle = "#a2a2a8"; x.fillRect(0, 0, w, h);
+    x.strokeStyle = "#6e6e76"; x.lineWidth = 2;
+    for (let r = 0; r < 8; r++) {
+      const y = r * 16; x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke();
+      for (let c = 0; c < 4; c++) { const o = (r % 2) * 16 + c * 32; x.beginPath(); x.moveTo(o, y); x.lineTo(o, y + 16); x.stroke(); }
     }
-    g.position.set(x, y, z);
-    return g;
+  }, 4, 2);
+  const cobbleTex = tex(64, 64, (x, w, h) => {
+    x.fillStyle = "#b9a98a"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { x.fillStyle = rnd() < .5 ? "#a39373" : "#c9ba9c"; x.beginPath(); x.arc(rnd() * w, rnd() * h, 5, 0, 7); x.fill(); }
+  }, 20, 20);
+
+  const stone = M(0xffffff, { map: stoneTex });
+  const stoneDark = M(0x7c7c84);
+  const doorMat = M(0x5a3a1e);
+  const glow = M(0xffe08a, { emissive: 0xffc84a, emissiveIntensity: 0.9 });
+
+  // ---- zemin, meydan, yollar
+  const ground = new T.Mesh(new T.PlaneGeometry(WORLD_SIZE, WORLD_SIZE), M(0xffffff, { map: grassTex }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const plaza = new T.Mesh(new T.CircleGeometry(26, 40), M(0xffffff, { map: cobbleTex }));
+  plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.04; scene.add(plaza);
+  const roadMat = M(0xffffff, { map: cobbleTex });
+  const r1 = new T.Mesh(new T.PlaneGeometry(10, 520), roadMat); r1.rotation.x = -Math.PI / 2; r1.position.set(0, 0.03, 170); scene.add(r1);
+  const r1b = new T.Mesh(new T.PlaneGeometry(10, 60), roadMat); r1b.rotation.x = -Math.PI / 2; r1b.position.set(0, 0.03, -60); scene.add(r1b);
+  const r2 = new T.Mesh(new T.PlaneGeometry(880, 8), roadMat); r2.rotation.x = -Math.PI / 2; r2.position.set(0, 0.03, 0); scene.add(r2);
+
+  // ---- bölge dışlama (ağaç/ev çakışmasın)
+  const C1 = { x: 0, z: -140 }, C2 = { x: 260, z: -260 }, LAKE = { x: 190, z: 130, r: 50 }, MILL = { x: -150, z: 70 };
+  const blocked = (x, z, pad) => {
+    if (Math.abs(x - C1.x) < 58 + pad && Math.abs(z - C1.z) < 58 + pad) return true;
+    if (Math.abs(x - C2.x) < 36 + pad && Math.abs(z - C2.z) < 36 + pad) return true;
+    if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 8 + pad) return true;
+    if (Math.hypot(x - MILL.x, z - MILL.z) < 14 + pad) return true;
+    if (Math.hypot(x, z) < 30 + pad) return true;
+    if (Math.abs(x) < 8 + pad && z > -95) return true;
+    if (Math.abs(z) < 7 + pad) return true;
+    return false;
+  };
+
+  // ---- ŞATO
+  const flags = [];
+  function makeCastle(cx, cz, s, roofCol, flagCol) {
+    const g = new T.Group(); g.position.set(cx, 0, cz); g.scale.set(s, s, s); scene.add(g);
+    const addCol = (x, z, r) => colliders.push({ x: cx + x * s, z: cz + z * s, r: r * s });
+    const roofMat = M(roofCol);
+    const walls = [[0, -50, 100, 3], [50, 0, 3, 100], [-50, 0, 3, 100], [-28, 50, 44, 3], [28, 50, 44, 3]];
+    const merl = [];
+    walls.forEach(([x, z, w, d]) => {
+      box(w, 12, d, stone, x, 6, z, g);
+      box(w, 1, d + 1.2, stoneDark, x, 12.5, z, g);
+      const horiz = w > d, len = horiz ? w : d;
+      for (let t = -len / 2 + 2; t <= len / 2 - 2; t += 4) {
+        merl.push({ x: horiz ? x + t : x, z: horiz ? z : z + t, ry: horiz ? 0 : Math.PI / 2 });
+        addCol(horiz ? x + t : x, horiz ? z : z + t, 3.2);
+      }
+    });
+    const mm = new T.InstancedMesh(new T.BoxGeometry(2, 2.4, 4), stone, merl.length);
+    const dm = new T.Object3D();
+    merl.forEach((m, i) => { dm.position.set(m.x, 14.2, m.z); dm.rotation.set(0, m.ry, 0); dm.updateMatrix(); mm.setMatrixAt(i, dm.matrix); });
+    mm.frustumCulled = false; g.add(mm);
+
+    // köşe kuleleri
+    [[-50, -50], [50, -50], [-50, 50], [50, 50]].forEach(([x, z]) => {
+      const t = new T.Mesh(new T.CylinderGeometry(6.5, 7, 24, 16), stone); t.position.set(x, 12, z); g.add(t);
+      const r = new T.Mesh(new T.ConeGeometry(8.5, 11, 16), roofMat); r.position.set(x, 29.5, z); g.add(r);
+      for (let k = 0; k < 4; k++) box(1.2, 2, 0.4, glow, x + Math.cos(k * 1.57) * 6.6, 16, z + Math.sin(k * 1.57) * 6.6, g);
+      addCol(x, z, 7.5);
+    });
+
+    // ana kale (keep)
+    box(32, 30, 30, stone, 0, 15, -8, g);
+    box(34, 1.5, 32, stoneDark, 0, 30.7, -8, g);
+    for (let t = -14; t <= 14; t += 4) {
+      box(2, 2.2, 2, stone, t, 32.5, 8, g); box(2, 2.2, 2, stone, t, 32.5, -24, g);
+      box(2, 2.2, 2, stone, -16, 32.5, -8 + t, g); box(2, 2.2, 2, stone, 16, 32.5, -8 + t, g);
+    }
+    for (let r = 0; r < 3; r++) for (let c = -2; c <= 2; c++) {
+      if (r === 0 && c === 0) continue;
+      box(1.8, 3, 0.4, glow, c * 5.5, 10 + r * 7, 7.3, g);
+    }
+    box(5, 9, 0.6, doorMat, 0, 4.5, 7.4, g);
+    box(7, 1, 1.2, stoneDark, 0, 9.7, 7.6, g);
+    addCol(0, -8, 22);
+    const tw = new T.Mesh(new T.CylinderGeometry(6, 7, 34, 18), stone); tw.position.set(0, 47, -8); g.add(tw);
+    const tr = new T.Mesh(new T.ConeGeometry(8.5, 16, 18), M(0x1d4ed8)); tr.position.set(0, 72, -8); g.add(tr);
+    for (let k = 0; k < 6; k++) box(1.4, 2.4, 0.4, glow, Math.cos(k * 1.05) * 6.1, 50, -8 + Math.sin(k * 1.05) * 6.1, g);
+    const pole = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 10, 6), M(0x333333)); pole.position.set(0, 85, -8); g.add(pole);
+    const fl = new T.Mesh(new T.PlaneGeometry(7, 4), M(flagCol, { side: T.DoubleSide })); fl.position.set(3.6, 88, -8); g.add(fl); flags.push(fl);
+    // kale köşe burçları
+    [[-16, -24], [16, -24], [-16, 8], [16, 8]].forEach(([x, z]) => {
+      const t = new T.Mesh(new T.CylinderGeometry(3, 3.3, 36, 12), stone); t.position.set(x, 18, z); g.add(t);
+      const r = new T.Mesh(new T.ConeGeometry(4, 7, 12), roofMat); r.position.set(x, 39.5, z); g.add(r);
+    });
+    // kapı kemeri
+    box(3, 16, 4, stone, -7, 8, 50, g); box(3, 16, 4, stone, 7, 8, 50, g); box(17, 4, 4, stoneDark, 0, 14, 50, g);
+    for (let k = -2; k <= 2; k++) box(0.4, 5, 0.4, M(0x2b2b2b), k * 2.4, 11, 50.2, g);
+    addCol(-7.5, 50, 2.6); addCol(7.5, 50, 2.6);
+    // meşaleler
+    [-9, 9].forEach(x => { box(0.4, 3, 0.4, doorMat, x, 4, 52.6, g); const f = new T.Mesh(new T.SphereGeometry(0.7, 8, 8), glow); f.position.set(x, 6, 52.6); g.add(f); });
+    // avlu: kuyu
+    const well = new T.Mesh(new T.CylinderGeometry(2.4, 2.4, 2, 12), stone); well.position.set(20, 1, 28); g.add(well);
+    addCol(20, 28, 3);
+  }
+  makeCastle(C1.x, C1.z, 1, 0xb91c1c, 0xdc2626);
+  makeCastle(C2.x, C2.z, 0.6, 0x7e22ce, 0xfacc15);
+
+  // ---- EVLER
+  const wallCols = [0xe8d8b8, 0xd9c7a3, 0xf0e4cf, 0xc9b18a, 0xe6c9c0, 0xcfd8dc];
+  const roofCols = [0xb45309, 0x9a3412, 0x7f1d1d, 0x1e40af, 0x166534];
+  function house(x, z) {
+    const g = new T.Group();
+    const w = R(7, 11), d = R(7, 10), h = R(5, 8);
+    box(w, h, d, M(wallCols[(rnd() * wallCols.length) | 0]), 0, h / 2, 0, g);
+    const geo = new T.ConeGeometry(0.7071, 1, 4); geo.rotateY(Math.PI / 4);
+    const roof = new T.Mesh(geo, M(roofCols[(rnd() * roofCols.length) | 0]));
+    roof.scale.set(w * 1.15, h * 0.75, d * 1.15); roof.position.y = h + h * 0.375; g.add(roof);
+    box(1.8, 3.2, 0.3, doorMat, 0, 1.6, d / 2 + 0.05, g);
+    [-1, 1].forEach(sx => {
+      box(1.5, 1.6, 0.3, glow, sx * w / 3.2, h * 0.6, d / 2 + 0.05, g);
+      box(1.5, 1.6, 0.3, glow, sx * w / 3.2, h * 0.6, -d / 2 - 0.05, g);
+    });
+    box(1.2, h * 0.5, 1.2, stoneDark, w / 3, h + h * 0.4, -d / 4, g);
+    g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); scene.add(g);
+    const r = Math.max(w, d) * 0.62;
+    colliders.push({ x, z, r }); occupied.push({ x, z, r: r + 6 });
+  }
+  for (let i = 0, placed = 0; i < 400 && placed < 46; i++) {
+    const a = R(0, 6.283), rad = R(50, 190), x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+    if (blocked(x, z, 2) || occupied.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 8)) continue;
+    house(x, z); placed++;
   }
 
-  const treePositions = [
-    [-14, -10], [-11, 6], [-7, 14], [8, 13], [14, 7], [15, -6],
-    [9, -14], [-4, -16], [-18, 2], [18, 1], [3, 18], [-9, -9]
-  ];
-  treePositions.forEach(([x, z]) => scene.add(makeTree(x, z, 0.9 + Math.random() * 0.6)));
+  // ---- ÇEŞME (meydan)
+  const basin = new T.Mesh(new T.CylinderGeometry(7, 7.5, 1.6, 24), stone); basin.position.y = 0.8; scene.add(basin);
+  const water = new T.Mesh(new T.CylinderGeometry(6.2, 6.2, 1.2, 24), M(0x38bdf8, { transparent: true, opacity: 0.85 })); water.position.y = 1; scene.add(water);
+  const pil = new T.Mesh(new T.CylinderGeometry(0.8, 1.2, 5, 10), stone); pil.position.y = 3.5; scene.add(pil);
+  const top = new T.Mesh(new T.SphereGeometry(1.3, 12, 12), M(0x7dd3fc, { transparent: true, opacity: 0.9 })); top.position.y = 6.3; scene.add(top);
+  colliders.push({ x: 0, z: 0, r: 7.6 });
+  updaters.push(t => { top.position.y = 6.3 + Math.sin(t / 400) * 0.25; });
 
-  const rockPositions = [[5, -3], [-5, 4], [7, 7], [-8, -5], [2, 9], [-3, -11]];
-  rockPositions.forEach(([x, z]) => scene.add(makeRock(x, z, 1 + Math.random() * 0.8)));
+  // ---- GÖL
+  const sand = new T.Mesh(new T.CircleGeometry(LAKE.r + 7, 40), M(0xe3d3a1)); sand.rotation.x = -Math.PI / 2; sand.position.set(LAKE.x, 0.03, LAKE.z); scene.add(sand);
+  const lake = new T.Mesh(new T.CircleGeometry(LAKE.r, 40), M(0x2b8fd6, { transparent: true, opacity: 0.88, roughness: 0.2 })); lake.rotation.x = -Math.PI / 2; lake.position.set(LAKE.x, 0.07, LAKE.z); scene.add(lake);
+  for (let i = 0; i < 6; i++) {   // iskele
+    box(1, 0.3, 3, doorMat, LAKE.x - LAKE.r - 3 + i * 3, 0.5, LAKE.z, scene);
+  }
 
-  const cloudPositions = [[-10, 9, -16], [8, 10.5, -18], [16, 11, 4], [-16, 9.5, 10], [0, 12, -22]];
-  cloudPositions.forEach(([x, y, z]) => scene.add(makeCloud(x, y, z, 1.4 + Math.random())));
+  // ---- YEL DEĞİRMENİ
+  const mill = new T.Group(); mill.position.set(MILL.x, 0, MILL.z); scene.add(mill);
+  const mb = new T.Mesh(new T.CylinderGeometry(3.6, 5.4, 18, 14), M(0xe8dcc0)); mb.position.y = 9; mill.add(mb);
+  const mr = new T.Mesh(new T.ConeGeometry(4.6, 6, 14), M(0x7f1d1d)); mr.position.y = 21; mill.add(mr);
+  box(1.6, 3, 0.3, doorMat, 0, 1.5, 5.2, mill);
+  const blades = new T.Group(); blades.position.set(0, 16, 4.4); mill.add(blades);
+  for (let k = 0; k < 4; k++) {
+    const arm = new T.Group(); arm.rotation.z = k * Math.PI / 2;
+    box(0.5, 11, 0.4, doorMat, 0, 5.5, 0, arm); box(2.4, 8, 0.15, M(0xf5f0e0), 1.4, 6, 0.1, arm);
+    blades.add(arm);
+  }
+  colliders.push({ x: MILL.x, z: MILL.z, r: 5.8 });
+  updaters.push(t => { blades.rotation.z = t / 1500; });
+
+  // ---- SOKAK LAMBALARI
+  for (let z = -80; z <= 300; z += 28) [-7, 7].forEach(x => {
+    box(0.3, 5, 0.3, M(0x2b2b2b), x, 2.5, z, scene);
+    const l = new T.Mesh(new T.SphereGeometry(0.6, 8, 8), glow); l.position.set(x, 5.2, z); scene.add(l);
+  });
+
+  // ---- AĞAÇLAR, KAYALAR, ÇİÇEKLER (instanced)
+  const trees = [], rocks = [], flowers = [];
+  const leafCols = ["#2e7d32", "#388e3c", "#1b5e20", "#43a047"];
+  for (let i = 0; i < 1400 && trees.length < 650; i++) {
+    const x = R(-WORLD_HALF, WORLD_HALF), z = R(-WORLD_HALF, WORLD_HALF);
+    if (blocked(x, z, 6) || occupied.some(o => Math.hypot(o.x - x, o.z - z) < o.r)) continue;
+    trees.push({ x, z, s: R(0.9, 1.9), c: leafCols[(rnd() * 4) | 0] });
+  }
+  inst(new T.CylinderGeometry(0.35, 0.5, 4, 7), M(0x6b4423), trees.map(t => ({ x: t.x, y: 2 * t.s, z: t.z, s: t.s })));
+  inst(new T.ConeGeometry(3, 6, 9), M(0xffffff), trees.map(t => ({ x: t.x, y: 6 * t.s, z: t.z, s: t.s, c: t.c })));
+  inst(new T.ConeGeometry(2.3, 5, 9), M(0xffffff), trees.map(t => ({ x: t.x, y: 9.2 * t.s, z: t.z, s: t.s, c: t.c })));
+  for (let i = 0; i < 600 && rocks.length < 130; i++) {
+    const x = R(-WORLD_HALF, WORLD_HALF), z = R(-WORLD_HALF, WORLD_HALF);
+    if (blocked(x, z, 3)) continue;
+    rocks.push({ x, z, y: 0.4, s: R(0.8, 2.6), rx: R(0, 3), ry: R(0, 3) });
+  }
+  inst(new T.DodecahedronGeometry(0.9, 0), M(0x8a8a8a, { flatShading: true }), rocks);
+  const fc = ["#f43f5e", "#facc15", "#a855f7", "#fb923c", "#ffffff"];
+  for (let i = 0; i < 900 && flowers.length < 450; i++) {
+    const x = R(-WORLD_HALF, WORLD_HALF), z = R(-WORLD_HALF, WORLD_HALF);
+    if (blocked(x, z, 1)) continue;
+    flowers.push({ x, z, y: 0.35, s: R(0.5, 0.9), c: fc[(rnd() * 5) | 0] });
+  }
+  inst(new T.SphereGeometry(0.35, 6, 6), M(0xffffff), flowers);
+
+  // ---- DAĞLAR (halka)
+  const mts = [];
+  for (let i = 0; i < 30; i++) {
+    const a = i / 30 * 6.283 + R(-0.05, 0.05), rad = R(470, 530), h = R(90, 210), r = R(70, 130);
+    const gm = new T.Group(); gm.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad);
+    const m = new T.Mesh(new T.ConeGeometry(r, h, 7), M(0x6b7a6a, { flatShading: true })); m.position.y = h / 2; gm.add(m);
+    const sn = new T.Mesh(new T.ConeGeometry(r * 0.33, h * 0.3, 7), M(0xf8fafc, { flatShading: true })); sn.position.y = h * 0.86; gm.add(sn);
+    scene.add(gm);
+  }
+
+  // ---- BULUTLAR
+  const clouds = [], cmat = M(0xffffff, { transparent: true, opacity: 0.92 });
+  for (let i = 0; i < 40; i++) {
+    const c = new T.Group(), sc = R(2, 5);
+    for (let k = 0; k < 5; k++) { const p = new T.Mesh(new T.SphereGeometry(sc, 10, 10), cmat); p.position.set((k - 2) * sc * 0.9, Math.sin(k * 2) * sc * 0.3, R(-1, 1)); c.add(p); }
+    c.position.set(R(-500, 500), R(80, 140), R(-500, 500)); scene.add(c); clouds.push(c);
+  }
+  updaters.push(() => { clouds.forEach(c => { c.position.x += 0.03; if (c.position.x > 520) c.position.x = -520; }); });
+  updaters.push(t => { flags.forEach(f => { f.rotation.y = Math.sin(t / 300) * 0.35; }); });
+
+  return { colliders, update: t => updaters.forEach(fn => fn(t)) };
 }
 
 function onPlayKeyDown(e) { playKeys[e.key.toLowerCase()] = true; }
@@ -4201,7 +4409,7 @@ async function openPlay3D() {
   const topbar = h(
     "div",
     { class: "play3d-top" },
-    h("span", {}, isTouchDevice3D ? "NAPPAG 3D Oda • Sol joystick: hareket, Sağ alan: bakış" : "NAPPAG 3D Oda • WASD/Ok: hareket, Sağ tık+sürükle: kamera"),
+    h("span", {}, isTouchDevice3D ? "NAPPAG 3D Oda • Sol joystick: hareket, Sağ alan: bakış" : "NAPPAG 3D Oda • WASD/Ok: hareket, Shift: koş, Sağ tık+sürükle: kamera"),
     h(
       "div",
       { style: "display:flex;gap:6px;flex-wrap:wrap" },
@@ -4225,16 +4433,16 @@ async function openPlay3D() {
   }
 
   const scene = new T.Scene();
-  buildPrettyEnvironment(T, scene);
+  const world = buildPrettyEnvironment(T, scene);
 
-  const camera = new T.PerspectiveCamera(60, (stage.clientWidth || window.innerWidth) / Math.max(1, stage.clientHeight || window.innerHeight), 0.1, 100);
+  const camera = new T.PerspectiveCamera(60, (stage.clientWidth || window.innerWidth) / Math.max(1, stage.clientHeight || window.innerHeight), 0.1, 1500);
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.setSize(stage.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   stage.append(renderer.domElement);
 
   const uidHashForSpawn = Array.from(S.u.uid).reduce((a, c) => a + c.charCodeAt(0), 0);
-  const me = { x: ((uidHashForSpawn % 10) - 5), z: ((Math.floor(uidHashForSpawn / 10) % 10) - 5), ry: 0 };
+  const me = { x: ((uidHashForSpawn % 10) - 5), z: 14 + (Math.floor(uidHashForSpawn / 10) % 10), ry: 0 };
 
   const myGroup = makePlayerAvatar3D(T, S.u.uid, uname(S.u.uid));
   scene.add(myGroup);
@@ -4372,36 +4580,25 @@ async function openPlay3D() {
     lookZone.addEventListener("touchcancel", onLookEnd, { passive: true });
   }
 
+  // ---- Ortak dünya: diğer oyuncular ----
+  const remote = {};
   let lastWrite = 0;
   let lastAccSyncCheck = 0;
-  playUnsub = onSnapshot(query(collection(db, "playroom"), limit(60)), q => {
+  playUnsub = onSnapshot(query(collection(db, "playroom"), limit(100)), q => {
     const now = Date.now();
-    const seen = {};
     q.docs.forEach(d => {
-      const p = d.data();
       if (d.id === S.u.uid) return;
-      if (!p || (now - (p.t || 0)) > 15000) return;
-      seen[d.id] = true;
-      if (!playerMeshes[d.id]) {
-        const g = makePlayerAvatar3D(T, d.id, p.name || uname(d.id) || "?");
-        scene.add(g);
-        playerMeshes[d.id] = g;
-      }
-      const g = playerMeshes[d.id];
-      g.position.x += (p.x - g.position.x) * 0.25;
-      g.position.z += (p.z - g.position.z) * 0.25;
-      g.rotation.y = p.ry || 0;
-      syncAvatarAccessory(T, d.id, g);
+      const p = d.data();
+      if (!p) return;
+      const r = remote[d.id];
+      if (!r || r.t !== p.t) remote[d.id] = Object.assign({}, p, { seenAt: now });
     });
-    Object.keys(playerMeshes).forEach(id => {
-      if (id === S.u.uid) return;
-      if (!seen[id]) { scene.remove(playerMeshes[id]); delete playerMeshes[id]; }
-    });
-  }, () => {});
+    q.docChanges().forEach(ch => { if (ch.type === "removed") delete remote[ch.doc.id]; });
+  }, x => { showToast("Oyun odası bağlantı hatası: " + E(x)); });
 
   function animate() {
     playAnimReq = requestAnimationFrame(animate);
-    const speed = 0.08;
+    const speed = 0.22 * (playKeys["shift"] ? 2.5 : 1);
 
     if (playKeys["w"] || playKeys["arrowup"]) { me.x -= Math.sin(me.ry) * speed; me.z -= Math.cos(me.ry) * speed; }
     if (playKeys["s"] || playKeys["arrowdown"]) { me.x += Math.sin(me.ry) * speed; me.z += Math.cos(me.ry) * speed; }
@@ -4414,26 +4611,49 @@ async function openPlay3D() {
       me.z += (Math.cos(me.ry) * -fwd - Math.sin(me.ry) * strafe) * speed;
     }
 
+    me.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, me.x));
+    me.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, me.z));
+    resolveColliders(me, world.colliders);
+
     myGroup.position.set(me.x, 0, me.z);
     myGroup.rotation.y = me.ry;
 
     const totalAng = me.ry + camOrbit.yaw;
-    const dist = 4.0;
-    const height = 1.4 + camOrbit.pitch * 3.2;
+    const dist = 5.0;
+    const height = 1.8 + camOrbit.pitch * 4;
     camera.position.x = me.x + Math.sin(totalAng) * dist;
     camera.position.z = me.z + Math.cos(totalAng) * dist;
     camera.position.y = height;
-    camera.lookAt(me.x, 0.7, me.z);
+    camera.lookAt(me.x, 0.8, me.z);
 
     const t = Date.now();
+
+    for (const id in remote) {
+      const r = remote[id];
+      if (t - r.seenAt > 10000) { delete remote[id]; continue; }
+      let g = playerMeshes[id];
+      if (!g) {
+        g = makePlayerAvatar3D(T, id, r.name || uname(id) || "?");
+        g.position.set(r.x, 0, r.z);
+        scene.add(g); playerMeshes[id] = g;
+      }
+      g.position.x += (r.x - g.position.x) * 0.2;
+      g.position.z += (r.z - g.position.z) * 0.2;
+      g.rotation.y = r.ry || 0;
+    }
+    for (const id in playerMeshes) {
+      if (id !== S.u.uid && !remote[id]) { scene.remove(playerMeshes[id]); delete playerMeshes[id]; }
+    }
+
     if (t - lastWrite > 150 && S.u) {
       lastWrite = t;
       setDoc(doc(db, "playroom", S.u.uid), { x: me.x, z: me.z, ry: me.ry, name: uname(S.u.uid), t }).catch(() => {});
     }
     if (t - lastAccSyncCheck > 1000) {
       lastAccSyncCheck = t;
-      syncAvatarAccessory(T, S.u.uid, myGroup);
+      for (const id in playerMeshes) syncAvatarAccessory(T, id, playerMeshes[id]);
     }
+    world.update(t);
     renderer.render(scene, camera);
   }
   animate();
@@ -4456,31 +4676,6 @@ render = function (soft) {
     navEl.insertBefore(playBtn, navEl.lastElementChild);
   }
 };
-render = function (soft) {
-  _origRenderForPlay(soft);
-  const navEl = document.querySelector("#app > div.top");
-  if (navEl && !document.getElementById("playBtn")) {
-    const playBtn = h(
-      "button",
-      { type: "button", id: "playBtn", class: "btn pri", style: "margin:0 6px 0 0", on: { click: openPlay3D } },
-      "🎮 Oyna"
-    );
-    navEl.insertBefore(playBtn, navEl.lastElementChild);
-  }
-};
-render = function (soft) {
-  _origRenderForPlay(soft);
-  const navEl = document.querySelector("#app > div.top");
-  if (navEl && !document.getElementById("playBtn")) {
-    const playBtn = h(
-      "button",
-      { type: "button", id: "playBtn", class: "btn pri", style: "margin:0 6px 0 0", on: { click: openPlay3D } },
-      "🎮 Oyna"
-    );
-    navEl.insertBefore(playBtn, navEl.lastElementChild);
-  }
-};
-})().catch(function (e) {
   var a = document.getElementById("app");
   window.__nap.err = String((e && e.message) || e);
   if (a && /Yükleniyor/.test(a.textContent || "")) {
