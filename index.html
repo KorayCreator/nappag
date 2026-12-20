@@ -3786,6 +3786,238 @@ adminView = function (main) {
     main.append(nappagMintCard());
   }
 };
+// ================== 3D Oyna Modu (Yüzlü Toplar) ==================
+
+let THREE_3D = null, playScene = null, playRenderer = null, playCamera = null,
+  playAnimReq = null, playCleanupFns = [], playerMeshes = {}, playUnsub = null, playKeys = {};
+
+async function ensureThree() {
+  if (THREE_3D) return THREE_3D;
+  const sources = [
+    "https://unpkg.com/three@0.128.0/build/three.module.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js",
+    "https://esm.sh/three@0.128.0"
+  ];
+  for (const src of sources) {
+    try { THREE_3D = await import(src); return THREE_3D; } catch (e) {}
+  }
+  throw new Error("Three.js yüklenemedi");
+}
+
+function uidColor3D(uid) {
+  let hash = 0;
+  for (let i = 0; i < uid.length; i++) hash = (hash * 31 + uid.charCodeAt(i)) >>> 0;
+  return "hsl(" + (hash % 360) + ",70%,55%)";
+}
+
+function faceCanvas3D() {
+  const c = document.createElement("canvas");
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, 128, 128);
+  ctx.fillStyle = "#17181c";
+  ctx.beginPath(); ctx.arc(46, 54, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(82, 54, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#17181c";
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(64, 70, 20, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.stroke();
+  return c;
+}
+
+function nameTagCanvas3D(name) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 64;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "rgba(20,20,24,0.65)";
+  if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(4, 14, 248, 36, 10); ctx.fill(); }
+  else { ctx.fillRect(4, 14, 248, 36); }
+  ctx.fillStyle = "#fff";
+  ctx.font = "700 26px Inter, Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(String(name || "?").slice(0, 16), 128, 40);
+  return c;
+}
+
+function makePlayerAvatar3D(T, uid, name) {
+  const color = uidColor3D(uid);
+  const group = new T.Group();
+
+  const sphere = new T.Mesh(
+    new T.SphereGeometry(0.5, 24, 24),
+    new T.MeshStandardMaterial({ color: new T.Color(color), roughness: 0.5, metalness: 0.1 })
+  );
+  group.add(sphere);
+
+  const faceTex = new T.CanvasTexture(faceCanvas3D());
+  const faceSprite = new T.Sprite(new T.SpriteMaterial({ map: faceTex, transparent: true }));
+  faceSprite.scale.set(0.55, 0.55, 1);
+  faceSprite.position.set(0, 0, 0.5);
+  group.add(faceSprite);
+
+  const tagTex = new T.CanvasTexture(nameTagCanvas3D(name));
+  const tagSprite = new T.Sprite(new T.SpriteMaterial({ map: tagTex, transparent: true, depthTest: false }));
+  tagSprite.scale.set(1.1, 0.28, 1);
+  tagSprite.position.set(0, 0.95, 0);
+  group.add(tagSprite);
+
+  return group;
+}
+
+function onPlayKeyDown(e) { playKeys[e.key.toLowerCase()] = true; }
+function onPlayKeyUp(e) { playKeys[e.key.toLowerCase()] = false; }
+
+function closePlay3D() {
+  if (playAnimReq) cancelAnimationFrame(playAnimReq);
+  playAnimReq = null;
+  if (playUnsub) { try { playUnsub(); } catch (e) {} playUnsub = null; }
+  playCleanupFns.forEach(fn => { try { fn(); } catch (e) {} });
+  playCleanupFns = [];
+  document.removeEventListener("keydown", onPlayKeyDown);
+  document.removeEventListener("keyup", onPlayKeyUp);
+  if (S.u) { try { deleteDoc(doc(db, "playroom", S.u.uid)); } catch (e) {} }
+  const existing = document.getElementById("play3dOverlay");
+  if (existing) existing.remove();
+  playScene = null; playRenderer = null; playCamera = null; playerMeshes = {};
+}
+
+async function openPlay3D() {
+  if (!S.u) return;
+  closeShortsMode();
+  const T = await ensureThree().catch(e => {
+    showToast("3D ortam yüklenemedi: " + (e && e.message));
+    return null;
+  });
+  if (!T) return;
+  closePlay3D();
+
+  const overlay = h("div", { id: "play3dOverlay", style: "position:fixed;inset:0;background:#0b0c10;z-index:998;display:flex;flex-direction:column" });
+  const topbar = h(
+    "div",
+    { style: "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:#fff;font-size:13px;background:rgba(0,0,0,.35)" },
+    h("span", {}, "NAPPAG 3D Oda • WASD / Ok tuşları ile hareket, A/D ile dön"),
+    h("button", { type: "button", class: "btn pri", style: "margin:0", on: { click: closePlay3D } }, "Kapat [Esc]")
+  );
+  const stage = h("div", { style: "flex:1;position:relative" });
+  overlay.append(topbar, stage);
+  document.body.append(overlay);
+
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x0b0c10);
+  scene.fog = new T.Fog(0x0b0c10, 10, 40);
+
+  const camera = new T.PerspectiveCamera(60, (stage.clientWidth || window.innerWidth) / Math.max(1, stage.clientHeight || window.innerHeight), 0.1, 100);
+  const renderer = new T.WebGLRenderer({ antialias: true });
+  renderer.setSize(stage.clientWidth || window.innerWidth, stage.clientHeight || window.innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  stage.append(renderer.domElement);
+
+  scene.add(new T.HemisphereLight(0xffffff, 0x222233, 0.9));
+  const dir = new T.DirectionalLight(0xffffff, 0.6);
+  dir.position.set(5, 10, 5);
+  scene.add(dir);
+
+  const ground = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshStandardMaterial({ color: 0x20242c, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+  scene.add(new T.GridHelper(60, 30, 0x3a4050, 0x2a2e38));
+
+  const uidHashForSpawn = Array.from(S.u.uid).reduce((a, c) => a + c.charCodeAt(0), 0);
+  const me = { x: ((uidHashForSpawn % 10) - 5), z: ((Math.floor(uidHashForSpawn / 10) % 10) - 5), ry: 0 };
+
+  const myGroup = makePlayerAvatar3D(T, S.u.uid, uname(S.u.uid));
+  scene.add(myGroup);
+  playScene = scene; playRenderer = renderer; playCamera = camera;
+  playerMeshes = { [S.u.uid]: myGroup };
+
+  playKeys = {};
+  document.addEventListener("keydown", onPlayKeyDown);
+  document.addEventListener("keyup", onPlayKeyUp);
+
+  function onResize() {
+    const w = stage.clientWidth || window.innerWidth, hh = stage.clientHeight || window.innerHeight;
+    camera.aspect = w / Math.max(1, hh);
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, hh);
+  }
+  window.addEventListener("resize", onResize);
+  playCleanupFns.push(() => window.removeEventListener("resize", onResize));
+
+  function onKeyEsc(e) { if (e.key === "Escape") closePlay3D(); }
+  window.addEventListener("keydown", onKeyEsc);
+  playCleanupFns.push(() => window.removeEventListener("keydown", onKeyEsc));
+
+  let lastWrite = 0;
+  playUnsub = onSnapshot(query(collection(db, "playroom"), limit(60)), q => {
+    const now = Date.now();
+    const seen = {};
+    q.docs.forEach(d => {
+      const p = d.data();
+      if (d.id === S.u.uid) return;
+      if (!p || (now - (p.t || 0)) > 15000) return;
+      seen[d.id] = true;
+      if (!playerMeshes[d.id]) {
+        const g = makePlayerAvatar3D(T, d.id, p.name || uname(d.id) || "?");
+        scene.add(g);
+        playerMeshes[d.id] = g;
+      }
+      const g = playerMeshes[d.id];
+      g.position.x += (p.x - g.position.x) * 0.25;
+      g.position.z += (p.z - g.position.z) * 0.25;
+      g.rotation.y = p.ry || 0;
+    });
+    Object.keys(playerMeshes).forEach(id => {
+      if (id === S.u.uid) return;
+      if (!seen[id]) { scene.remove(playerMeshes[id]); delete playerMeshes[id]; }
+    });
+  }, () => {});
+
+  function animate() {
+    playAnimReq = requestAnimationFrame(animate);
+    const speed = 0.08;
+    if (playKeys["w"] || playKeys["arrowup"]) { me.x -= Math.sin(me.ry) * speed; me.z -= Math.cos(me.ry) * speed; }
+    if (playKeys["s"] || playKeys["arrowdown"]) { me.x += Math.sin(me.ry) * speed; me.z += Math.cos(me.ry) * speed; }
+    if (playKeys["a"] || playKeys["arrowleft"]) { me.ry += 0.04; }
+    if (playKeys["d"] || playKeys["arrowright"]) { me.ry -= 0.04; }
+
+    myGroup.position.set(me.x, 0, me.z);
+    myGroup.rotation.y = me.ry;
+
+    camera.position.x = me.x + Math.sin(me.ry) * 4.2;
+    camera.position.z = me.z + Math.cos(me.ry) * 4.2;
+    camera.position.y = 2.4;
+    camera.lookAt(me.x, 0.6, me.z);
+
+    const t = Date.now();
+    if (t - lastWrite > 150 && S.u) {
+      lastWrite = t;
+      setDoc(doc(db, "playroom", S.u.uid), { x: me.x, z: me.z, ry: me.ry, name: uname(S.u.uid), t }).catch(() => {});
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+window.addEventListener("beforeunload", () => {
+  if (S.u) { try { deleteDoc(doc(db, "playroom", S.u.uid)); } catch (e) {} }
+});
+
+// Nav çubuğuna dokunmadan "Oyna" butonunu her render sonrası ekler
+const _origRenderForPlay = render;
+render = function (soft) {
+  _origRenderForPlay(soft);
+  const navEl = document.querySelector("#app > div.top");
+  if (navEl && !document.getElementById("playBtn")) {
+    const playBtn = h(
+      "button",
+      { type: "button", id: "playBtn", class: "btn pri", style: "margin:0 6px 0 0", on: { click: openPlay3D } },
+      "🎮 Oyna"
+    );
+    navEl.insertBefore(playBtn, navEl.lastElementChild);
+  }
+};
 })().catch(function (e) {
   var a = document.getElementById("app");
   window.__nap.err = String((e && e.message) || e);
