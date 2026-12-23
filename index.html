@@ -4862,3 +4862,174 @@ profileView = function (main) {
 </script>
 </body>
 </html>
+
+
+// ===== SERA GECESİ (en az 5 oyuncu) =====
+{
+const MIN = 5, COL = ["#ff6b5e","#5ec8ff","#ffd23f","#c792ff","#7be07b","#ff9ed2","#eee","#ff9f1c"];
+const BITKI = [[2,2],[28,2],[2,18],[28,18],[15,2],[15,18]];
+const BOS = { r:0, p:"lobi", ids:[], imp:"", dead:{}, seen:[], m:0, sec:0, msg:"" };
+let kapat = null;
+
+function ac() {
+  if (kapat || !S.u) return;
+  const uid = S.u.uid;
+  const me = { x:12+Math.random()*6, y:13, n:uname(uid), r:0, t:0, used:[], k:[], rep:0, v:null };
+  let g = BOS, others = {}, keys = {}, raf, hold = 0, cool = 0, sent = 0, sentKey = "", gKey = "", uiKey = "", end = 0, last = performance.now();
+  const cv = h("canvas", { style:"position:absolute;inset:0;width:100%;height:100%" });
+  const info = h("div", { style:"position:absolute;left:10px;top:10px;right:90px;text-shadow:0 1px 3px #000" });
+  const panel = h("div", { class:"card", style:"position:absolute;left:5%;right:5%;top:70px;margin:auto;max-height:55%;overflow:auto;text-align:center" });
+  const btn = (t, f) => h("button", { type:"button", class:"btn pri", on:{ click:f } }, t);
+  const pad = (t, code, style) => h("button", { type:"button", class:"btn", style, on:{
+    pointerdown:() => keys[code] = 1, pointerup:() => keys[code] = 0, pointerleave:() => keys[code] = 0, pointercancel:() => keys[code] = 0 } }, t);
+  const dirs = h("div", { style:"position:absolute;left:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,52px)" },
+    h("span"), pad("▲","arrowup"), h("span"), pad("◀","arrowleft"), pad("▼","arrowdown"), pad("▶","arrowright"));
+  const bW = pad("Sula (E)","e"), bK = btn("Boz (Q)", boz), bR = btn("Alarm (R)", alarm);
+  const acts = h("div", { style:"position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column" }, bW, bK, bR);
+  const box = h("div", { style:"position:fixed;inset:0;z-index:1001;background:#0e2a2b;color:#fff;touch-action:none;user-select:none" },
+    cv, info, panel, dirs, acts, h("button", { type:"button", class:"btn", style:"position:absolute;right:10px;top:10px", on:{ click:() => kapat() } }, "Çık"));
+  document.body.append(box);
+
+  const liste = () => [[uid, me], ...Object.entries(others).filter(([, p]) => Date.now() - p.at < 9000)].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const P = id => (liste().find(x => x[0] === id) || [])[1];
+  const sag = () => g.ids.filter(id => P(id) && !g.dead[id]);
+  const host = () => liste()[0][0] === uid;
+  const yakin = (x, y, d) => Math.hypot(me.x - x, me.y - y) < d;
+  const canli = () => g.p === "oyun" && g.ids.includes(uid) && !g.dead[uid];
+  const hedef = () => canli() && g.imp === uid && Date.now() > cool && sag().find(i => i !== uid && yakin(P(i).x, P(i).y, 2));
+  const ceset = () => canli() && Object.keys(g.dead).find(i => !g.seen.includes(i) && yakin(...g.dead[i], 2.5));
+  function boz() { const t = hedef(); if (t) { me.k = [...me.k, t]; cool = Date.now() + 20000; } }
+  function alarm() { if (ceset()) me.rep = g.m + 1; }
+  function basla() {
+    const ids = liste().map(x => x[0]);
+    if (ids.length >= MIN) g = { ...BOS, r:Date.now(), p:"oyun", ids, imp:ids[Math.random() * ids.length | 0] };
+  }
+  const bitir = msg => g = { ...g, p:"son", msg };
+
+  function yonet() {
+    if (g.p === "oyun") {
+      const im = P(g.imp);
+      if (im && im.r === g.r) for (const v of im.k || []) { const q = P(v); if (q && v !== g.imp && g.ids.includes(v) && !g.dead[v]) g.dead = { ...g.dead, [v]:[q.x, q.y] }; }
+      const ekip = g.ids.filter(i => i !== g.imp && P(i));
+      if (!im) bitir("Sabotajcı kaçtı, bahçıvanlar kazandı!");
+      else if (sag().filter(i => i !== g.imp).length <= 1) bitir("Sabotajcı kazandı: " + im.n);
+      else if (ekip.every(i => P(i).r === g.r && P(i).t >= 4)) bitir("Bahçıvanlar kazandı!");
+      else if (sag().some(i => P(i).r === g.r && P(i).rep === g.m + 1)) { g = { ...g, p:"toplanti", m:g.m + 1, sec:45 }; end = Date.now() + 45000; }
+    } else if (g.p === "toplanti") {
+      if (!end) end = Date.now() + g.sec * 1000;
+      g = { ...g, sec:Math.max(0, Math.ceil((end - Date.now()) / 1000)) };
+      const oy = sag().map(P).filter(p => p.r === g.r && p.v && p.v[0] === g.m);
+      if (g.sec && oy.length < sag().length) return;
+      const n = {}; oy.forEach(p => n[p.v[1]] = (n[p.v[1]] || 0) + 1);
+      const s = Object.entries(n).sort((a, b) => b[1] - a[1]);
+      const out = s[0] && (!s[1] || s[0][1] > s[1][1]) && P(s[0][0]) ? s[0][0] : null;
+      g = { ...g, p:"oyun", seen:Object.keys(g.dead), msg:"Kimse çıkarılmadı." }; end = 0;
+      if (out) {
+        g.dead = { ...g.dead, [out]:[0, 0] }; g.seen.push(out); g.msg = P(out).n + " çıkarıldı.";
+        if (out === g.imp) bitir("Sabotajcı yakalandı: " + P(out).n);
+      }
+    }
+  }
+
+  function arayuz(list) {
+    const key = JSON.stringify([g.p, g.m, g.sec, g.msg, me.v, list.map(x => x[0]), Object.keys(g.dead)]);
+    if (key === uiKey) return;
+    uiKey = key; panel.textContent = ""; panel.style.display = g.p === "oyun" ? "none" : "block";
+    if (g.p === "toplanti") {
+      panel.append(h("b", {}, "Toplantı: " + g.sec + " sn. Kim sabotajcı?"), h("br"));
+      if (canli() || (g.ids.includes(uid) && !g.dead[uid])) for (const id of [...sag(), "pas"]) {
+        const b = btn(id === "pas" ? "Pas geç" : P(id).n, () => me.v = [g.m, id]);
+        b.disabled = !!(me.v && me.v[0] === g.m); panel.append(b);
+      }
+    } else if (g.p !== "oyun") {
+      panel.append(h("h3", {}, g.p === "son" ? g.msg : "Bekleme odası"),
+        h("p", {}, list.length + " / " + MIN + " oyuncu: " + list.map(x => x[1].n).join(", ")));
+      if (host()) { const b = btn("Oyunu başlat", basla); b.disabled = list.length < MIN; panel.append(b); }
+      else panel.append(h("p", {}, "Kurucunun başlatması bekleniyor."));
+    }
+  }
+
+  function ciz(list) {
+    const W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight, c = cv.getContext("2d");
+    const z = Math.max(24, Math.min(W, H) / 16);
+    const daire = (x, y, r, renk) => { c.fillStyle = renk; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+    c.translate(W / 2 - me.x * z, H / 2 - me.y * z); c.scale(z, z);
+    for (let i = 0; i < 30; i++) for (let j = 0; j < 20; j++) { c.fillStyle = (i + j) % 2 ? "#3d6b4f" : "#447558"; c.fillRect(i, j, 1.02, 1.02); }
+    c.strokeStyle = "#bfe3d8"; c.lineWidth = .4; c.strokeRect(0, 0, 30, 20);
+    daire(15, 10, 2, "#c9c2a8"); daire(15, 10, 1.6, "#3c9fc4");
+    BITKI.forEach(([x, y], i) => {
+      daire(x, y, .8, "#c96f4a"); daire(x, y - .3, .6, "#62c96f");
+      if (g.p === "oyun" && g.imp !== uid && g.ids.includes(uid) && me.t < 4 && !me.used.includes(i)) daire(x, y - 1.3, .2, "#e9ff7a");
+    });
+    c.textAlign = "center"; c.font = "bold .6px sans-serif";
+    for (const [id, p] of list) {
+      const olu = g.dead[id] && g.p !== "son" && g.p !== "lobi";
+      if (olu && id !== uid && (g.seen.includes(id) && !g.dead[uid])) continue;
+      const [x, y] = olu && id !== uid ? g.dead[id] : [p.x, p.y];
+      const i = [...id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 8;
+      c.save(); c.translate(x, y); if (olu && id !== uid) c.rotate(1.6); if (olu) c.globalAlpha = .55;
+      c.fillStyle = COL[i]; c.fillRect(-.5, -.6, 1, 1); daire(0, -.9, .45, "#e8efe9");
+      c.fillStyle = "#11302c"; c.fillRect(-.3, -1.05, .6, .3); c.fillStyle = "#233"; c.fillRect(-.6, .35, .4, .3); c.fillRect(.2, .35, .4, .3);
+      c.restore(); c.fillStyle = "#fff"; c.fillText(p.n, x, y - 1.6);
+    }
+  }
+
+  function dongu(now) {
+    raf = requestAnimationFrame(dongu);
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (g.r !== me.r) { Object.assign(me, { r:g.r, t:0, used:[], k:[], rep:0, v:null, x:12 + Math.random() * 6, y:13 }); cool = Date.now() + 15000; }
+    if (g.p !== "toplanti") {
+      const a = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+      const b = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+      const v = 6 * dt / Math.max(1, Math.hypot(a, b));
+      me.x = Math.max(.6, Math.min(29.4, me.x + a * v)); me.y = Math.max(.8, Math.min(19.4, me.y + b * v));
+    }
+    const pl = g.p === "oyun" && g.ids.includes(uid) && g.imp !== uid && me.t < 4 ? BITKI.findIndex((p, i) => !me.used.includes(i) && yakin(p[0], p[1], 1.8)) : -1;
+    hold = pl >= 0 && keys.e ? hold + dt : 0;
+    if (hold > 2.5) { me.used.push(pl); me.t++; hold = 0; }
+    if (host()) {
+      yonet();
+      const k = JSON.stringify(g);
+      if (k !== gKey) { gKey = k; setDoc(doc(db, "sera", "oyun"), { j:k }).catch(hata); }
+    }
+    // Firestore kotası için: yalnızca değişince (en sık 350 ms) ya da 3 sn'de bir yaz
+    const data = { n:me.n, x:+me.x.toFixed(1), y:+me.y.toFixed(1), r:me.r, t:me.t, k:me.k, rep:me.rep, v:me.v };
+    const key = JSON.stringify(data), t = Date.now();
+    if (t - sent > 350 && (key !== sentKey || t - sent > 3000)) { sent = t; sentKey = key; setDoc(doc(db, "sera", uid), { ...data, at:t }).catch(hata); }
+    const list = liste();
+    bW.style.display = g.imp === uid ? "none" : ""; bK.style.display = g.imp === uid ? "" : "none";
+    bW.disabled = pl < 0; bK.disabled = !hedef(); bR.disabled = !ceset();
+    acts.style.display = g.p === "oyun" ? "flex" : "none";
+    info.textContent = g.p !== "oyun" ? "" : (!g.ids.includes(uid) ? "İzleyicisin." : g.imp === uid ? "SABOTAJCISIN: yaklaş ve boz." : "Sulama " + me.t + "/4" + (hold ? " (" + Math.round(hold * 40) + "%)" : "")) + " " + g.msg;
+    arayuz(list); ciz(list);
+  }
+
+  let uyarildi = false;
+  function hata(e) { if (!uyarildi) { uyarildi = true; showToast("Oyun bağlantısı: " + E(e)); } }
+  const tus = v => e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) { const k = e.key.toLowerCase(); keys[k] = v; if (v && k === "q") boz(); if (v && k === "r") alarm(); } };
+  const down = tus(1), up = tus(0);
+  addEventListener("keydown", down); addEventListener("keyup", up);
+  const unsub = onSnapshot(collection(db, "sera"), q => {
+    q.docs.forEach(d => {
+      const p = d.data();
+      if (d.id === "oyun") { if (!host()) { try { g = JSON.parse(p.j); gKey = p.j; end = 0; } catch (e) {} } return; }
+      if (d.id === uid) return;
+      const old = others[d.id];
+      // İlk görüşte yalnızca taze kayıtları say, sonra değişimi yerel saatle izle
+      const at = !old ? (Math.abs(Date.now() - p.at) < 10000 ? Date.now() : 0) : old.stamp !== p.at ? Date.now() : old.at;
+      others[d.id] = { ...p, stamp:p.at, at };
+    });
+    Object.keys(others).forEach(id => { if (!q.docs.some(d => d.id === id)) delete others[id]; });
+  }, hata);
+  kapat = () => {
+    cancelAnimationFrame(raf); unsub(); removeEventListener("keydown", down); removeEventListener("keyup", up);
+    deleteDoc(doc(db, "sera", uid)).catch(() => {}); box.remove(); kapat = null;
+  };
+  raf = requestAnimationFrame(dongu);
+}
+
+const giris = h("button", { type:"button", class:"btn pri", style:"position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:900;display:none", on:{ click:ac } }, "🌿 Oyuna gir (5+ kişi)");
+document.body.append(giris);
+setInterval(() => { giris.style.display = S.u ? "" : "none"; if (!S.u && kapat) kapat(); }, 1000);
+}
+// ===== SERA GECESİ SONU =====
