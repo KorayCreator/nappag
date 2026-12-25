@@ -4852,8 +4852,206 @@ profileView = function (main) {
 // ============================================================ navEl.insertBefore(playBtn, navEl.lastElementChild);
   }
 };
+
+  // ===== NAPPAG: KOZMETIK VE HEDIYE EKLENTISI =====
+// Bu blok ana script'in })().catch(function (e) { satirinin ustune eklenir.
+(function installNaCosmetics() {
+  const { runTransaction, serverTimestamp } = FBM[2];
+  const catalog = [
+    {id:"frame_gold",field:"naFrame",name:"Altın Alev",icon:"👑",price:500,css:"na-frame-gold"},
+    {id:"frame_pixel",field:"naFrame",name:"Piksel",icon:"👾",price:750,css:"na-frame-pixel"},
+    {id:"frame_rainbow",field:"naFrame",name:"Gökkuşağı",icon:"🌈",price:1500,css:"na-frame-rainbow"},
+    {id:"card_fire",field:"naTheme",name:"Ateş",icon:"🔥",price:400,css:"na-card-fire"},
+    {id:"card_ocean",field:"naTheme",name:"Okyanus",icon:"🌊",price:500,css:"na-card-ocean"},
+    {id:"card_space",field:"naTheme",name:"Uzay",icon:"🌌",price:1000,css:"na-card-space"},
+    {id:"title_night",field:"naTitle",name:"Gece Kuşu",icon:"🦉",price:200},
+    {id:"title_writer",field:"naTitle",name:"İlk Yazıcı",icon:"✍️",price:300},
+    {id:"title_legend",field:"naTitle",name:"NAPPAG Legend",icon:"⚡",price:2000}
+  ];
+  const gifts = [
+    {id:"rose",name:"Gül",icon:"🌹",price:50,reward:10},
+    {id:"fire",name:"Alev",icon:"🔥",price:100,reward:25},
+    {id:"diamond",name:"Elmas",icon:"💎",price:250,reward:75}
+  ];
+
+  const style = document.createElement("style");
+  style.textContent = `
+    .na-frame-gold{outline:3px solid #eab308;box-shadow:0 0 10px #ef4444}
+    .na-frame-pixel{border-radius:4px!important;outline:3px dashed #38bdf8;box-shadow:3px 3px #2563eb}
+    .na-frame-rainbow{outline:3px solid #ff0055;animation:naFrameCycle 3s linear infinite}
+    @keyframes naFrameCycle{0%,100%{outline-color:#ff0055}25%{outline-color:#ffaa00}50%{outline-color:#22c55e}75%{outline-color:#3b82f6}}
+    @media(prefers-reduced-motion:reduce){.na-frame-rainbow{animation:none}}
+    .na-card-fire{background-image:linear-gradient(135deg,#ef444428,transparent)!important;border-left:4px solid #ef4444!important}
+    .na-card-ocean{background-image:linear-gradient(135deg,#0ea5e930,transparent)!important;border-left:4px solid #38bdf8!important}
+    .na-card-space{background-image:radial-gradient(#a855f750 1px,transparent 1px)!important;background-size:12px 12px!important;border-left:4px solid #a855f7!important}
+    .na-motto{display:inline-block;background:#6d28d9;color:#fff;font-size:11px;font-weight:bold;border-radius:6px;padding:3px 6px;margin:3px}
+    .na-shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+    .na-shop-item{border:1px solid var(--line,#8887);border-radius:9px;padding:12px;display:flex;flex-direction:column;gap:7px}
+    .na-preview{display:flex;align-items:center;justify-content:center;min-height:66px;border-radius:8px}
+    .na-gifts{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+    .na-gift-chip{border:1px solid var(--line,#8887);border-radius:12px;padding:4px 8px;font-size:12px}
+    .na-gift-picker{max-width:100%;padding:5px;border-radius:5px}
+  `;
+  document.head.append(style);
+
+  const owned = p => Array.isArray(p?.naCosmeticsOwned) ? p.naCosmeticsOwned : [];
+  const balance = p => Number.isSafeInteger(p?.naTokens) && p.naTokens >= 0 ? p.naTokens : 0;
+  const selected = (uid,field) => {
+    const p=U[uid] || {};
+    return catalog.find(x => x.field===field && p[field]===x.id && owned(p).includes(x.id));
+  };
+  const titleNode = item => h("span",{class:"na-motto"},item.icon+" "+item.name);
+  let purchasing = false;
+  let sending = false;
+
+  // Avatar cercevesi
+  const originalAvatar = avEl;
+  avEl = function(uid,sz) {
+    const el=originalAvatar(uid,sz);
+    const item=selected(uid,"naFrame");
+    if(item) el.classList.add(item.css);
+    return el;
+  };
+
+  // Profil unvani
+  const originalProfile = profileView;
+  profileView = function(main) {
+    originalProfile(main);
+    const uid=S.arg || S.u?.uid;
+    const item=selected(uid,"naTitle");
+    const name=main.querySelector(".card.w .row .meta");
+    if(item && name) name.append(titleNode(item));
+  };
+
+  async function purchase(item) {
+    const uid=S.u?.uid;
+    if(!uid) throw Error("Oturum açmalısın.");
+    const userRef=doc(db,"users",uid);
+    await runTransaction(db,async tx=>{
+      const snap=await tx.get(userRef);
+      if(!snap.exists()) throw Error("Profil bulunamadı.");
+      const p=snap.data();
+      const has=owned(p).includes(item.id);
+      const cost=has?0:item.price;
+      if(balance(p)<cost) throw Error("Yetersiz NaToken.");
+      tx.update(userRef,{
+        naTokens:balance(p)-cost,
+        naCosmeticsOwned:has?owned(p):[...owned(p),item.id],
+        naCosmeticLast:item.id,
+        [item.field]:p[item.field]===item.id?"":item.id
+      });
+    });
+  }
+
+  // Var olan Shop sayfasina ek kategori
+  const originalShop=shopView;
+  shopView=function(main) {
+    originalShop(main);
+    const uid=S.u.uid;
+    const p=U[uid]||{};
+    const grid=h("div",{class:"na-shop-grid"});
+    const status=h("div",{class:"msg",role:"status"});
+    const section=h("div",{class:"card w"},
+      h("h2",{},"Özel Kozmetikler"),
+      h("p",{class:"note"},"Çerçeveler, gönderi temaları ve unvanlar."),
+      status,grid);
+    for(const item of catalog) {
+      const has=owned(p).includes(item.id);
+      const equipped=has&&p[item.field]===item.id;
+      const preview=h("div",{class:"na-preview"});
+      if(item.field==="naFrame") {
+        const example=originalAvatar(uid,44);
+        example.classList.add(item.css);
+        preview.append(example);
+      } else if(item.field==="naTheme") {
+        preview.classList.add(item.css);
+        preview.append(h("b",{},"NAPPAG"));
+      } else preview.append(titleNode(item));
+      const btn=h("button",{type:"button",class:"btn pri"},equipped?"Çıkar":has?"Kuşan":"Satın al · "+item.price+" NT");
+      btn.addEventListener("click",async()=>{
+        if(purchasing)return;
+        purchasing=true;btn.disabled=true;
+        try{
+          if(!has&&!confirm(item.name+" için "+item.price+" NaToken harcansın mı?"))return;
+          await purchase(item);
+          showToast("Kozmetik güncellendi!");
+        }catch(e){status.textContent=E(e);}
+        finally{purchasing=false;btn.disabled=false;}
+      });
+      grid.append(h("div",{class:"na-shop-item"},preview,h("b",{},item.name),btn));
+    }
+    main.append(section);
+  };
+
+  // Hediye: iki bakiye, sayac ve kayit tek transaction.
+  async function sendGift(pid,item) {
+    const from=S.u?.uid;
+    if(!from)throw Error("Oturum açmalısın.");
+    const postRef=doc(db,"posts",pid);
+    const senderRef=doc(db,"users",from);
+    const giftRef=doc(collection(db,"na_gifts"));
+    await runTransaction(db,async tx=>{
+      const postSnap=await tx.get(postRef);
+      if(!postSnap.exists())throw Error("Gönderi bulunamadı.");
+      const post=postSnap.data();
+      const to=post.uid;
+      if(!to||to===from)throw Error("Kendine hediye gönderemezsin.");
+      const recipientRef=doc(db,"users",to);
+      const [a,b]=await Promise.all([tx.get(senderRef),tx.get(recipientRef)]);
+      if(!a.exists()||!b.exists())throw Error("Kullanıcı bulunamadı.");
+      if(a.data().banned||b.data().banned)throw Error("Hediye gönderilemiyor.");
+      if(balance(a.data())<item.price)throw Error("Yetersiz NaToken.");
+      const counts={...(post.naGiftCounts||{})};
+      counts[item.id]=(counts[item.id]||0)+1;
+      tx.set(giftRef,{from,to,postId:pid,kind:item.id,price:item.price,reward:item.reward,t:serverTimestamp()});
+      tx.update(senderRef,{naTokens:balance(a.data())-item.price,lastNaGift:giftRef.id});
+      tx.update(recipientRef,{naTokens:balance(b.data())+item.reward,lastNaGift:giftRef.id});
+      tx.update(postRef,{naGiftCounts:counts,lastNaGift:giftRef.id});
+    });
+  }
+
+  // Gonderi temasi, unvan ve hediye butonu
+  const originalPost=postEl;
+  postEl=function(id,p,isOp,onNo,opts={}) {
+    const el=originalPost(id,p,isOp,onNo,opts);
+    const theme=selected(p.uid,"naTheme");
+    if(theme)el.classList.add(theme.css);
+    const title=selected(p.uid,"naTitle");
+    const meta=el.querySelector(".meta");
+    if(title&&meta)meta.append(titleNode(title));
+    // Hediyeler ana akis ve ana akistaki videolarda.
+    if(!isOp||(opts.collectionName||"posts")!=="posts")return el;
+    const bar=h("div",{class:"na-gifts"});
+    for(const item of gifts) {
+      const n=p.naGiftCounts?.[item.id];
+      if(Number.isSafeInteger(n)&&n>0)
+        bar.append(h("span",{class:"na-gift-chip"},item.icon+" "+n));
+    }
+    if(S.u?.uid&&S.u.uid!==p.uid) {
+      const select=h("select",{class:"na-gift-picker","aria-label":"Hediye seç"},
+        gifts.map(item=>h("option",{value:item.id},item.icon+" "+item.name+" · "+item.price+" NT")));
+      const btn=h("button",{type:"button",class:"btn"},"🎁 Hediye gönder");
+      const status=h("span",{role:"status"});
+      btn.addEventListener("click",async()=>{
+        if(sending)return;
+        const item=gifts.find(x=>x.id===select.value);
+        if(!item||!confirm(item.name+" gönderilsin mi? "+item.price+" NT harcanır, "+item.reward+" NT alıcıya gider."))return;
+        sending=true;btn.disabled=true;
+        try{
+          await sendGift(id,item);
+          showToast("Hediye gönderildi!");
+        }catch(e){status.textContent=E(e);}
+        finally{sending=false;btn.disabled=false;}
+      });
+      bar.append(select,btn,status);
+    }
+    if(bar.childNodes.length)el.append(bar);
+    return el;
+  };
+})();
+// ===== NAPPAG EKLENTISI SONU =====
 })().catch(function (e) {
-  var a = document.getElementById("app");
+ var a = document.getElementById("app");
   window.__nap.err = String((e && e.message) || e);
   if (a && /Yükleniyor/.test(a.textContent || "")) {
     a.innerHTML = '<div style="max-width:460px;margin:60px auto;padding:0 16px;text-align:center;font:15px/1.6 sans-serif"><p><b>Site yüklenemedi.</b> (sürüm 5)</p><p>' + window.__nap.err + '</p><p><a href="javascript:location.reload()">Yeniden dene</a></p></div>';
