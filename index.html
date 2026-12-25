@@ -5308,6 +5308,615 @@ profileView = function (main) {
     else card.prepend(panel);
   };
 })();
+
+
+  // ===== NAPPAG SIGNAL: OYUN PORTALI VE CEVRIMICI SOSYAL CIKARIM =====
+// Ana script'in SON })().catch(function (e) { satirinin hemen ustune bir kez ekle.
+(function installNappagSignal(siteFollows){
+"use strict";
+const F = FBM[2];
+const ROOMS="signal_rooms", MAX=15, MIN=4, WORLD={w:1400,h:900};
+const now=()=>Date.now(), clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const nameOf=id=>String(U[id]?.name||id.slice(0,6)).slice(0,20);
+const cleanText=s=>String(s||"").trim().slice(0,180);
+const modeNames={signal:"Sinyal Krizi",hide:"Işık Avı",practice:"Antrenman"};
+// Tamamı özgün istasyon haritaları; ortak geometrik motor.
+const maps=[
+ {name:"Neon Arşiv",color:"#47e4ff",floor:"#13273d",walls:[[360,210,120,270],[760,560,300,105],[1080,190,100,310],[80,620,190,90]],stations:[[155,170],[680,140],[1220,125],[600,450],[1200,735],[350,755]]},
+ {name:"Yeşil Kubbe",color:"#61e39a",floor:"#17342d",walls:[[260,220,290,95],[840,180,120,330],[390,580,105,190],[1020,625,260,78]],stations:[[145,140],[670,155],[1180,125],[680,470],[1200,775],[155,760]]},
+ {name:"Kutup Kulesi",color:"#9dbfff",floor:"#182c43",walls:[[250,170,100,390],[650,210,300,90],[760,590,120,190],[1100,350,120,100]],stations:[[125,140],[510,130],[1200,160],[570,490],[1170,750],[180,750]]},
+ {name:"Günbatımı Limanı",color:"#ffd487",floor:"#392c36",walls:[[320,270,320,95],[860,165,105,280],[220,600,280,100],[960,630,280,85]],stations:[[120,130],[700,155],[1250,130],[740,470],[1230,785],[650,780]]},
+ {name:"Kristal Kanyon",color:"#d5a1ff",floor:"#302447",walls:[[340,120,105,290],[700,380,300,105],[420,640,260,90],[1120,205,105,250]],stations:[[145,160],[700,145],[1245,135],[190,500],[1215,745],[805,780]]}
+];
+const roleInfo={
+ operator:{name:"Operatör",team:"crew",desc:"İstasyon görevlerini tamamla. Özel güç: bir görev için ek katkı."},
+ analyst:{name:"Spektrum Analisti",team:"crew",desc:"Yakınındaki bir oyuncunun sinyal türünü bir kez araştır."},
+ shield:{name:"Alan Muhafızı",team:"crew",desc:"Yakınındaki ekip arkadaşına kısa süreli kalkan ver."},
+ survey:{name:"Haritacı",team:"crew",desc:"En yakın yaşayan oyuncunun konumunu öğren."},
+ repair:{name:"Devre Ustası",team:"crew",desc:"Sinyal arızasını bir kez uzaktan onar."},
+ archive:{name:"Arşivci",team:"crew",desc:"Son olay kaydını özel olarak incele."},
+ relay:{name:"Röleci",team:"crew",desc:"Tüm ekibe istasyon uyarısı gönder."},
+ pulse:{name:"Kalkan Sürücüsü",team:"crew",desc:"Kendini kısa süreliğine koru."},
+ dispatch:{name:"Koordinatör",team:"crew",desc:"Bir ek acil durum toplantısı başlat."},
+ saboteur:{name:"Parazitçi",team:"shadow",desc:"İstasyonu karıştır; yakındaki oyuncuyu oyun dışı bırak."},
+ veil:{name:"Gölge Operatörü",team:"shadow",desc:"Kısa süreliğine diğer oyuncuların haritasından kaybol."},
+ mirror:{name:"Yanıltıcı",team:"shadow",desc:"Bir süre sahte sinyal uyarısı oluştur."},
+ echo:{name:"Yankı",team:"crew",desc:"Oyun dışında kalınca istasyonu gözlemleyebilir, kalan görevlerini tamamlayabilirsin."},
+ hunter:{name:"Işık Avcısı",team:"shadow",desc:"Fener sahiplerini yakala; istasyon görevlerini engelle."},
+ runner:{name:"Fener Taşıyıcı",team:"crew",desc:"Işık düğümlerini etkinleştir ve avcıdan uzak dur."}
+};
+const css=document.createElement("style");
+css.textContent=`
+#ns-overlay{position:fixed;inset:0;z-index:2147483000;background:#08111f;color:#f1f6ff;font:15px/1.4 system-ui,-apple-system,sans-serif;overflow-y:auto;overscroll-behavior:contain;--accent:#63e7ff}
+#ns-overlay *{box-sizing:border-box}
+#ns-overlay button,#ns-overlay input,#ns-overlay select{font:inherit}
+#ns-overlay button{cursor:pointer;border:0;border-radius:11px;padding:10px 14px;font-weight:700;background:#24344d;color:#fff;min-height:43px}
+#ns-overlay button:hover{filter:brightness(1.12)}
+#ns-overlay button:disabled{opacity:.45;cursor:not-allowed}
+#ns-overlay input,#ns-overlay select{width:100%;min-width:0;background:#0c1728;color:#f2f7ff;border:1px solid #344763;padding:11px;border-radius:10px}
+#ns-overlay .ns-primary{background:#82edff;color:#071323}
+#ns-overlay .ns-danger{background:#a83a51;color:#fff}
+#ns-overlay .ns-shell{max-width:1120px;margin:0 auto;padding:15px 18px 36px}
+#ns-overlay .ns-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0 17px}
+#ns-overlay .ns-brand{font-size:18px;letter-spacing:.12em;font-weight:950}
+#ns-overlay .ns-caption{color:#9eafc8;font-size:13px}
+#ns-overlay .ns-hero{position:relative;overflow:hidden;min-height:210px;display:flex;flex-direction:column;justify-content:center;padding:24px;border-radius:20px;border:1px solid #334d70;background:radial-gradient(ellipse at 80% 45%,#4c74a947,transparent 55%),linear-gradient(125deg,#111f36,#182a52 65%,#142037)}
+#ns-overlay .ns-hero svg{position:absolute;right:15px;top:0;width:40%;height:100%;opacity:.88}
+#ns-overlay .ns-hero h1{font-size:clamp(30px,6vw,56px);letter-spacing:-.055em;line-height:1;margin:0 0 11px;color:#fff}
+#ns-overlay .ns-hero p{max-width:57%;margin:0;color:#c3d3ed}
+#ns-overlay .ns-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+#ns-overlay .ns-panel{background:#111f34;border:1px solid #293d58;padding:16px;border-radius:16px;min-width:0}
+#ns-overlay .ns-panel h2,#ns-overlay .ns-panel h3{margin:0 0 10px}
+#ns-overlay .ns-field{display:grid;gap:4px;margin:10px 0}
+#ns-overlay .ns-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#ns-overlay .ns-stack{display:grid;gap:8px}
+#ns-overlay .ns-room{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:10px;background:#0b1728;gap:8px}
+#ns-overlay .ns-status{min-height:22px;font-size:13px;color:#f5c89d}
+#ns-overlay .ns-badge{padding:5px 9px;border-radius:999px;background:#243c53;color:#baf3ff;font-size:12px;font-weight:800;white-space:nowrap}
+#ns-overlay .ns-game{display:grid;grid-template-columns:minmax(0,1fr) 275px;gap:12px;align-items:start}
+#ns-overlay .ns-canvas-wrap{position:relative;background:#050b16;border:1px solid #2a3d59;border-radius:15px;overflow:hidden}
+#ns-overlay canvas{width:100%;display:block;aspect-ratio:16/10;touch-action:none}
+#ns-overlay .ns-controls{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px;touch-action:none;user-select:none}
+#ns-overlay .ns-pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,46px);gap:5px}
+#ns-overlay .ns-pad button{padding:0;min-height:0;font-size:20px;touch-action:none}
+#ns-overlay .ns-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1}
+#ns-overlay .ns-actions button{font-size:13px;padding:8px}
+#ns-overlay .ns-chat{max-height:180px;min-height:60px;overflow:auto;background:#091423;border-radius:9px;padding:8px;font-size:13px;overflow-wrap:anywhere}
+#ns-overlay .ns-chat div{padding:4px 0;border-bottom:1px solid #223349}
+#ns-overlay .ns-modal{position:absolute;inset:0;background:#071326e0;display:flex;align-items:center;justify-content:center;padding:8px;overflow:auto}
+#ns-overlay .ns-sheet{width:min(98%,580px);max-height:95%;overflow:auto;background:#13233d;border:1px solid #476080;border-radius:14px;padding:16px;box-shadow:0 14px 55px #0008}
+#ns-overlay .ns-votes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+#ns-overlay .ns-taskpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#ns-overlay .ns-taskpad button{height:50px;font-size:18px}
+#ns-overlay .ns-swatch{width:30px;height:30px;min-height:30px;border-radius:50%;padding:0;border:3px solid transparent}
+#ns-overlay .ns-swatch.ns-selected{border-color:#fff}
+#ns-overlay .ns-small{font-size:12px;color:#a9bad2}
+@media(max-width:720px){#ns-overlay .ns-shell{padding:8px 10px 24px}#ns-overlay .ns-grid,#ns-overlay .ns-game{grid-template-columns:1fr}#ns-overlay .ns-hero{min-height:175px;padding:16px}#ns-overlay .ns-hero p{max-width:67%;font-size:13px}#ns-overlay .ns-pad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px)}#ns-overlay .ns-actions button{font-size:11px;padding:5px;min-height:42px}#ns-overlay .ns-panel{padding:12px}#ns-overlay .ns-caption{font-size:12px}}
+`;
+document.head.append(css);
+const el=(tag,attrs={},...children)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(v==null)continue;if(k==="class")n.className=v;else if(k==="style")Object.assign(n.style,v);else if(k==="click")n.addEventListener("click",v);else if(k==="text")n.textContent=v;else if(k==="disabled")n.disabled=v;else n.setAttribute(k,String(v));}for(const c of children.flat()){if(c==null)continue;n.append(c instanceof Node?c:document.createTextNode(String(c)));}return n;};
+const btn=(t,fn,cls="")=>el("button",{type:"button",class:cls,click:fn},t);
+const field=(t,node)=>el("label",{class:"ns-field"},el("span",{class:"ns-caption"},t),node);
+const option=(v,t)=>el("option",{value:v},t);
+const select=(opts)=>el("select",{},opts.map(x=>option(x[0],x[1])));
+const profileUid=()=>S.u?.uid||"";
+const roomRef=id=>F.doc(db,ROOMS,id);
+const sub=(id,col)=>F.collection(db,ROOMS,id,col);
+const playerRef=(id,uid)=>F.doc(db,ROOMS,id,"players",uid);
+const secretRef=(id,uid)=>F.doc(db,ROOMS,id,"secrets",uid);
+const actionRef=(id)=>F.doc(sub(id,"actions"));
+const palette=["#61d9ff","#ffad77","#b6a0ff","#6cf4c7","#f6dc7c","#ea89bb","#8bb0ff"];
+const getLocal=(k,d)=>{try{return JSON.parse(localStorage.getItem("ns_"+k))??d}catch{return d}};
+const setLocal=(k,v)=>{try{localStorage.setItem("ns_"+k,JSON.stringify(v))}catch{}};
+let colorIndex=clamp(Number(getLocal("color",0))||0,0,palette.length-1), outfit=getLocal("outfit","basic"), xp=Number(getLocal("xp",0))||0;
+if(!["basic","tech","halo"].includes(outfit))outfit="basic";
+let credits=Math.max(0,Number(getLocal("credits",0))||0), ownedLooks=getLocal("looks",["basic"]);
+if(!Array.isArray(ownedLooks))ownedLooks=["basic"];if(!ownedLooks.includes(outfit))outfit="basic";
+let overlay,shell,status,roomsList,screen="portal",session=null,portalUnsub=null,raf=0,keys=new Set(),touchKeys=new Map(),modal=null,gameUI=null,game=null,frameTime=0,lastSync=0,endedAward=false;
+let previousOverflow="";
+function notify(t){if(status)status.textContent=t;}
+function errorText(e){return e?.message||String(e||"İşlem başarısız.");}
+function busyButton(button,fn){button.disabled=true;Promise.resolve().then(fn).catch(e=>notify(errorText(e))).finally(()=>{button.disabled=false});}
+function stopPortalListen(){if(portalUnsub){portalUnsub();portalUnsub=null}}
+function detachGame(){if(raf)cancelAnimationFrame(raf);raf=0;keys.clear();touchKeys.clear();modal=null;gameUI=null;game=null;}
+function closeOverlay(){
+ if(!overlay)return;
+ leaveRoom();
+ stopPortalListen();detachGame();overlay.remove();overlay=null;
+ document.body.style.overflow=previousOverflow;
+}
+function openPortal(){
+ if(overlay)return;
+ if(!profileUid()){showToast("Önce NAPPAG hesabına giriş yap.");return;}
+ previousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
+ overlay=el("div",{id:"ns-overlay",role:"dialog","aria-label":"NAPPAG oyun portalı"});
+ shell=el("div",{class:"ns-shell"});overlay.append(shell);document.body.append(overlay);
+ showPortal();
+}
+function header(label,back){
+ return el("div",{class:"ns-header"},el("div",{},el("div",{class:"ns-brand"},"NAPPAG / SIGNAL"),el("div",{class:"ns-caption"},label)),el("div",{class:"ns-row"},back?btn("← Portal",back):null,btn("Kapat",closeOverlay)));
+}
+function showPortal(){
+ screen="portal";detachGame();stopPortalListen();shell.replaceChildren();
+ const uid=profileUid();
+ const hero=el("div",{class:"ns-hero"},el("h1",{},"Sinyal kesildi."),el("p",{},"Arkadaşlarınla bir istasyona katıl. Gizli sinyalleri ortaya çıkar, özgün görevleri çöz ve ekibini kurtar."));
+ // Özgün, çizgisel istasyon diyagramı; dış görsel kullanmaz.
+ hero.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 300 220" aria-hidden="true"><defs><linearGradient id="nsg"><stop stop-color="#75eaff"/><stop offset="1" stop-color="#5668ff"/></linearGradient></defs><g fill="none" stroke="url(#nsg)" stroke-width="2"><circle cx="150" cy="110" r="94" opacity=".3"/><circle cx="150" cy="110" r="72" stroke-dasharray="8 9"/><circle cx="150" cy="110" r="46"/><path d="M150 8v55m0 94v55M48 110h55m94 0h55M80 40l40 40m60 60 40 40M80 180l40-40m60-60 40-40"/><rect x="130" y="90" width="40" height="40" rx="12" fill="#152d4c" stroke="#b1f4ff"/><circle cx="150" cy="110" r="9" fill="#93fbff"/></g></svg>');
+ const gameMode=select([["signal","Sinyal Krizi"],["hide","Işık Avı"]]);
+ const mapSelect=select(maps.map((x,i)=>[i,x.name]));
+ const cap=select(Array.from({length:12},(_,i)=>[i+4,i+4+" oyuncu"]));cap.value="8";
+ const visibility=select([["public","Herkese açık"],["private","Kodla katılım"]]);
+ const create=btn("Oda oluştur",()=>busyButton(create,()=>createRoom({mode:gameMode.value,map:Number(mapSelect.value),cap:Number(cap.value),public:visibility.value==="public"})),"ns-primary");
+ const code=el("input",{placeholder:"6 haneli oda kodu",maxlength:6,autocomplete:"off"});
+ const join=btn("Odaya katıl",()=>busyButton(join,()=>joinRoom(code.value.toUpperCase().trim())),"ns-primary");
+ roomsList=el("div",{class:"ns-stack"},el("div",{class:"ns-caption"},"Açık odalar aranıyor…"));
+ status=el("div",{class:"ns-status"});
+ const colors=el("div",{class:"ns-row"});
+ function redrawColors(){colors.replaceChildren(...palette.map((c,i)=>{const b=btn("",()=>{colorIndex=i;setLocal("color",i);redrawColors()},"ns-swatch"+(i===colorIndex?" ns-selected":""));b.style.background=c;b.setAttribute("aria-label","Renk "+(i+1));return b}));}redrawColors();
+ const outfits=select([["basic","Standart"],["tech","Teknisyen • 20 oyun jetonu"],["halo","Işık Halkası • 45 oyun jetonu"]]);outfits.value=outfit;outfits.addEventListener("change",()=>{const item=outfits.value,price={basic:0,tech:20,halo:45}[item];if(!ownedLooks.includes(item)){if(credits<price){notify("Bu görünüm için "+price+" oyun jetonu gerekir.");outfits.value=outfit;return;}if(!confirm(price+" oyun jetonu kullanılsın mı?")){outfits.value=outfit;return;}credits-=price;ownedLooks.push(item);setLocal("credits",credits);setLocal("looks",ownedLooks);}outfit=item;setLocal("outfit",outfit);notify("Görünüm güncellendi. Kalan: "+credits+" jeton.");});
+ const friends=Object.keys(U).filter(id=>id!==uid&&FOLLOWS_LOCAL(uid,id)).slice(0,12);
+ const friendNames=friends.length?friends.map(nameOf).join(" • "):"Takip ettiğin kişilerin adları burada görünür.";
+ shell.append(header("Çevrimiçi oyun merkezi"),hero,status,
+  el("div",{class:"ns-grid"},
+    el("section",{class:"ns-panel"},el("h2",{},"Oda oluştur"),field("Mod",gameMode),field("Harita",mapSelect),field("Oyuncu sınırı",cap),field("Görünürlük",visibility),create),
+    el("section",{class:"ns-panel"},el("h2",{},"Oyunculara katıl"),el("p",{class:"ns-caption"},"NAPPAG kullanıcı adın: "+nameOf(uid)),field("Oda kodu",code),join,el("h3",{style:{marginTop:"15px"}},"Açık odalar"),roomsList),
+    el("section",{class:"ns-panel"},el("h2",{},"Tek başına öğren"),el("p",{class:"ns-caption"},"Görevleri, hareketi ve istasyonu dene."),btn("Antrenmana başla",()=>startPractice(Number(mapSelect.value)),"ns-primary"),el("p",{class:"ns-caption"},"Mevcut 3D oyunun da korunmuştur."),btn("3D oyun alanı",()=>{closeOverlay();openPlay3D()})),
+    el("section",{class:"ns-panel"},el("h2",{},"Karakter"),el("p",{class:"ns-caption"},"Seviye "+(1+Math.floor(xp/100))+" • "+xp+" XP • "+credits+" oyun jetonu (bu cihazda)"),colors,field("Görünüm",outfits),el("h3",{},"Arkadaşlar / takip ettiklerin"),el("p",{class:"ns-caption"},friendNames))
+  )
+ );
+ try{portalUnsub=F.onSnapshot(F.query(F.collection(db,ROOMS),F.where("public","==",true),F.limit(30)),snap=>{
+   if(screen!=="portal"||!roomsList)return;
+   const list=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.phase==="lobby"&&r.members?.length<r.capacity&&now()-Number(r.created||0)<86400000);
+   roomsList.replaceChildren(...(list.length?list.map(r=>el("div",{class:"ns-room"},el("div",{},el("b",{},r.code||r.id),el("div",{class:"ns-caption"},modeNames[r.mode]+" • "+(r.members?.length||0)+"/"+r.capacity)),btn("Katıl",()=>joinRoom(r.id).catch(e=>notify(errorText(e)))))): [el("p",{class:"ns-caption"},"Şu anda açık oyun odası yok.")]));
+ },e=>{if(roomsList)roomsList.textContent="Oda listesi açılamadı. Rules eklentisini kontrol et."});}catch(e){notify(errorText(e));}
+}
+function FOLLOWS_LOCAL(uid,id){try{return Boolean(siteFollows()[uid+"_"+id])}catch{return false}}
+function randomCode(){const bytes=new Uint8Array(6);crypto.getRandomValues(bytes);return Array.from(bytes,x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("")}
+async function createRoom(cfg){
+ if(!profileUid())throw Error("Giriş gerekli.");
+ if(!Number.isInteger(cfg.cap)||cfg.cap<MIN||cfg.cap>MAX)throw Error("Oyuncu sınırı 4–15.");
+ const uid=profileUid(),id=randomCode();
+ await F.runTransaction(db,async tx=>{
+  const ref=roomRef(id),snap=await tx.get(ref);
+  if(snap.exists())throw Error("Kod çakıştı, yeniden dene.");
+  tx.set(ref,{code:id,host:uid,public:cfg.public,mode:cfg.mode,map:cfg.map,capacity:cfg.cap,phase:"lobby",created:now(),members:[uid],round:0,alive:[],progress:0,target:0,interference:0,meeting:null,votes:{},shields:{},hidden:{},log:"Oda kuruldu.",winner:"",tasks:{},ended:0});
+ });
+ enterRoom(id);
+}
+async function joinRoom(id){
+ if(!/^[A-Z2-9]{6}$/.test(id))throw Error("Geçerli bir oda kodu gir.");
+ const uid=profileUid();
+ await F.runTransaction(db,async tx=>{
+  const ref=roomRef(id),snap=await tx.get(ref);
+  if(!snap.exists())throw Error("Oda bulunamadı.");
+  const r=snap.data(), members=r.members||[];
+  if(members.includes(uid))return;
+  if(r.phase!=="lobby")throw Error("Maç başlamış.");
+  if(members.length>=r.capacity)throw Error("Oda dolu.");
+  tx.update(ref,{members:[...members,uid]});
+ });
+ enterRoom(id);
+}
+function enterRoom(id){
+ stopPortalListen();detachGame();
+ const uid=profileUid();
+ const s={id,uid,r:null,secret:null,players:new Map(),chat:[],subs:[],hostSecrets:new Map(),processing:Promise.resolve(),busy:false,startedRound:-1,closed:false,pending:null};
+ session=s;screen="lobby";
+ shell.replaceChildren(header("Oda "+id,()=>leaveRoom(true)),el("p",{class:"ns-caption"},"Odaya bağlanılıyor…"));status=el("div",{class:"ns-status"});shell.append(status);
+ s.subs.push(F.onSnapshot(roomRef(id),snap=>{
+   if(session!==s)return;
+   if(!snap.exists()){notify("Oda kapatıldı.");leaveRoom(true);return;}
+   const prev=s.r;s.r=snap.data();
+   if(!s.r.members?.includes(uid)){notify("Odadan ayrıldın.");leaveRoom(true);return;}
+   if(s.r.host===uid&&!s.hostActionUnsub)startHostListener(s);
+   if(s.r.phase==="lobby"){if(screen!=="lobby"||!prev||JSON.stringify(prev.members)!==JSON.stringify(s.r.members))renderLobby(s);}
+   else if(screen!=="game"||s.startedRound!==s.r.round){startOnlineGame(s);}
+   else refreshGameUI(s,prev);
+ },e=>notify("Oda bağlantısı: "+errorText(e))));
+ s.subs.push(F.onSnapshot(secretRef(id,uid),snap=>{if(session===s){s.secret=snap.exists()?snap.data():null;if(screen==="game")refreshGameUI(s,null)}} ,()=>{}));
+ s.subs.push(F.onSnapshot(F.query(sub(id,"players"),F.limit(MAX)),snap=>{
+  if(session!==s)return;
+  const old=s.players,next=new Map();
+  for(const d of snap.docs){const p=d.data(),before=old.get(d.id);next.set(d.id,{...p,rx:before?.rx??p.x,ry:before?.ry??p.y});}
+  s.players=next;
+ },()=>{}));
+ s.subs.push(F.onSnapshot(F.query(sub(id,"chat"),F.orderBy("t","desc"),F.limit(40)),snap=>{
+  if(session!==s)return;s.chat=snap.docs.map(d=>d.data()).reverse();drawChat(s);
+ },()=>{}));
+}
+async function leaveRoom(back=false){
+ const s=session;session=null;detachGame();
+ if(s){s.closed=true;for(const f of s.subs)try{f()}catch{};try{s.hostActionUnsub?.()}catch{};
+   // Host çıkarsa oda sona erer. Başka üyeler kendi üyeliğini bırakabilir.
+   try{await s.pending}catch{}
+   try{await F.deleteDoc(playerRef(s.id,s.uid))}catch{}
+   try{await F.runTransaction(db,async tx=>{const ref=roomRef(s.id),snap=await tx.get(ref);if(!snap.exists())return;const r=snap.data();if(!r.members?.includes(s.uid))return;if(r.host===s.uid)tx.update(ref,{phase:"ended",winner:"closed",ended:now(),log:"Oda sahibi ayrıldı."});else tx.update(ref,{members:r.members.filter(x=>x!==s.uid)})})}catch{}
+ }
+ if(back&&overlay)showPortal();
+}
+function renderLobby(s){
+ screen="lobby";shell.replaceChildren(header("Oda kodu: "+s.id,()=>leaveRoom(true)));status=el("div",{class:"ns-status"});
+ const r=s.r,host=r.host===s.uid;
+ const members=el("div",{class:"ns-stack"},r.members.map(id=>el("div",{class:"ns-room"},el("span",{},nameOf(id)),el("span",{class:"ns-badge"},id===r.host?"Oda sahibi":"Hazır"))));
+ const start=btn("Maçı başlat",()=>busyButton(start,()=>hostStart(s)),"ns-primary");start.disabled=r.members.length<MIN;
+ const copy=btn("Kodu kopyala",async()=>{try{await navigator.clipboard.writeText(s.id);notify("Oda kodu kopyalandı.")}catch{notify("Oda kodu: "+s.id)}});
+ shell.append(status,el("div",{class:"ns-grid"},el("section",{class:"ns-panel"},el("h2",{},modeNames[r.mode]),el("p",{class:"ns-caption"},maps[r.map].name+" • "+r.members.length+"/"+r.capacity+" • "+(r.public?"Açık oda":"Özel oda")),el("div",{class:"ns-row"},copy,host?start:null),el("p",{class:"ns-small"},host?(r.members.length<MIN?"Başlamak için en az 4 oyuncu gerekli.":"Herkes hazır olduğunda başlat."):"Oda sahibinin başlatmasını bekle."),el("h3",{},"Oyuncular"),members),chatPanel(s)));
+ drawChat(s);
+}
+function chatPanel(s){
+ const log=el("div",{class:"ns-chat",id:"ns-chat-log",role:"log"});
+ const inp=el("input",{placeholder:"Mesaj yaz…",maxlength:180,autocomplete:"off"});
+ const send=btn("Gönder",async()=>{if(!["lobby","meeting","ended"].includes(s.r?.phase)){notify("Sohbet toplantılarda açılır.");return;}const body=cleanText(inp.value);if(!body)return;send.disabled=true;try{await F.addDoc(sub(s.id,"chat"),{uid:s.uid,body,t:F.serverTimestamp()});inp.value=""}catch(e){notify(errorText(e))}finally{send.disabled=false}});
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter")send.click()});
+ return el("section",{class:"ns-panel"},el("h3",{},"Oda sohbeti"),log,el("div",{class:"ns-field"},inp),send,el("p",{class:"ns-small"},"Sohbet yalnızca lobi, toplantı ve sonuç ekranında açıktır."));
+}
+function drawChat(s){const log=document.getElementById("ns-chat-log");if(!log)return;log.replaceChildren(...s.chat.map(m=>el("div",{},el("b",{},nameOf(m.uid)+": "),m.body)));log.scrollTop=log.scrollHeight}
+function shuffled(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function assignRoles(r){
+ const players=shuffled(r.members), roles={};
+ const antagonists=r.mode==="hide"?1:Math.max(1,Math.floor(players.length/5));
+ const shadows=shuffled(["saboteur","veil","mirror"]);
+ const crew=shuffled(["operator","analyst","shield","survey","repair","archive","relay","pulse","dispatch"]);
+ players.forEach((id,i)=>roles[id]=r.mode==="hide"?(i===0?"hunter":"runner"):(i<antagonists?shadows[i%shadows.length]:crew[(i-antagonists)%crew.length]));
+ return roles;
+}
+async function hostStart(s){
+ let newSecrets;
+ await F.runTransaction(db,async tx=>{
+  const rs=await tx.get(roomRef(s.id));if(!rs.exists())throw Error("Oda kapandı.");
+  const r=rs.data();
+  if(r.host!==s.uid||r.phase!=="lobby"||r.members.length<MIN)throw Error("En az 4 oyuncu gerekli.");
+  const roles=assignRoles(r),round=r.round+1;newSecrets=new Map();
+  for(const [uid,role] of Object.entries(roles)){
+   const secret={role,round,tasks:shuffled([0,1,2,3,4,5]).slice(0,3),done:[],used:false,hint:"",cooldown:0};
+   newSecrets.set(uid,secret);tx.set(secretRef(s.id,uid),secret);
+  }
+  tx.update(roomRef(s.id),{phase:"play",round,alive:[...r.members],progress:0,target:Object.values(roles).filter(x=>roleInfo[x].team==="crew").length*3,interference:0,meeting:null,votes:{},shields:{},hidden:{},log:"Sinyal görevi başladı.",winner:"",tasks:{},ended:0});
+ });
+ s.hostSecrets=newSecrets||new Map();
+}
+function startHostListener(s){
+ s.hostActionUnsub=F.onSnapshot(F.query(sub(s.id,"actions"),F.orderBy("t","asc"),F.limit(100)),snap=>{
+  snap.docChanges().filter(c=>c.type==="added").forEach(c=>{
+   s.processing=s.processing.then(async()=>{
+    if(session!==s||s.r?.host!==s.uid)return;
+    const a=c.doc.data();try{await handleAction(s,a)}catch(e){console.warn("Signal action:",e?.message)}
+    try{await F.deleteDoc(c.doc.ref)}catch{}
+   });
+  });
+ },e=>notify("Oyun olayları açılamadı: "+errorText(e)));
+}
+async function hostSecret(s,uid){
+ if(s.hostSecrets.has(uid))return s.hostSecrets.get(uid);
+ const d=await F.getDoc(secretRef(s.id,uid));
+ if(!d.exists())return null;const v=d.data();s.hostSecrets.set(uid,v);return v;
+}
+async function updateSecret(s,uid,p){
+ const old=await hostSecret(s,uid);
+ if(!old)return;s.hostSecrets.set(uid,{...old,...p});await F.updateDoc(secretRef(s.id,uid),p);
+}
+function livePlayer(s,uid){if(uid===s.uid&&game)return game.me;const p=s.players.get(uid);if(!p)return null;return p}
+function nearest(s,uid,filter=()=>true,range=170){
+ const base=livePlayer(s,uid);if(!base)return null;
+ let best=null,bestD=range;
+ for(const id of s.r.alive||[]){if(id===uid||!filter(id))continue;const p=livePlayer(s,id);if(p){const d=dist(base,p);if(d<bestD){bestD=d;best=id;}}}return best;
+}
+async function patchRoom(s,p){await F.updateDoc(roomRef(s.id),p);s.r={...s.r,...p};}
+async function checkWins(s){
+ const r=s.r;if(r.phase!=="play")return;
+ let crew=0,shadow=0;
+ for(const id of r.alive||[]){if(!r.members.includes(id))continue;const sec=await hostSecret(s,id);if(sec&&roleInfo[sec.role]?.team==="shadow")shadow++;else if(sec)crew++;}
+ let winner="";
+ if(!shadow||r.progress>=r.target&&r.target>0)winner="crew";
+ else if(!crew || (r.mode==="signal"&&shadow>=crew))winner="shadow";
+ if(winner)await patchRoom(s,{phase:"ended",winner,ended:now(),log:winner==="crew"?"İstasyon ekibi kazandı.":"Gölge ekibi kazandı."});
+}
+async function handleAction(s,a){
+ const r=s.r;if(!r||r.phase==="lobby"||r.phase==="ended"||a.round!==r.round||!r.members.includes(a.uid))return;
+ const sec=await hostSecret(s,a.uid);if(!sec||sec.round!==r.round)return;
+ const role=roleInfo[sec.role],alive=r.alive.includes(a.uid);
+ let p=livePlayer(s,a.uid);
+ if(a.uid!==s.uid && ["task","repair","tag","ability"].includes(a.type)){try{const pos=await F.getDoc(playerRef(s.id,a.uid));if(pos.exists())p=pos.data()}catch{}}
+ const map=maps[r.map];
+ if(a.type==="vote"&&r.phase==="meeting"&&alive&&!Object.hasOwn(r.votes,a.uid)){
+   if(a.target!=="skip"&&!r.alive.includes(a.target))return;
+   const votes={...r.votes,[a.uid]:a.target};await patchRoom(s,{votes});
+   if(Object.keys(votes).length>=r.alive.filter(id=>r.members.includes(id)).length)await finishMeeting(s);
+   return;
+ }
+ if(r.phase!=="play")return;
+ if(a.type==="task"&&role.team==="crew"&&p&&Number.isInteger(a.value)&&sec.tasks.includes(a.value)&&!sec.done.includes(a.value)&&dist(p,{x:map.stations[a.value][0],y:map.stations[a.value][1]})<115){
+  if(r.interference>now())return;
+  const done=[...sec.done,a.value];await updateSecret(s,a.uid,{done});
+  const contribution=sec.role==="operator"&&!sec.used?2:1;
+  if(contribution===2)await updateSecret(s,a.uid,{used:true});
+  await patchRoom(s,{progress:Math.min(r.target,r.progress+contribution),log:"Bir istasyon düğümü etkinleştirildi."});await checkWins(s);return;
+ }
+ if(!alive)return;
+ if(a.type==="meeting"&&r.mode==="signal"&&(!r.meeting||now()-r.meeting.at>25000)){
+  await patchRoom(s,{phase:"meeting",meeting:{by:a.uid,at:now(),until:now()+40000},votes:{},log:nameOf(a.uid)+" toplantı çağrısı yaptı."});return;
+ }
+ if(a.type==="repair"&&p&&r.interference>now()&&dist(p,{x:700,y:450})<130){
+  await patchRoom(s,{interference:0,log:"Sinyal onarıldı."});return;
+ }
+ if(a.type==="disrupt"&&role.team==="shadow"&&r.interference<=now()&&now()>=sec.cooldown&&r.mode==="signal"){
+  await updateSecret(s,a.uid,{cooldown:now()+18000});await patchRoom(s,{interference:now()+18000,log:"Sinyal karıştı! Merkezdeki röleyi onarın."});return;
+ }
+ if(a.type==="tag"&&role.team==="shadow"&&now()>=sec.cooldown){
+  for(const id of r.alive)await hostSecret(s,id);
+  const target=nearest(s,a.uid,id=>roleInfo[s.hostSecrets.get(id)?.role]?.team==="crew",64);
+  if(!target)return;
+  await updateSecret(s,a.uid,{cooldown:now()+8000});
+  if((r.shields[target]||0)>now()){await patchRoom(s,{log:"Bir koruma alanı darbeyi engelledi.",shields:{...r.shields,[target]:0}});return;}
+  await patchRoom(s,{alive:r.alive.filter(id=>id!==target),log:"Bir oyuncunun sinyali kesildi."});await checkWins(s);return;
+ }
+ if(a.type==="ability"&&!sec.used){
+  let changed=true,hint="";
+  switch(sec.role){
+   case "analyst":{const id=nearest(s,a.uid,()=>true,230);if(!id){hint="Yakında oyuncu yok.";changed=false;break;}const t=await hostSecret(s,id);hint=nameOf(id)+": "+(roleInfo[t?.role]?.team==="shadow"?"bozuk sinyal":"temiz sinyal");break;}
+   case "shield":{const id=nearest(s,a.uid,()=>true,220);if(!id){hint="Yakında koruyacak oyuncu yok.";changed=false;break;}await patchRoom(s,{shields:{...r.shields,[id]:now()+25000},log:"Koruma alanı etkin."});hint=nameOf(id)+" korundu.";break;}
+   case "survey":{const id=nearest(s,a.uid,()=>true,2000);const q=id&&livePlayer(s,id);hint=q?nameOf(id)+" • x "+Math.round(q.x)+" / y "+Math.round(q.y):"Konum alınamadı.";changed=!!q;break;}
+   case "repair":await patchRoom(s,{interference:0,log:"Devre uzaktan onarıldı."});break;
+   case "archive":hint=r.log||"Olay kaydı yok.";break;
+   case "relay":await patchRoom(s,{log:"Röle uyarısı: istasyon düğümlerine dönün."});break;
+   case "pulse":await patchRoom(s,{shields:{...r.shields,[a.uid]:now()+20000},log:"Kısa koruma alanı etkin."});break;
+   case "dispatch":await patchRoom(s,{phase:"meeting",meeting:{by:a.uid,at:now(),until:now()+40000},votes:{},log:"Koordinatör toplantıyı başlattı."});break;
+   case "veil":await patchRoom(s,{hidden:{...r.hidden,[a.uid]:now()+10000},log:"Bir sinyal dalgalanması algılandı."});break;
+   case "mirror":await patchRoom(s,{log:"Sahte sinyal uyarısı: batı kanadını kontrol edin."});break;
+   default:hint="Görev veya normal yetenek düğmelerini kullan.";changed=false;
+  }
+  await updateSecret(s,a.uid,{used:changed,hint});return;
+ }
+}
+async function finishMeeting(s){
+ const r=s.r;if(r.phase!=="meeting")return;
+ const counts={};for(const t of Object.values(r.votes||{}))counts[t]=(counts[t]||0)+1;
+ const rank=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+ let out=rank.length&&rank[0][0]!=="skip"&&rank[0][1]>(rank[1]?.[1]||0)?rank[0][0]:null;
+ await patchRoom(s,{phase:"play",alive:out?r.alive.filter(id=>id!==out):r.alive,log:out?nameOf(out)+" istasyondan çıkarıldı.":"Oylar eşit veya pas geçildi.",votes:{}});
+ await checkWins(s);
+}
+async function sendAction(type,extra={}){
+ const s=session;if(!s||s.closed||!s.r)return Promise.resolve();
+ if(game&&s.r.phase==="play"&&["task","repair","tag","ability"].includes(type)){try{await F.setDoc(playerRef(s.id,s.uid),{x:Math.round(game.me.x),y:Math.round(game.me.y),angle:game.me.angle,color:colorIndex,outfit,seen:F.serverTimestamp()});lastSync=now()}catch(e){notify(errorText(e));return;}}
+ return F.setDoc(actionRef(s.id),{uid:s.uid,round:s.r.round,type,target:String(extra.target||"").slice(0,128),value:Number(extra.value??-1),t:F.serverTimestamp()}).catch(e=>notify(errorText(e)));
+}
+function startPractice(map){
+ stopPortalListen();session=null;screen="game";
+ const r={map,mode:"practice",phase:"play",members:[profileUid()],alive:[profileUid()],progress:0,target:3,interference:0,log:"Üç farklı düğümü etkinleştir."};
+ game={practice:true,r,secret:{role:"operator",tasks:[0,2,4],done:[],used:false},me:{x:700,y:760,angle:0},other:new Map(),cam:{x:0,y:0},phase:"play",particles:[],started:now()};
+ buildGameUI();loopStart();
+}
+function startOnlineGame(s){
+ detachGame();screen="game";s.startedRound=s.r.round;
+ const i=Math.max(0,s.r.members.indexOf(s.uid));
+ const starts=Array.from({length:15},(_,j)=>({x:610+(j%5)*42,y:805+Math.floor(j/5)*30}));
+ let start=starts[(i+3)%starts.length];if(wallCollision(start.x,start.y,maps[s.r.map]))start={x:700,y:805};
+ game={practice:false,r:s.r,secret:s.secret,me:{...start,angle:0},cam:{x:0,y:0},particles:[],started:now()};
+ lastSync=0;endedAward=false;
+ buildGameUI();refreshGameUI(s,null);loopStart();
+}
+function buildGameUI(){
+ screen="game";shell.replaceChildren(header((game.practice?"Antrenman":("Oda "+session.id))+" • "+maps[game.r.map].name,()=>game.practice?showPortal():leaveRoom(true)));
+ status=el("div",{class:"ns-status"});shell.append(status);
+ const canvas=el("canvas",{width:960,height:600,"aria-label":"İstasyon oyun alanı"});
+ const canvasWrap=el("div",{class:"ns-canvas-wrap"},canvas);
+ const role=el("div",{class:"ns-panel"}),details=el("div",{class:"ns-panel"});
+ const pad=el("div",{class:"ns-pad"});const touch=(key,text,pos)=>{
+  const b=btn(text,()=>{});b.style.gridArea=pos;b.setAttribute("aria-label",text);
+  b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touchKeys.set(e.pointerId,key);b.style.background="#52759c"});
+  const up=e=>{touchKeys.delete(e.pointerId);b.style.background="";};
+  b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("lostpointercapture",up);return b;
+ };
+ pad.append(touch("up","↑","1 / 2"),touch("left","←","2 / 1"),touch("down","↓","2 / 2"),touch("right","→","2 / 3"));
+ const use=btn("Düğüm / E",interact,"ns-primary"),power=btn("Güç / Q",usePower),attack=btn("Parazit / R",tagOrDisrupt,"ns-danger"),meeting=btn("Toplantı / M",()=>sendAction("meeting"));
+ const actions=el("div",{class:"ns-actions"},use,power,attack,meeting);
+ const left=el("div",{},canvasWrap,el("div",{class:"ns-controls"},pad,actions),el("p",{class:"ns-small"},"WASD / ok tuşları • E: düğüm • Q: güç • R: parazit • M: toplantı"));
+ const right=el("div",{class:"ns-stack"},role,details,session?chatPanel(session):null);
+ shell.append(el("div",{class:"ns-game"},left,right));
+ gameUI={canvas,canvasWrap,ctx:canvas.getContext("2d"),role,details,use,power,attack,meeting,phase:null};
+ if(session)drawChat(session);
+ updatePanels();
+}
+function updatePanels(){
+ if(!gameUI||!game)return;
+ const r=game.r,sec=game.secret;
+ const uid=profileUid(),alive=game.practice||r.alive?.includes(uid),info=roleInfo[sec?.role]||null;
+ gameUI.role.replaceChildren(el("span",{class:"ns-badge"},alive?(info?.team==="shadow"?"GÖLGE":"EKİP"):"YANKI"),el("h2",{style:{marginTop:"8px"}},info?info.name:"Rol yükleniyor…"),el("p",{class:"ns-caption"},info?.desc||""));
+ if(sec?.hint)gameUI.role.append(el("p",{class:"ns-small"},"İpucu: "+sec.hint));
+ if(sec&&roleInfo[sec.role]?.team==="crew")gameUI.role.append(el("p",{class:"ns-caption"},"Görevlerin: "+sec.done.length+"/"+sec.tasks.length));
+ gameUI.details.replaceChildren(el("h3",{},"İstasyon durumu"),el("p",{class:"ns-caption"},"İlerleme: "+(r.progress||0)+"/"+(r.target||0)),el("progress",{max:r.target||1,value:r.progress||0,style:{width:"100%"}}),el("p",{class:"ns-caption"},"Oyuncular: "+(r.members?.length||1)+" • Aktif: "+(r.alive?.length||1)),el("p",{class:"ns-small"},r.log||""),btn("Gözetleme ekranı",showSurveillance));
+ gameUI.attack.disabled=game.practice||!alive||info?.team!=="shadow"||r.phase!=="play";
+ gameUI.attack.textContent=info?.team==="shadow"?(r.mode==="hide"?"Yakala / R":"Yakala / R"):"Gölge yetkisi";
+ gameUI.power.disabled=game.practice||!alive||!sec||sec.used||r.phase!=="play";
+ gameUI.meeting.disabled=game.practice||!alive||r.mode!=="signal"||r.phase!=="play";
+ gameUI.use.disabled=r.phase!=="play";
+}
+function refreshGameUI(s,prev){
+ if(!game||!gameUI)return;
+ game.r=s.r;game.secret=s.secret;updatePanels();drawChat(s);
+ const phase=s.r.phase;
+ if(phase==="meeting")showMeeting(s);
+ else if(phase==="ended")showEnd(s.r.winner,s.r.log);
+ else if(gameUI.phase==="meeting"||gameUI.phase==="ended"){closeModal();}
+ gameUI.phase=phase;
+}
+function openModal(content,kind){
+ if(!gameUI)return;
+ closeModal();
+ modal=el("div",{class:"ns-modal","data-kind":kind},el("div",{class:"ns-sheet"},content));gameUI.canvasWrap.append(modal);
+}
+function closeModal(){modal?.remove();modal=null}
+function showMeeting(s){
+ const r=s.r,alive=r.alive.includes(s.uid),voted=Object.hasOwn(r.votes||{},s.uid);
+ const content=el("div",{},el("h2",{},"Sinyal Konseyi"),el("p",{class:"ns-caption"},nameOf(r.meeting?.by||s.uid)+" toplantıyı başlattı. Sohbetten görüşlerini bildir."),el("p",{class:"ns-caption"},"Oy verenler: "+Object.keys(r.votes||{}).length+"/"+r.alive.length));
+ const list=el("div",{class:"ns-votes"});
+ for(const id of [...r.alive,"skip"]){const b=btn(id==="skip"?"Pas geç":nameOf(id),async()=>{b.disabled=true;await sendAction("vote",{target:id});});b.disabled=!alive||voted;list.append(b);}
+ content.append(list,el("p",{class:"ns-small",id:"ns-meeting-time"},"Süre: "+Math.max(0,Math.ceil((r.meeting.until-now())/1000))+" sn"));
+ openModal(content,"meeting");
+}
+function showEnd(winner,log){
+ if(!game)return;
+ const key=session?session.id+"_"+session.r.round:("practice_"+game.started);
+ if(winner!=="closed"&&!getLocal("award_"+key,false)){
+  const ownRole=game.secret?.role,won=game.practice||roleInfo[ownRole]?.team===winner;
+  xp+=won?40:15;credits+=won?20:5;setLocal("xp",xp);setLocal("credits",credits);setLocal("award_"+key,true);
+ }
+ openModal(el("div",{},el("h2",{},winner==="closed"?"Oda kapandı":winner==="crew"?"İstasyon kurtarıldı!":"Gölge ekibi kazandı"),el("p",{class:"ns-caption"},log||"Maç tamamlandı."),el("p",{},"Seviye "+(1+Math.floor(xp/100))+" • "+xp+" XP • "+credits+" oyun jetonu"),btn("Oyun portalına dön",()=>game.practice?showPortal():leaveRoom(true),"ns-primary")),"end");
+}
+function showSurveillance(){
+ if(!game||modal||game.r.phase!=="play")return;
+ if(game.r.interference>now()){notify("Parazit nedeniyle gözetleme kapalı.");return;}
+ if(dist(game.me,{x:700,y:450})>170){notify("Gözetleme için merkez röleye yaklaş.");return;}
+ const c=el("canvas",{width:600,height:386,style:{width:"100%",aspectRatio:"600/386"}}),g=game,m=maps[g.r.map],ctx=c.getContext("2d"),scale=600/WORLD.w;
+ ctx.fillStyle=m.floor;ctx.fillRect(0,0,600,386);
+ ctx.save();ctx.scale(scale,scale);ctx.fillStyle="#071222";for(const w of m.walls)ctx.fillRect(...w);
+ for(const q of m.stations){ctx.fillStyle=m.color;ctx.beginPath();ctx.arc(...q,10,0,Math.PI*2);ctx.fill();}
+ if(session)for(const [id,p] of session.players){if(id===session.uid||!g.r.alive.includes(id)||(g.r.hidden[id]||0)>now())continue;robot(ctx,p,palette[p.color]||palette[0],nameOf(id));}
+ robot(ctx,g.me,palette[colorIndex],"SEN");ctx.restore();
+ openModal(el("div",{},el("h2",{},"Merkez gözetleme"),el("p",{class:"ns-caption"},"Son görülen istasyon konumları"),c,btn("Kapat",closeModal)),"surveillance");
+}
+function interact(){
+ if(!game||modal||game.r.phase!=="play")return;
+ const r=game.r,sec=game.secret,p=game.me,m=maps[r.map];
+ if(!game.practice&&r.interference>now()&&dist(p,{x:700,y:450})<140){sendAction("repair");return;}
+ if(!sec){notify("Rol yükleniyor.");return;}
+ if(roleInfo[sec.role]?.team==="shadow"){notify("Gölge rolleri düğüm etkinleştiremez.");return;}
+ let best=-1,d=90;
+ m.stations.forEach((q,i)=>{if(sec.tasks.includes(i)&&!sec.done.includes(i)){const dd=dist(p,{x:q[0],y:q[1]});if(dd<d){d=dd;best=i;}}});
+ if(best<0){notify("Görev işaretinin yanına git.");return;}
+ if(!game.practice&&r.interference>now()){notify("Önce merkez röleyi onar.");return;}
+ miniTask(best);
+}
+function miniTask(station){
+ // Özgün frekans dizisi: gösterilen numaraları doğru sırada eşleştir.
+ const seq=shuffled([1,2,3,4,5,6]).slice(0,4),panel=el("div",{},el("h2",{},"Frekans eşleştirme"),el("p",{class:"ns-caption"},"Diziyi sırayla tuşla: "+seq.join(" · ")));
+ let at=0;const progress=el("p",{class:"ns-badge"},"0 / "+seq.length);
+ const grid=el("div",{class:"ns-taskpad"});
+ for(let i=1;i<=6;i++)grid.append(btn(String(i),()=>{
+  if(i!==seq[at]){at=0;progress.textContent="Yeniden dene • 0 / "+seq.length;return;}
+  at++;progress.textContent=at+" / "+seq.length;
+  if(at===seq.length){closeModal();if(game.practice){game.secret.done.push(station);game.r.progress++;updatePanels();if(game.r.progress>=game.r.target){game.r.phase="ended";showEnd("crew","Antrenman tamamlandı.");}}else sendAction("task",{value:station});}
+ }));
+ panel.append(progress,grid,btn("Vazgeç",closeModal));openModal(panel,"task");
+}
+function usePower(){
+ if(!game||game.practice||modal)return;
+ if(roleInfo[game.secret?.role]?.team==="shadow"&&game.secret.role==="saboteur"){sendAction("disrupt");return;}
+ sendAction("ability");
+}
+function tagOrDisrupt(){
+ if(!game||game.practice||modal)return;
+ sendAction("tag");
+}
+function pressed(k){return keys.has(k)||Array.from(touchKeys.values()).includes(k)}
+const keyMap={ArrowUp:"up",w:"up",W:"up",ArrowDown:"down",s:"down",S:"down",ArrowLeft:"left",a:"left",A:"left",ArrowRight:"right",d:"right",D:"right",e:"use",E:"use"," ":"use",q:"power",Q:"power",r:"tag",R:"tag",m:"meeting",M:"meeting"};
+window.addEventListener("keydown",e=>{
+ if(!overlay||screen!=="game"||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||""))return;
+ const k=keyMap[e.key];if(!k)return;e.preventDefault();if(!e.repeat){if(k==="use")interact();else if(k==="power")usePower();else if(k==="tag")tagOrDisrupt();else if(k==="meeting"&&!game.practice)sendAction("meeting");}keys.add(k);
+});
+window.addEventListener("keyup",e=>{const k=keyMap[e.key];if(k)keys.delete(k)});
+window.addEventListener("blur",()=>{keys.clear();touchKeys.clear()});
+function wallCollision(x,y,m,radius=16){
+ if(x<radius+20||y<radius+20||x>WORLD.w-radius-20||y>WORLD.h-radius-20)return true;
+ const walls=game?.r?.interference>now()?[...m.walls,[910,440,30,120]]:m.walls;
+ return walls.some(([wx,wy,w,h])=>x+radius>wx&&x-radius<wx+w&&y+radius>wy&&y-radius<wy+h);
+}
+function move(dt){
+ const g=game;if(g.r.phase!=="play"||modal)return;
+ const me=g.me,m=maps[g.r.map];
+ let vx=(pressed("right")?1:0)-(pressed("left")?1:0),vy=(pressed("down")?1:0)-(pressed("up")?1:0);
+ const mag=Math.hypot(vx,vy);if(mag){vx/=mag;vy/=mag;me.angle=Math.atan2(vy,vx);}
+ const ghost=!g.practice&&!g.r.alive.includes(profileUid());
+ const speed=ghost?245:180;
+ const nx=me.x+vx*speed*dt,ny=me.y+vy*speed*dt;
+ if(ghost||!wallCollision(nx,me.y,m))me.x=clamp(nx,36,WORLD.w-36);
+ if(ghost||!wallCollision(me.x,ny,m))me.y=clamp(ny,36,WORLD.h-36);
+}
+function loopStart(){frameTime=performance.now();if(raf)cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+function tick(t){
+ if(!game||!gameUI||!overlay)return;
+ const dt=Math.min(.05,(t-frameTime)/1000);frameTime=t;
+ if(!profileUid()){closeOverlay();return;}
+ move(dt);draw(dt);
+ if(session&&now()-lastSync>1500){
+  lastSync=now();const s=session;
+  if(!s.pending&&!document.hidden&&s.r?.phase!=="ended"){
+   const data={x:Math.round(game.me.x),y:Math.round(game.me.y),angle:game.me.angle,color:colorIndex,outfit,seen:F.serverTimestamp()};
+   s.pending=F.setDoc(playerRef(s.id,s.uid),data).catch(e=>notify("Konum: "+errorText(e))).finally(()=>{s.pending=null});
+  }
+  if(s.r?.host===s.uid&&s.r.phase==="meeting"&&now()>s.r.meeting.until&&!s.finishing){
+   s.finishing=true;s.processing=s.processing.then(()=>finishMeeting(s)).catch(()=>{}).finally(()=>{s.finishing=false});
+  }
+ }
+ if(session&&game.r.phase==="meeting"){const el=document.getElementById("ns-meeting-time");if(el)el.textContent="Süre: "+Math.max(0,Math.ceil((game.r.meeting.until-now())/1000))+" sn";}
+ raf=requestAnimationFrame(tick);
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
+function robot(ctx,p,col,label,ghost=false,shielded=false){
+ ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=ghost?.45:1;
+ ctx.shadowBlur=12;ctx.shadowColor=col;
+ ctx.fillStyle="#101d2c";roundRect(ctx,-18,-17,36,34,8);ctx.fill();
+ ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.stroke();ctx.shadowBlur=0;
+ ctx.fillStyle=col;roundRect(ctx,-11,-9,22,12,4);ctx.fill();
+ ctx.fillStyle="#081420";ctx.fillRect(-7,-5,4,4);ctx.fillRect(3,-5,4,4);
+ ctx.fillStyle="#66809d";ctx.fillRect(-14,18,9,5);ctx.fillRect(5,18,9,5);
+ ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(0,-25);ctx.stroke();ctx.fillStyle=col;ctx.fillRect(-2,-28,4,4);
+ if(p.outfit==="halo"){ctx.strokeStyle="#ffe7a0";ctx.beginPath();ctx.ellipse(0,-26,14,5,0,0,Math.PI*2);ctx.stroke();}
+ if(p.outfit==="tech"){ctx.fillStyle="#f9d37c";ctx.fillRect(-14,-20,28,5);}
+ if(shielded){ctx.strokeStyle="#8dffe4";ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);ctx.stroke();}
+ ctx.fillStyle="#ddebff";ctx.font="12px system-ui";ctx.textAlign="center";ctx.fillText(label,0,-33,95);
+ ctx.restore();
+}
+function draw(dt){
+ const g=game,m=maps[g.r.map],ctx=gameUI.ctx,c=gameUI.canvas,w=c.width,h=c.height;
+ const targetX=clamp(g.me.x-w/2,0,WORLD.w-w),targetY=clamp(g.me.y-h/2,0,WORLD.h-h);
+ g.cam.x+=(targetX-g.cam.x)*Math.min(1,dt*8);g.cam.y+=(targetY-g.cam.y)*Math.min(1,dt*8);
+ ctx.fillStyle="#070f1b";ctx.fillRect(0,0,w,h);
+ ctx.save();ctx.translate(-g.cam.x,-g.cam.y);
+ ctx.fillStyle=m.floor;roundRect(ctx,19,19,WORLD.w-38,WORLD.h-38,24);ctx.fill();ctx.strokeStyle=m.color;ctx.lineWidth=2;ctx.stroke();
+ ctx.strokeStyle="#ffffff0d";ctx.lineWidth=1;
+ for(let x=40;x<WORLD.w;x+=40){ctx.beginPath();ctx.moveTo(x,30);ctx.lineTo(x,WORLD.h-30);ctx.stroke()}
+ for(let y=40;y<WORLD.h;y+=40){ctx.beginPath();ctx.moveTo(30,y);ctx.lineTo(WORLD.w-30,y);ctx.stroke()}
+ // Haritaya özgü ışık hatları ve istasyon düğümleri.
+ for(let i=0;i<m.stations.length;i++){const q=m.stations[i];ctx.strokeStyle=m.color+"35";ctx.beginPath();ctx.moveTo(700,450);ctx.lineTo(q[0],q[1]);ctx.stroke();}
+ if(g.r.interference>now()){ctx.fillStyle="#a73a55";ctx.fillRect(910,440,30,120);ctx.fillStyle="#ffe6ef";ctx.font="10px system-ui";ctx.fillText("KİLİTLİ",900,435);}
+ for(const [x,y,ww,hh]of m.walls){ctx.fillStyle="#071222";roundRect(ctx,x,y,ww,hh,9);ctx.fill();ctx.strokeStyle=m.color+"84";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#ffffff17";ctx.fillRect(x+8,y+8,ww-16,5);}
+ const done=g.secret?.done||[],tasks=g.secret?.tasks||[];
+ m.stations.forEach((q,i)=>{const target=tasks.includes(i)&&!done.includes(i);
+ ctx.save();ctx.translate(...q);ctx.fillStyle="#0b1525";roundRect(ctx,-29,-25,58,50,10);ctx.fill();ctx.strokeStyle=done.includes(i)?"#75e9a3":target?"#ffe38b":m.color;ctx.lineWidth=target?3:1.4;ctx.stroke();ctx.fillStyle=target?"#ffe38b":m.color;ctx.fillRect(-16,-12,32,6);ctx.strokeStyle=ctx.fillStyle;ctx.beginPath();ctx.arc(0,7,8,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#dce9fb";ctx.font="11px system-ui";ctx.textAlign="center";ctx.fillText("DÜĞÜM "+(i+1),0,39);ctx.restore();});
+ ctx.fillStyle="#0b1324";roundRect(ctx,675,425,50,50,12);ctx.fill();ctx.strokeStyle=g.r.interference>now()?"#ff627a":m.color;ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#b4e9ff";ctx.font="12px system-ui";ctx.textAlign="center";ctx.fillText("RÖLE",700,492);
+ if(session){for(const [id,p]of session.players){if(id===session.uid||!game.r.members.includes(id)||(game.r.hidden[id]||0)>now())continue;
+   const seen=p.seen?.toMillis?.()||now();if(now()-seen>12000)continue;
+   p.rx+=(p.x-p.rx)*Math.min(1,dt*7);p.ry+=(p.y-p.ry)*Math.min(1,dt*7);
+   const ghost=!game.r.alive.includes(id);
+   if(ghost&&game.r.alive.includes(session.uid))continue;
+   robot(ctx,{x:p.rx,y:p.ry,outfit:p.outfit},palette[p.color]||palette[0],nameOf(id),ghost,(g.r.shields[id]||0)>now());
+ }}
+ const ghost=!g.practice&&!g.r.alive.includes(profileUid());
+ robot(ctx,{...g.me,outfit},palette[colorIndex],"SEN",ghost,(g.r.shields?.[profileUid()]||0)>now());
+ ctx.restore();
+ // Görüş alanı daralması; parazit sırasında daha kuvvetli.
+ if(!ghost){const px=g.me.x-g.cam.x,py=g.me.y-g.cam.y,rad=g.r.interference>now()?170:440;
+ const shade=ctx.createRadialGradient(px,py,rad*.5,px,py,rad);shade.addColorStop(0,"#06101b00");shade.addColorStop(1,g.r.interference>now()?"#020711e8":"#0207118c");ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);}
+ // Mini harita ve HUD.
+ ctx.fillStyle="#091827e8";roundRect(ctx,w-182,10,170,114,12);ctx.fill();ctx.strokeStyle=m.color+"80";ctx.stroke();
+ const scale=.106,ox=w-173,oy=15;
+ ctx.strokeStyle="#7290ad";ctx.strokeRect(ox,oy,WORLD.w*scale,WORLD.h*scale);
+ for(const [x,y,ww,hh]of m.walls){ctx.fillStyle="#3d5369";ctx.fillRect(ox+x*scale,oy+y*scale,ww*scale,hh*scale);}
+ ctx.fillStyle="#fde58b";m.stations.forEach(q=>ctx.fillRect(ox+q[0]*scale-2,oy+q[1]*scale-2,4,4));
+ ctx.fillStyle="#7cffff";ctx.beginPath();ctx.arc(ox+g.me.x*scale,oy+g.me.y*scale,3,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#091827df";roundRect(ctx,12,12,228,55,10);ctx.fill();ctx.fillStyle="#eaf5ff";ctx.font="bold 15px system-ui";ctx.textAlign="left";ctx.fillText(m.name,24,34);ctx.font="12px system-ui";ctx.fillStyle=m.color;ctx.fillText("SİNYAL   "+g.r.progress+"/"+g.r.target+(ghost?"    • YANKI":""),24,52);
+}
+const oldRender=render;
+render=function(soft){oldRender(soft);const top=document.querySelector("#app > div.top");if(!top||!profileUid())return;
+ let play=document.getElementById("playBtn");
+ if(!play){play=btn("🎮 Oyna",()=>openPortal());play.id="playBtn";play.className="btn pri";top.append(play);}
+ else if(!play.dataset.signalPortal){play.dataset.signalPortal="1";play.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();openPortal()},true);}
+};
+})(()=>F);
+// ===== NAPPAG SIGNAL EKLENTISI SONU =====
 // ===== NAPPAG NATOKEN BAGISI SONU =====
 // ===== NAPPAG MAVI TIK SONU =====
 // ===== NAPPAG EKLENTISI SONU =====
