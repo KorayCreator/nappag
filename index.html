@@ -5152,6 +5152,131 @@ profileView = function (main) {
     );
   };
 })();
+
+
+
+  // ===== NAPPAG: MIKTARLI NATOKEN BAGISI =====
+(function installNaDonation() {
+  const {runTransaction, serverTimestamp} = FBM[2];
+  const MAX_DONATION = 100000;
+  const safeBalance = p => Number.isSafeInteger(p?.naTokens) && p.naTokens >= 0 ? p.naTokens : 0;
+  let donationBusy = false;
+
+  async function sendNaDonation(to, amount) {
+    const from = S.u?.uid;
+    if (!from) throw Error("Oturum açmalısın.");
+    if (!to || from === to) throw Error("Kendine bağış yapamazsın.");
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_DONATION)
+      throw Error("1 ile " + MAX_DONATION + " arasında tam sayı gir.");
+
+    const senderRef = doc(db, "users", from);
+    const recipientRef = doc(db, "users", to);
+    const receiptRef = doc(collection(db, "na_donations"));
+
+    await runTransaction(db, async tx => {
+      const [a,b] = await Promise.all([
+        tx.get(senderRef),
+        tx.get(recipientRef)
+      ]);
+      if (!a.exists() || !b.exists()) throw Error("Kullanıcı bulunamadı.");
+      const sender = a.data();
+      const recipient = b.data();
+      if (sender.banned === true || recipient.banned === true)
+        throw Error("Bu hesaba bağış yapılamıyor.");
+      const aBalance = safeBalance(sender);
+      const bBalance = safeBalance(recipient);
+      if (aBalance < amount) throw Error("Yetersiz NaToken bakiyesi.");
+      if (!Number.isSafeInteger(bBalance + amount))
+        throw Error("Alıcının bakiye sınırı aşılıyor.");
+      tx.set(receiptRef, {
+        from, to, amount,
+        t: serverTimestamp()
+      });
+      tx.update(senderRef, {
+        naTokens: aBalance - amount,
+        lastNaDonation: receiptRef.id
+      });
+      tx.update(recipientRef, {
+        naTokens: bBalance + amount,
+        lastNaDonation: receiptRef.id
+      });
+    });
+  }
+
+  function donationPanel(uid) {
+    const from = S.u?.uid;
+    const input = h("input", {
+      type: "number",
+      min: "1",
+      max: String(MAX_DONATION),
+      step: "1",
+      inputmode: "numeric",
+      placeholder: "NaToken miktarı",
+      "aria-label": "Bağış miktarı",
+      style: "min-width:0;max-width:180px"
+    });
+    const status = h("div", {class:"msg",role:"status"});
+    const button = h("button", {type:"button",class:"btn pri"}, "🎁 Bağışla");
+    button.addEventListener("click", async () => {
+      if (donationBusy) return;
+      const amount = Number(input.value);
+      if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_DONATION) {
+        status.textContent = "1 ile " + MAX_DONATION + " arasında tam sayı gir.";
+        return;
+      }
+      if (S.u?.uid !== from) {
+        status.textContent = "Oturum değişti. Sayfayı yenile.";
+        return;
+      }
+      if (amount > safeBalance(U[from])) {
+        status.textContent = "Yetersiz NaToken bakiyesi.";
+        return;
+      }
+      const receiverName = U[uid]?.name || "bu hesap";
+      if (!confirm(receiverName + " hesabına " + amount + " NaToken bağışlansın mı?")) return;
+      donationBusy = true;
+      button.disabled = true;
+      try {
+        await sendNaDonation(uid, amount);
+        input.value = "";
+        status.textContent = "Bağış gönderildi!";
+        status.className = "msg ok";
+        showToast(amount + " NaToken bağışlandı!");
+      } catch (err) {
+        status.className = "msg";
+        status.textContent = err?.code ? E(err) : (err?.message || "Bağış gönderilemedi.");
+      } finally {
+        donationBusy = false;
+        button.disabled = false;
+      }
+    });
+    return h("div", {
+      class: "na-donation-panel",
+      style: "margin:12px 0;padding:12px;border:1px solid var(--line,#8887);border-radius:8px"
+    },
+      h("b", {}, "💝 NaToken Bağışla"),
+      h("p", {class:"note"}, "Bakiyen: " + safeBalance(U[from]) + " NaToken"),
+      h("div", {style:"display:flex;flex-wrap:wrap;align-items:center;gap:8px"}, input, button),
+      status
+    );
+  }
+
+  const oldProfile = profileView;
+  profileView = function(main) {
+    oldProfile(main);
+    const from = S.u?.uid;
+    const uid = S.arg || from;
+    if (!from || !uid || uid === from || !U[uid] || !U[from]) return;
+    if (U[uid].banned === true || U[from].banned === true) return;
+    const card = main.querySelector(".card.w");
+    if (!card || card.querySelector(".na-donation-panel")) return;
+    const title = card.querySelector("h2");
+    const panel = donationPanel(uid);
+    if (title) title.insertAdjacentElement("afterend", panel);
+    else card.prepend(panel);
+  };
+})();
+// ===== NAPPAG NATOKEN BAGISI SONU =====
 // ===== NAPPAG MAVI TIK SONU =====
 // ===== NAPPAG EKLENTISI SONU =====
 })().catch(function (e) {
