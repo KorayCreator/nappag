@@ -4885,7 +4885,173 @@ profileView = function (main) {
 // ============================================================ navEl.insertBefore(playBtn, navEl.lastElementChild);
   }
 };
+// ===== NAPPAG ADMIN YETKI DUZELTME =====
+// index.html ana scriptinin en sondaki gerçek })().catch(function (e) { satirinin üstüne ekle.
+// Mevcut oyun, reklam, profil ve diger eklentileri silme.
+(function installAdminPermissionsFix(){
+  "use strict";
+  if(window.__naAdminPermissionsV2)return;
+  window.__naAdminPermissionsV2=true;
+  const ROOT="dmEpLOArR6dMrU8JJDx2Wogk2LH2";
+  const KORAY="FtYXSs87jQYuzHztbNZ2JjHP1cr2";
+  const fs=FBM[2];
+  const protectedUid=uid=>uid===ROOT||uid===KORAY;
+  let selfUid="",selfProfile=undefined,stopSelf=()=>{},generation=0;
+  const profile=uid=>uid===selfUid&&selfProfile!==undefined?selfProfile:U[uid];
+  const approved=p=>!!p&&p.role==="admin"&&p.isAdmin===true&&p.adminApproved===true;
+  const admin=(uid,p)=>{
+    if(!uid)return false;
+    if(uid===ROOT)return true;
+    return !!p&&p.banned!==true&&(uid===KORAY||approved(p));
+  };
+  // Orijinal isCurrentAdmin fonksiyonu bu isAdminUid fonksiyonunu kullanir.
+  isAdminUid=function(uid){return admin(uid,profile(uid));};
+  const canManage=()=>!!S.u&&S.u.uid===auth.currentUser?.uid&&
+    (S.u.uid===ROOT||(S.u.uid===KORAY&&isAdminUid(KORAY)));
+  const canModerate=()=>!!S.u&&S.u.uid===auth.currentUser?.uid&&isAdminUid(S.u.uid);
+  const errorText=e=>e?.code?(E(e)+" ("+e.code+")"):(e?.message||String(e));
+  const toast=t=>{try{showToast(t);}catch(e){console.warn(t);}};
+  // Kullanici rolunu kendi belgesinden izle; 500 uyelik genel listenin
+  // yuklenmesini beklemeden admin menusu dogru gorunsun.
+  onAuthStateChanged(auth,u=>{
+    stopSelf();const token=++generation;
+    selfUid=u?.uid||"";selfProfile=undefined;
+    if(!u)return;
+    stopSelf=onSnapshot(doc(db,"users",u.uid),snap=>{
+      if(token!==generation||snap.metadata?.hasPendingWrites)return;
+      const old=isAdminUid(u.uid);
+      selfProfile=snap.exists()?snap.data():null;
+      const next=isAdminUid(u.uid);
+      const nav=app.querySelector(":scope > .top");
+      const hasTab=!!nav&&Array.from(nav.querySelectorAll("a")).some(a=>a.textContent.trim()==="Admin");
+      if(S.u?.uid===u.uid&&nav&&(old!==next||hasTab!==next)){
+        if(!next&&S.view==="admin")go("feed");else render(true);
+      }
+    },e=>{if(token===generation)console.warn("Admin profil kontrolü:",e.code);});
+  });
 
+  // Gercek Firebase isleminden once yetki kontrolu; asla istemciye guvenerek
+  // Firestore guvenlik kurallarini gevsetme.
+  async function target(name,allowSelf=false){
+    const value=String(name||"").trim().toLowerCase();
+    let uid;
+    if(!value&&allowSelf)uid=S.u?.uid;
+    else{
+      if(!/^[a-z0-9_]{3,20}$/.test(value))throw Error("Geçerli bir kullanıcı adı gir.");
+      const s=await getDoc(doc(db,"usernames",value));
+      if(!s.exists())throw Error("Kullanıcı bulunamadı.");
+      uid=s.data().uid;
+    }
+    if(!uid)throw Error("Kullanıcı bulunamadı.");
+    return {uid,ref:doc(db,"users",uid)};
+  }
+  async function runAction(action,name,amountValue){
+    if(!canModerate())throw Error("Admin yetkin yok.");
+    if(["grant","revoke","verify","unverify","mint","ad-left","ad-right"].includes(action)&&!canManage())
+      throw Error("Bu işlem yalnızca yetkili ana yöneticilere açıktır.");
+    if(action==="ad-left"||action==="ad-right"){
+      const side=action==="ad-left"?"left":"right";
+      const ref=doc(db,"na_ad_slots",side);
+      const snap=await getDoc(ref);
+      if(!snap.exists())throw Error("Bu reklam alanı zaten boş.");
+      const order=snap.data().order;
+      if(!confirm((side==="left"?"Sol":"Sağ")+" reklamı kaldırılsın mı? Otomatik iade yapılmaz."))return null;
+      await fs.runTransaction(db,async tx=>{
+        const cur=await tx.get(ref);
+        if(!cur.exists()||cur.data().order!==order)throw Error("Reklam değişti. Tekrar kontrol et.");
+        tx.delete(ref);
+      });
+      return "Reklam kaldırıldı.";
+    }
+    const {uid,ref}=await target(name,action==="mint");
+    if(["grant","revoke","ban","unban"].includes(action)&&protectedUid(uid))
+      throw Error("Ana NAPPAG ve Koray hesaplarının rolü/askısı buradan değiştirilemez.");
+    const label={grant:"Admin yetkisi ver",revoke:"Admin yetkisini kaldır",ban:"Hesabı askıya al",unban:"Askıyı kaldır",verify:"Mavi tik ver",unverify:"Mavi tiki kaldır",mint:"NaToken bas"}[action];
+    if(!label)throw Error("Geçersiz işlem.");
+    let amount=0;
+    if(action==="mint"){
+      amount=Number(amountValue);
+      if(!Number.isSafeInteger(amount)||amount<=0)throw Error("Pozitif, tam sayı miktar gir.");
+    }
+    if(!confirm((name.trim()||"Kendi hesabın")+" için: "+label+(action==="mint"?" ("+amount.toLocaleString("tr-TR")+")":"")+"?"))return null;
+    await fs.runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);
+      if(!snap.exists())throw Error("Profil bulunamadı.");
+      const p=snap.data();
+      if(action==="grant"||action==="revoke"){
+        const val=action==="grant";
+        tx.update(ref,{role:val?"admin":"user",isAdmin:val,adminApproved:val});
+      }else if(action==="ban"||action==="unban"){
+        if(!canManage()&&p.adminApproved===true)throw Error("Onaylı adminin askısını yalnızca ana yöneticiler değiştirebilir.");
+        tx.update(ref,{banned:action==="ban"});
+      }else if(action==="verify"||action==="unverify"){
+        tx.update(ref,{naVerified:action==="verify"});
+      }else if(action==="mint"){
+        const old=p.naTokens??0;
+        if(!Number.isSafeInteger(old)||old<0||!Number.isSafeInteger(old+amount))throw Error("NaToken bakiye sınırı aşılıyor.");
+        tx.update(ref,{naTokens:old+amount});
+      }
+    });
+    return label+": işlem tamamlandı.";
+  }
+
+  // Mevcut admin panelini koru. Yalnızca eski yetki / askı düğmeleri
+  // yerine sunucu kurallarıyla uyumlu, onay bekleyen yeni düğmeler ekle.
+  const oldAdminView=adminView;
+  adminView=function(main){
+    oldAdminView(main);
+    if(!canModerate())return;
+    // Eski uyumsuz butonları sakla: takipçi, gönderi ve topluluk işlemleri kalır.
+    const oldLabels=new Set(["Admin Yap","Adminliği Al","Askıya Al","Askıyı Kaldır"]);
+    const oldButtons=()=>main.querySelectorAll("button");
+    function hideOld(){
+      for(const b of oldButtons()){
+        if(oldLabels.has(b.textContent.trim())&&!b.closest(".na-admin-fixed"))b.style.display="none";
+      }
+    }
+    hideOld();
+    // Orijinal kullanıcı araması listeyi yeniden oluşturduğunda da eski butonları sakla.
+    const obs=new MutationObserver(hideOld);
+    obs.observe(main,{childList:true,subtree:true});
+    S.subs.push(()=>obs.disconnect());
+
+    const username=h("input",{type:"text",placeholder:"Kullanıcı adı (NaToken için boş = kendin)",autocomplete:"off"});
+    const amount=h("input",{type:"number",min:"1",step:"1",value:"1000",inputmode:"numeric"});
+    const status=h("div",{class:"msg",role:"status"});
+    const tools=h("div",{style:"display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:10px 0"});
+    const card=h("section",{class:"card w na-admin-fixed"},
+      h("h2",{},"Admin Yetki ve İşlem Merkezi"),
+      h("div",{class:"note"},canManage()?"Ana yönetim işlemleri etkin.":"Moderasyon yetkileri etkin."),
+      h("label",{},"Hedef kullanıcı"),username,
+      canManage()?h("label",{},"NaToken miktarı"):null,canManage()?amount:null,tools,status);
+    let working=false;
+    const specs=[["ban","Askıya Al"],["unban","Askıyı Kaldır"]];
+    if(canManage())specs.push(["grant","Admin Yap"],["revoke","Adminliği Al"],["verify","Mavi Tik Ver"],["unverify","Mavi Tiki Kaldır"],["mint","NaToken Bas"],["ad-left","Sol Reklamı Kaldır"],["ad-right","Sağ Reklamı Kaldır"]);
+    for(const [action,label] of specs){
+      const b=h("button",{type:"button",class:"btn "+(["grant","verify","mint"].includes(action)?"pri":""),style:"margin:0;min-height:44px"},label);
+      b.addEventListener("click",async()=>{
+        if(working)return;
+        working=true;
+        for(const btn of tools.querySelectorAll("button"))btn.disabled=true;
+        status.textContent="Firebase onayı bekleniyor…";
+        try{
+          const result=await runAction(action,username.value,amount.value);
+          status.textContent=result||"İşlem iptal edildi.";
+          if(result)toast(result);
+        }catch(e){
+          status.textContent=errorText(e);toast(errorText(e));
+        }finally{
+          working=false;
+          for(const btn of tools.querySelectorAll("button"))btn.disabled=false;
+        }
+      });
+      tools.append(b);
+    }
+    main.prepend(card);
+  };
+  if(S.u&&S.view==="admin")render(true);
+})();
+// ===== NAPPAG ADMIN YETKI DUZELTME SONU =====
   // ===== NAPPAG: KOZMETIK VE HEDIYE EKLENTISI =====
 // Bu blok ana script'in })().catch(function (e) { satirinin ustune eklenir.
 (function installNaCosmetics() {
