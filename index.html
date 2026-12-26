@@ -3049,8 +3049,9 @@ function adminView(main) {
                     click: async () => {
                       try {
                         await updateDoc(doc(db, "users", uid), {
-                          role: adm ? "user" : "admin",
-                          isAdmin: !adm
+                        role: adm ? "user" : "admin",
+isAdmin: !adm,
+adminApproved: !adm
                         });
                         msg.className = "msg ok";
                         msg.textContent = (prof.name || uid) + (adm ? " admin yetkisi alındı." : " admin yapıldı.");
