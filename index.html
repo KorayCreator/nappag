@@ -5310,7 +5310,193 @@ profileView = function (main) {
 })();
 
 
-  
+ // ===== NAPPAG: SAG / SOL REKLAM BANNER SISTEMI =====
+// Ana scriptin EN SON gerçek })().catch(function (e) { satirinin üstüne ekle.
+(function installNaAds() {
+  "use strict";
+  const PRICE = 10000;
+  const DAY = 86400000;
+  const BANK = "dmEpLOArR6dMrU8JJDx2Wogk2LH2";
+  const COL = "na_ad_slots";
+  const fs = FBM[2];
+  const sides = ["left", "right"];
+  const sideName = side => side === "left" ? "Sol" : "Sağ";
+  const slots = {left:null,right:null};
+  const ready = {left:false,right:false};
+  const balances = d => {
+    const b = d.naTokens ?? 0;
+    if (!Number.isSafeInteger(b) || b < 0) throw Error("Geçersiz bakiye.");
+    return b;
+  };
+  const validPhoto = s => typeof s === "string" && s.length <= 110000 &&
+    /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+  const activeAd = a => !!(a && a.created?.toMillis && a.created.toMillis() + DAY > Date.now());
+  const expiryText = a => new Date(a.created.toMillis()+DAY).toLocaleString("tr-TR");
+  const el = (tag, attrs, ...kids) => h(tag,attrs,...kids);
+  const button = (label, click, cls="btn") => el("button",{type:"button",class:cls,on:{click}},label);
+  let subscriptions=[], session="", overlay=null, busy=false, epoch=0;
+  const style = document.createElement("style");
+  style.textContent = `
+  .na-ad-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"wallet wallet" "left right" "main main";gap:10px;max-width:1320px;margin:0 auto;padding:10px 12px 0;align-items:start}
+  .na-ad-grid>.wrap{grid-area:main;width:100%;min-width:0;padding-left:0;padding-right:0}
+  .na-ad-grid>.natoken-side{grid-area:wallet;position:static!important;width:auto!important;max-width:none;margin:0!important;min-width:0}
+  .na-ad-left{grid-area:left}.na-ad-right{grid-area:right}
+  .na-ad-rail{min-width:0;margin:0}
+  .na-ad-card{border:1px solid var(--line,#8885);border-radius:12px;overflow:hidden;background:var(--box,#fff);box-shadow:0 4px 15px #00000009}
+  .na-ad-label{display:flex;justify-content:space-between;gap:4px;padding:7px 9px;color:var(--mute,#777);font-size:10px;letter-spacing:.045em;font-weight:700}
+  .na-ad-image{width:100%;display:block;aspect-ratio:4/3;object-fit:contain;background:var(--bg,#eee)}
+  .na-ad-empty{min-height:76px;display:grid;place-content:center;text-align:center;padding:9px;color:var(--mute,#777);font-size:12px;gap:4px;background:linear-gradient(140deg,#b91c1c0a,transparent)}
+  .na-ad-empty b{color:var(--head,#b91c1c);font-size:13px}
+  .na-ad-foot{font-size:10px;padding:7px 9px;color:var(--mute,#777);overflow-wrap:anywhere}
+  .na-ad-card button{width:100%;margin:0;min-height:40px;border-radius:0;font-size:11px}
+  .na-ad-overlay{position:fixed;inset:0;z-index:2147483011;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+  .na-ad-dialog{width:min(100%,480px);max-height:90dvh;overflow:auto;box-sizing:border-box;background:var(--box,#fff);color:var(--text,#222);border:1px solid var(--line,#8885);border-radius:18px;padding:20px}
+  .na-ad-dialog h2{margin:0 0 8px;font-size:21px}
+  .na-ad-dialog label{display:block;margin-top:12px;font-weight:700;font-size:13px}
+  .na-ad-dialog input,.na-ad-dialog select{box-sizing:border-box;width:100%;margin-top:6px;min-height:42px}
+  .na-ad-dialog .btn{min-height:44px}
+  .na-ad-preview{width:100%;max-height:220px;object-fit:contain;margin-top:10px;border-radius:10px;background:var(--bg,#eee)}
+  .na-ad-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .na-ad-actions .btn{flex:1}
+  @media(min-width:1221px){.na-ad-grid{grid-template-columns:minmax(150px,210px) minmax(0,880px) minmax(150px,210px);grid-template-rows:auto 1fr;grid-template-areas:"left main wallet" "left main right";gap:14px;padding:14px}.na-ad-grid>.wrap{padding:0 6px calc(76px + env(safe-area-inset-bottom))}.na-ad-image{aspect-ratio:2/3}.na-ad-empty{min-height:135px}.na-ad-left{position:sticky;top:12px}.na-ad-label{font-size:11px}}
+  @media(max-width:500px){.na-ad-grid{gap:7px;padding:8px 9px 0}.na-ad-image{aspect-ratio:16/10}.na-ad-label,.na-ad-foot{font-size:9px;padding:5px 6px}.na-ad-card button{font-size:11px}.na-ad-empty{min-height:64px}}
+  `;
+  document.head.append(style);
+
+  async function payAndPublish(side, image, title) {
+    const uid=S.u?.uid;
+    if(!uid || uid!==auth.currentUser?.uid) throw Error("Önce giriş yap.");
+    if(uid===BANK) throw Error("NAPPAG kendi hesabına ödeme yapamaz.");
+    if(!sides.includes(side) || !validPhoto(image) || typeof title!=="string" || title.length<1 || title.length>60) throw Error("Reklam bilgileri geçersiz.");
+    const buyer=doc(db,"users",uid), bank=doc(db,"users",BANK);
+    const nameRef=doc(db,"usernames","nappag"), slot=doc(db,COL,side);
+    const order=doc(collection(db,"na_ad_order_ids")).id;
+    await fs.runTransaction(db, async tx=>{
+      const [a,b,n,s]=await Promise.all([tx.get(buyer),tx.get(bank),tx.get(nameRef),tx.get(slot)]);
+      if(!a.exists() || !b.exists() || !n.exists() || n.data().uid!==BANK || b.data().lower!=="nappag") throw Error("NAPPAG ödeme hesabı doğrulanamadı.");
+      if(a.data().banned===true || b.data().banned===true) throw Error("Bu hesap ödeme yapamaz.");
+      if(s.exists() && activeAd(s.data())) throw Error("Bu reklam alanı dolu. Diğer alanı seç veya sürenin bitmesini bekle.");
+      const from=balances(a.data()), to=balances(b.data());
+      if(from<PRICE) throw Error("Yetersiz bakiye. Gerçek cüzdanında 10.000 NaToken bulunmalı.");
+      if(!Number.isSafeInteger(to+PRICE)) throw Error("NAPPAG bakiyesi sınırı aşıyor.");
+      tx.set(slot,{buyer:uid,title,image,order,created:fs.serverTimestamp(),price:PRICE});
+      tx.update(buyer,{naTokens:from-PRICE,lastNaAdOrder:order,lastNaAdSide:side});
+      tx.update(bank,{naTokens:to+PRICE,lastNaAdOrder:order,lastNaAdSide:side});
+    });
+  }
+
+  function closeDialog(){
+    if(busy)return;
+    overlay?.remove();overlay=null;
+  }
+  function openDialog(side="left"){
+    if(overlay || !S.u)return;
+    const owner=S.u.uid;
+    const select=el("select",{"aria-label":"Reklam alanı"},
+      ...sides.map(s=>el("option",{value:s},sideName(s)+" alan"+(ready[s]?(activeAd(slots[s])?" — dolu":" — boş"):" — kontrol ediliyor"))));
+    select.value=side;
+    const title=el("input",{type:"text",maxlength:"60",placeholder:"Reklam başlığı",autocomplete:"off"});
+    const file=el("input",{type:"file",accept:"image/jpeg,image/png,image/webp"});
+    const preview=el("img",{class:"na-ad-preview",alt:"Reklam önizleme",hidden:""});
+    const status=el("p",{class:"note",role:"status"});
+    let image="", preparing=false, revision=0;
+    const purchase=button("10.000 NaToken öde ve yayınla",async()=>{
+      if(busy || preparing || S.u?.uid!==owner)return;
+      const s=select.value, name=title.value.trim();
+      if(!ready[s] || activeAd(slots[s])){status.textContent="Bu alan henüz hazır değil veya dolu.";return;}
+      if(!name || !image){status.textContent="Başlık ve görsel ekle.";return;}
+      if(!confirm(sideName(s)+" reklam alanı için 10.000 NaToken NAPPAG hesabına aktarılsın mı? Yayın süresi 24 saat."))return;
+      busy=true;purchase.disabled=true;status.textContent="Ödeme ve yayın işlemi yapılıyor…";
+      try{
+        await payAndPublish(s,image,name);
+        busy=false;closeDialog();showToast("Reklam yayınlandı! 10.000 NaToken NAPPAG hesabına aktarıldı.");
+      }catch(e){status.textContent=e.code?("İşlem tamamlanamadı: "+E(e)):(e.message||"İşlem tamamlanamadı.");}
+      finally{busy=false;purchase.disabled=false;}
+    },"btn pri");
+    file.addEventListener("change",async()=>{
+      const ticket=++revision, f=file.files?.[0];image="";preview.hidden=true;
+      if(!f){preparing=false;return;}
+      if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>8000000){preparing=false;status.textContent="JPG, PNG veya WEBP, en fazla 8 MB seç.";return;}
+      preparing=true;purchase.disabled=true;status.textContent="Görsel hazırlanıyor…";
+      try{
+        let out="";
+        for(const [size,q] of [[720,.84],[620,.72],[480,.64],[360,.55]]){
+          out=await shrink(f,size,false,q);if(validPhoto(out))break;
+        }
+        if(ticket!==revision)return;
+        if(!validPhoto(out))throw Error("Görsel çok büyük. Başka görsel seç.");
+        image=out;preview.src=out;preview.hidden=false;status.textContent="Görsel hazır.";
+      }catch(e){if(ticket===revision)status.textContent=e.message||"Görsel açılamadı.";}
+      finally{if(ticket===revision){preparing=false;purchase.disabled=false;}}
+    });
+    const panel=el("section",{class:"na-ad-dialog",role:"dialog","aria-modal":"true","aria-label":"Reklam yayınla"},
+      el("h2",{},"Reklam yayınla"),
+      el("p",{class:"note"},"10.000 NaToken / 24 saat / tek alan. Ödeme NAPPAG hesabına gider. Reklam kurallara aykırıysa yönetim kaldırabilir."),
+      el("p",{class:"note"},"Cüzdandaki gerçek bakiye: "+Number(U[owner]?.naTokens||0).toLocaleString("tr-TR")+" NaToken"),
+      el("label",{},"Reklam alanı",select),el("label",{},"Başlık",title),
+      el("label",{},"Banner görseli (JPG, PNG, WEBP)",file),preview,status,
+      el("div",{class:"na-ad-actions"},button("Vazgeç",closeDialog),purchase));
+    overlay=el("div",{class:"na-ad-overlay"},panel);document.body.append(overlay);
+  }
+  function paint(){
+    if(!S.u || !app)return;
+    for(const side of sides){
+      const host=app.querySelector(".na-ad-"+side);
+      if(!host)continue;
+      const a=slots[side], live=activeAd(a)&&validPhoto(a.image);
+      const head=el("div",{class:"na-ad-label"},el("span",{},"REKLAM"),el("span",{},sideName(side).toUpperCase()));
+      const card=el("div",{class:"na-ad-card"},head);
+      if(live){
+        card.append(el("img",{class:"na-ad-image",src:a.image,alt:a.title,loading:"lazy",decoding:"async"}),
+          el("div",{class:"na-ad-foot"},el("b",{},a.title),el("div",{},"Bitiş: "+expiryText(a))));
+        if(S.u.uid===BANK)card.append(button("Reklamı kaldır",async()=>{
+          if(!confirm("Bu reklam kaldırılsın mı? Otomatik iade yapılmaz."))return;
+          try{await fs.runTransaction(db, async tx=>{const ref=doc(db,COL,side), snap=await tx.get(ref);if(!snap.exists()||snap.data().order!==a.order)throw Error("Reklam değişti.");tx.delete(ref);});showToast("Reklam kaldırıldı.");}catch(e){showToast(E(e));}
+        }));
+      }else{
+        card.append(el("div",{class:"na-ad-empty"},el("b",{},ready[side]?"Reklam alanı boş":"Yükleniyor…"),el("span",{},"10.000 NaToken / 24 saat")));
+        if(ready[side]&&!activeAd(a))card.append(button("Reklam ver",()=>openDialog(side),"btn pri"));
+      }
+      host.replaceChildren(card);
+    }
+  }
+  function bind(uid){
+    if(session===uid)return;
+    session=uid;const token=++epoch;
+    subscriptions.forEach(f=>f());subscriptions=[];
+    for(const side of sides){ready[side]=false;slots[side]=null;}
+    if(overlay){overlay.remove();overlay=null;}
+    if(!uid)return;
+    for(const side of sides){
+      subscriptions.push(fs.onSnapshot(doc(db,COL,side),snap=>{
+        if(epoch!==token)return;
+        slots[side]=snap.exists()?snap.data():null;ready[side]=true;paint();
+      },()=>{if(epoch!==token)return;ready[side]=false;slots[side]=null;paint();}));
+    }
+  }
+  const prev=render;
+  render=function(soft){
+    prev(soft);
+    if(!S.u)return;
+    bind(S.u.uid);
+    const nav=app.querySelector(":scope > .top");
+    if(nav&&!nav.querySelector("#naAdOpen")){const b=button("Reklam Ver",()=>openDialog(),"btn pri");b.id="naAdOpen";nav.append(b);}
+    if(!app.querySelector(":scope > .na-ad-grid")){
+      const main=app.querySelector(":scope > .wrap"), wallet=app.querySelector(":scope > .natoken-side");
+      if(main){
+        const left=el("aside",{class:"na-ad-rail na-ad-left","aria-label":"Sol reklam"});
+        const right=el("aside",{class:"na-ad-rail na-ad-right","aria-label":"Sağ reklam"});
+        const grid=el("div",{class:"na-ad-grid"});
+        main.before(grid);grid.append(left,main, right);if(wallet)grid.append(wallet);
+      }
+    }
+    paint();
+  };
+  onAuthStateChanged(auth,u=>{if(!u)bind("");});
+  setInterval(()=>{if(S.u)paint();},30000);
+  if(S.u)render(true);
+})();
+// ===== NAPPAG REKLAM BANNER SONU ===== 
 // ===== NAPPAG NATOKEN BAGISI SONU =====
 // ===== NAPPAG MAVI TIK SONU =====
 // ===== NAPPAG EKLENTISI SONU =====
