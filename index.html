@@ -5960,6 +5960,181 @@ const prevRender=render;
 render=function(soft){prevRender(soft);if(!uid())return;const nav=document.querySelector("#app > div.top");if(!nav)return;const old=document.getElementById("playBtn");if(old?.dataset?.campus==="1")return;const b=button("🎮 Oyna",open,"btn pri");b.id="playBtn";b.dataset.campus="1";b.dataset.skyline="1";b.dataset.signalPortal="1";if(old)old.replaceWith(b);else nav.append(b);};
 if(S.u)render(true);
 })();
+
+  // ===== NAPPAG: ULKE BAZLI TOPLUM SOHBETLERI =====
+// Ana scriptin EN SON GERCEK })().catch(function (e) { satirinin üstüne ekle.
+(function installCountryFeeds(){
+"use strict";
+if(window.__napCountryFeedsV1)return;
+window.__napCountryFeedsV1=true;
+const RAW=[["AD","Andorra"],["AE","United Arab Emirates"],["AF","Afghanistan"],["AG","Antigua and Barbuda"],["AI","Anguilla"],["AL","Albania"],["AM","Armenia"],["AO","Angola"],["AQ","Antarctica"],["AR","Argentina"],["AS","American Samoa"],["AT","Austria"],["AU","Australia"],["AW","Aruba"],["AX","Åland Islands"],["AZ","Azerbaijan"],["BA","Bosnia and Herzegovina"],["BB","Barbados"],["BD","Bangladesh"],["BE","Belgium"],["BF","Burkina Faso"],["BG","Bulgaria"],["BH","Bahrain"],["BI","Burundi"],["BJ","Benin"],["BL","Saint Barthélemy"],["BM","Bermuda"],["BN","Brunei Darussalam"],["BO","Bolivia, Plurinational State of"],["BQ","Bonaire, Sint Eustatius and Saba"],["BR","Brazil"],["BS","Bahamas"],["BT","Bhutan"],["BV","Bouvet Island"],["BW","Botswana"],["BY","Belarus"],["BZ","Belize"],["CA","Canada"],["CC","Cocos (Keeling) Islands"],["CD","Congo, The Democratic Republic of the"],["CF","Central African Republic"],["CG","Congo"],["CH","Switzerland"],["CI","Côte d'Ivoire"],["CK","Cook Islands"],["CL","Chile"],["CM","Cameroon"],["CN","China"],["CO","Colombia"],["CR","Costa Rica"],["CU","Cuba"],["CV","Cabo Verde"],["CW","Curaçao"],["CX","Christmas Island"],["CY","Cyprus"],["CZ","Czechia"],["DE","Germany"],["DJ","Djibouti"],["DK","Denmark"],["DM","Dominica"],["DO","Dominican Republic"],["DZ","Algeria"],["EC","Ecuador"],["EE","Estonia"],["EG","Egypt"],["EH","Western Sahara"],["ER","Eritrea"],["ES","Spain"],["ET","Ethiopia"],["FI","Finland"],["FJ","Fiji"],["FK","Falkland Islands (Malvinas)"],["FM","Micronesia, Federated States of"],["FO","Faroe Islands"],["FR","France"],["GA","Gabon"],["GB","United Kingdom"],["GD","Grenada"],["GE","Georgia"],["GF","French Guiana"],["GG","Guernsey"],["GH","Ghana"],["GI","Gibraltar"],["GL","Greenland"],["GM","Gambia"],["GN","Guinea"],["GP","Guadeloupe"],["GQ","Equatorial Guinea"],["GR","Greece"],["GS","South Georgia and the South Sandwich Islands"],["GT","Guatemala"],["GU","Guam"],["GW","Guinea-Bissau"],["GY","Guyana"],["HK","Hong Kong"],["HM","Heard Island and McDonald Islands"],["HN","Honduras"],["HR","Croatia"],["HT","Haiti"],["HU","Hungary"],["ID","Indonesia"],["IE","Ireland"],["IL","Israel"],["IM","Isle of Man"],["IN","India"],["IO","British Indian Ocean Territory"],["IQ","Iraq"],["IR","Iran, Islamic Republic of"],["IS","Iceland"],["IT","Italy"],["JE","Jersey"],["JM","Jamaica"],["JO","Jordan"],["JP","Japan"],["KE","Kenya"],["KG","Kyrgyzstan"],["KH","Cambodia"],["KI","Kiribati"],["KM","Comoros"],["KN","Saint Kitts and Nevis"],["KP","Korea, Democratic People's Republic of"],["KR","Korea, Republic of"],["KW","Kuwait"],["KY","Cayman Islands"],["KZ","Kazakhstan"],["LA","Lao People's Democratic Republic"],["LB","Lebanon"],["LC","Saint Lucia"],["LI","Liechtenstein"],["LK","Sri Lanka"],["LR","Liberia"],["LS","Lesotho"],["LT","Lithuania"],["LU","Luxembourg"],["LV","Latvia"],["LY","Libya"],["MA","Morocco"],["MC","Monaco"],["MD","Moldova, Republic of"],["ME","Montenegro"],["MF","Saint Martin (French part)"],["MG","Madagascar"],["MH","Marshall Islands"],["MK","North Macedonia"],["ML","Mali"],["MM","Myanmar"],["MN","Mongolia"],["MO","Macao"],["MP","Northern Mariana Islands"],["MQ","Martinique"],["MR","Mauritania"],["MS","Montserrat"],["MT","Malta"],["MU","Mauritius"],["MV","Maldives"],["MW","Malawi"],["MX","Mexico"],["MY","Malaysia"],["MZ","Mozambique"],["NA","Namibia"],["NC","New Caledonia"],["NE","Niger"],["NF","Norfolk Island"],["NG","Nigeria"],["NI","Nicaragua"],["NL","Netherlands"],["NO","Norway"],["NP","Nepal"],["NR","Nauru"],["NU","Niue"],["NZ","New Zealand"],["OM","Oman"],["PA","Panama"],["PE","Peru"],["PF","French Polynesia"],["PG","Papua New Guinea"],["PH","Philippines"],["PK","Pakistan"],["PL","Poland"],["PM","Saint Pierre and Miquelon"],["PN","Pitcairn"],["PR","Puerto Rico"],["PS","Palestine, State of"],["PT","Portugal"],["PW","Palau"],["PY","Paraguay"],["QA","Qatar"],["RE","Réunion"],["RO","Romania"],["RS","Serbia"],["RU","Russian Federation"],["RW","Rwanda"],["SA","Saudi Arabia"],["SB","Solomon Islands"],["SC","Seychelles"],["SD","Sudan"],["SE","Sweden"],["SG","Singapore"],["SH","Saint Helena, Ascension and Tristan da Cunha"],["SI","Slovenia"],["SJ","Svalbard and Jan Mayen"],["SK","Slovakia"],["SL","Sierra Leone"],["SM","San Marino"],["SN","Senegal"],["SO","Somalia"],["SR","Suriname"],["SS","South Sudan"],["ST","Sao Tome and Principe"],["SV","El Salvador"],["SX","Sint Maarten (Dutch part)"],["SY","Syrian Arab Republic"],["SZ","Eswatini"],["TC","Turks and Caicos Islands"],["TD","Chad"],["TF","French Southern Territories"],["TG","Togo"],["TH","Thailand"],["TJ","Tajikistan"],["TK","Tokelau"],["TL","Timor-Leste"],["TM","Turkmenistan"],["TN","Tunisia"],["TO","Tonga"],["TR","Türkiye"],["TT","Trinidad and Tobago"],["TV","Tuvalu"],["TW","Taiwan, Province of China"],["TZ","Tanzania, United Republic of"],["UA","Ukraine"],["UG","Uganda"],["UM","United States Minor Outlying Islands"],["US","United States"],["UY","Uruguay"],["UZ","Uzbekistan"],["VA","Holy See (Vatican City State)"],["VC","Saint Vincent and the Grenadines"],["VE","Venezuela, Bolivarian Republic of"],["VG","Virgin Islands, British"],["VI","Virgin Islands, U.S."],["VN","Viet Nam"],["VU","Vanuatu"],["WF","Wallis and Futuna"],["WS","Samoa"],["YE","Yemen"],["YT","Mayotte"],["ZA","South Africa"],["ZM","Zambia"],["ZW","Zimbabwe"]];
+const PREFIX="c_";
+let names;try{names=new Intl.DisplayNames(["tr"],{type:"region"});}catch{}
+const flag=code=>Array.from(code,c=>String.fromCodePoint(127397+c.charCodeAt(0))).join("");
+const countries=RAW.map(([code,fallback])=>({code,flag:flag(code),name:names?.of(code)||fallback,fallback})).sort((a,b)=>a.name.localeCompare(b.name,"tr"));
+const byCode=new Map(countries.map(c=>[c.code,c]));
+const legacy=["n","g","m","o"];
+let account="",selected=null,pickerOpen=false;
+const el=(tag,attrs={},...kids)=>h(tag,attrs,...kids);
+const button=(t,fn,cls="btn")=>el("button",{type:"button",class:cls,on:{click:fn}},t);
+const norm=s=>String(s??"").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").trim();
+const currentUid=()=>S.u?.uid||"";
+const boardKey=code=>PREFIX+code;
+function syncSession(){
+ const id=currentUid();
+ if(account!==id){account=id;selected=null;pickerOpen=false;S.board="n";S.q="";}
+}
+function choose(code){
+ syncSession();
+ if(!byCode.has(code))return;
+ selected=code;pickerOpen=false;S.board=boardKey(code);S.q="";go("feed");
+}
+function chooseArchive(){
+ syncSession();selected="archive";pickerOpen=false;S.board="n";S.q="";go("feed");
+}
+function chooseAgain(open=true){
+ syncSession();selected=null;pickerOpen=open;S.q="";shortsPlaylist=[];go("feed");
+}
+const style=document.createElement("style");
+style.textContent=`
+.na-country-shell{margin:8px 0 16px;min-width:0;color:var(--text,#222)}
+.na-country-hero{position:relative;overflow:hidden;border:1px solid #a51414;border-radius:17px;padding:20px 18px;background:linear-gradient(133deg,#991b1b,#c12d2d 61%,#df6c4e);color:#fff;box-shadow:0 8px 26px #70242420}
+.na-country-hero h2{color:white!important;font-size:clamp(23px,5.2vw,32px);line-height:1.09;margin:0 0 6px;letter-spacing:-.035em}
+.na-country-hero p{font-size:13px;margin:0 0 16px;color:#ffebde}
+.na-country-hero .na-country-open{width:100%;margin:0;border:0;border-radius:10px;background:#fff7ec;color:#9c2525;font-size:16px;font-weight:800;min-height:50px;padding:10px 13px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.na-country-hero .na-country-open span:last-child{font-size:20px}
+.na-country-picker{margin:10px 0;border:1px solid var(--line,#ccc);background:var(--box,#fff);border-radius:13px;padding:13px}
+.na-country-search{box-sizing:border-box;width:100%;min-height:44px;padding:9px 12px;font-size:15px;border-radius:9px;border:1px solid var(--line,#ccc);background:var(--bg,#f5f5f5);color:inherit}
+.na-country-result{font-size:12px;color:var(--mute,#777);margin:7px 2px 10px}
+.na-country-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.na-country-option{display:flex;text-align:left;align-items:center;gap:9px;padding:10px;min-height:58px;box-sizing:border-box;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--box,#fff);color:inherit;width:100%;cursor:pointer;overflow:hidden}
+.na-country-option:hover,.na-country-option:focus-visible{border-color:var(--head,#b91c1c);background:var(--bg,#f3f3f3)}
+.na-country-flag{font-size:28px;line-height:1;flex:none;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.na-country-text{min-width:0;flex:1;overflow-wrap:anywhere}.na-country-name{display:block;font-weight:720;font-size:13px;line-height:1.3}.na-country-code{display:block;font-size:10px;color:var(--mute,#777);margin-top:3px}
+.na-country-archive{margin:12px 0 0;padding:11px;border-top:1px solid var(--line,#ddd);display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.na-country-topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line,#ddd);background:var(--box,#fff);padding:12px;border-radius:12px;margin:10px 0}
+.na-country-toplabel{display:flex;align-items:center;gap:10px;min-width:0}.na-country-toplabel h2{font-size:20px;line-height:1.2;margin:0;color:var(--head,#b91c1c);overflow-wrap:anywhere}
+.na-country-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.na-country-actions .btn{margin:0}
+.na-country-header-search{display:flex;align-items:center;gap:7px;margin:10px 0}.na-country-header-search input{min-width:0;flex:1;min-height:42px}
+.na-country-empty{margin:12px 0;padding:18px;border:1px dashed var(--line,#aaa);border-radius:12px;color:var(--mute,#777);text-align:center}
+@media(max-width:650px){.na-country-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.na-country-picker{padding:9px}.na-country-hero{padding:16px 13px}.na-country-option{min-height:55px;padding:9px 6px;gap:6px}.na-country-name{font-size:12px}.na-country-flag{font-size:25px}.na-country-code{font-size:10px}.na-country-toplabel h2{font-size:18px}}
+`;
+document.head.append(style);
+function option(c){
+ return el("button",{type:"button",class:"na-country-option","aria-label":c.name+" toplum sohbeti",on:{click:()=>choose(c.code)}},
+  el("span",{class:"na-country-flag","aria-hidden":"true"},c.flag),
+  el("span",{class:"na-country-text"},el("span",{class:"na-country-name"},c.name),el("span",{class:"na-country-code"},c.code)));
+}
+function picker(main){
+ shortsPlaylist=[];
+ const box=el("section",{class:"na-country-shell"});
+ const hero=el("div",{class:"na-country-hero"},
+  el("h2",{},"Toplum sohbeti seç"),
+  el("p",{},"Bir ülke seç ve o ülkenin akışına katıl."),
+  el("button",{type:"button",class:"na-country-open","aria-expanded":String(pickerOpen),on:{click:()=>{pickerOpen=!pickerOpen;panel.hidden=!pickerOpen;toggle.setAttribute("aria-expanded",String(pickerOpen));toggle.lastElementChild.textContent=pickerOpen?"−":"+";if(pickerOpen)draw();}}},el("span",{},"🌍 Ülkeler"),el("span",{},pickerOpen?"−":"+")));
+ const toggle=hero.querySelector("button");
+ const search=el("input",{class:"na-country-search",type:"search",placeholder:"Ülke veya ülke kodu ara…","aria-label":"Ülke ara",autocomplete:"off"});
+ const count=el("p",{class:"na-country-result"});
+ const grid=el("div",{class:"na-country-grid"});
+ const panel=el("div",{class:"na-country-picker"},search,count,grid,
+  el("div",{class:"na-country-archive"},el("span",{class:"note"},"Eski genel panolar"),button("Arşivi aç",chooseArchive)));
+ panel.hidden=!pickerOpen;
+ function draw(){
+  const q=norm(search.value);
+  let rows=countries.filter(c=>!q||norm(c.name).includes(q)||norm(c.fallback).includes(q)||norm(c.code).includes(q));
+  if(!q){const tr=byCode.get("TR");rows=[tr,...rows.filter(x=>x.code!=="TR")];}
+  count.textContent=rows.length+" ülke / bölge";
+  const frag=document.createDocumentFragment();rows.forEach(c=>frag.append(option(c)));grid.replaceChildren(frag);
+  if(!rows.length)grid.append(el("div",{class:"na-country-empty",style:"grid-column:1/-1"},"Ülke bulunamadı."));
+ }
+ search.addEventListener("input",draw);
+ box.append(hero,panel);main.append(box);if(pickerOpen)draw();
+}
+function countryFeed(main,c){
+ const board=boardKey(c.code),actor=currentUid();
+ S.board=board;
+ const heading=el("div",{class:"na-country-topbar"},
+  el("div",{class:"na-country-toplabel"},el("span",{class:"na-country-flag","aria-hidden":"true"},c.flag),
+   el("div",{},el("h2",{},c.name+" sohbeti"),el("div",{class:"note"},"Ülke akışı • "+c.code))),
+  button("Ülke değiştir",()=>chooseAgain(true),"btn pri"));
+ const list=el("div"),info=el("p",{class:"note",role:"status"},"Gönderiler yükleniyor…");
+ const form=postForm("Paylaş",true,async d=>{
+  // Hedef ülke kapanışta sabitlenir; dosya yüklenirken başka ülkeye
+  // geçilse bile gönderi yanlış akışa gitmez.
+  if(currentUid()!==actor)throw Error("Oturum değişti, lütfen tekrar giriş yap.");
+  const t=Date.now();
+  await addDoc(collection(db,"posts"),{b:board,uid:actor,subject:d.subject,body:d.body,img:d.img,vid:d.vid||null,likes:[],rc:0,t,bump:t});
+ });
+ let rows=[],loaded=false,limited=false;
+ const search=el("input",{type:"search",placeholder:"Bu ülkede gönderi ara…","aria-label":"Ülke akışında ara",value:S.q||""});
+ function draw(){
+  const q=norm(search.value);
+  const visible=q?rows.filter(([id,p])=>norm((p.subject||"")+" "+(p.body||"")+" "+uname(p.uid)+" "+id).includes(q)):rows;
+  shortsPlaylist=visible.filter(([,p])=>!!p.vid).map(([id,p])=>({id,src:p.vid,title:p.subject||("No."+id.slice(-6)),body:p.body||"",uid:p.uid}));
+  list.replaceChildren();
+  if(!loaded)return;
+  info.textContent=limited?"Sınırlı akış görünümü.":q?visible.length+" sonuç":"";
+  if(!visible.length){list.append(el("div",{class:"na-country-empty"},q?"Aramana uygun gönderi yok.":"Bu ülkede henüz gönderi yok. İlk paylaşımı yap."));return;}
+  visible.forEach(([id,p])=>list.append(postEl(id,p,true)));
+ }
+ search.addEventListener("input",()=>{S.q=search.value;draw();});
+ const tools=el("div",{class:"na-country-actions"},shopQuickBtn(""),
+  button("Shorts",()=>{if(!shortsPlaylist.length){showToast("Bu akışta video yok.");return;}openShortsMode(shortsPlaylist[0].src);},"btn pri"));
+ const sBar=el("div",{class:"na-country-header-search"},search,button("Temizle",()=>{S.q="";search.value="";draw();}));
+ main.append(heading,tools,form,sBar,info,list);
+ let cancelled=false, unsub=null, fallback=false;
+ const cleanup=()=>{cancelled=true;unsub?.();unsub=null;};
+ S.subs.push(cleanup);
+ function subscribe(simple){
+  if(cancelled)return;
+  limited=simple;
+  const q=simple?query(collection(db,"posts"),where("b","==",board),limit(60)):
+   query(collection(db,"posts"),where("b","==",board),orderBy("bump","desc"),limit(40));
+  unsub=onSnapshot(q,snap=>{
+   if(cancelled)return;
+   rows=snap.docs.map(d=>[d.id,d.data()]).sort((a,b)=>Number(b[1].bump||b[1].t||0)-Number(a[1].bump||a[1].t||0));
+   loaded=true;draw();
+  },err=>{
+   if(cancelled)return;
+   if(!fallback&&err?.code==="failed-precondition"){
+    fallback=true;unsub?.();subscribe(true);return;
+   }
+   info.textContent=typeof E==="function"?E(err):String(err?.message||err);
+  });
+ }
+ subscribe(false);
+}
+const originalFeed=feedView;
+feedView=function(main){
+ syncSession();
+ if(!selected){picker(main);return;}
+ if(selected==="archive"){
+  if(!legacy.includes(S.board))S.board="n";
+  const bar=el("div",{class:"na-country-topbar"},el("div",{},el("h2",{},"Eski genel panolar"),el("div",{class:"note"},"Yeni konular için bir ülke seç.")),button("Ülkelere dön",()=>chooseAgain(true),"btn pri"));
+  main.append(bar);
+  originalFeed(main);
+  // Yeni başlık açma formunu arşivde kaldır; eski gönderi ve yorumları koru.
+  const form=main.querySelector(".form");if(form)form.remove();
+  return;
+ }
+ const country=byCode.get(selected);
+ if(!country){selected=null;picker(main);return;}
+ countryFeed(main,country);
+};
+const originalRender=render;
+render=function(soft){
+ originalRender(soft);
+ if(!currentUid())return;
+ const nav=document.querySelector("#app > div.top");
+ if(!nav)return;
+ const link=Array.from(nav.querySelectorAll("a,button")).find(n=>["Akış","Toplum Sohbeti","Toplum sohbeti"].includes(n.textContent.trim()));
+ if(!link||link.dataset.naCountryNav==="1")return;
+ link.dataset.naCountryNav="1";link.textContent="Toplum Sohbeti";
+ link.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();chooseAgain(true);},true);
+};
+if(S.u&&S.view==="feed")render(true);
+})();
+// ===== NAPPAG ULKE SOHBETLERI SONU =====
 // ===== NAPPAG PIXEL OKUL SONU =====
 // ===== NAPPAG REKLAM BANNER SONU ===== 
 // ===== NAPPAG NATOKEN BAGISI SONU =====
