@@ -522,6 +522,7 @@ const app = document.getElementById("app");
 
 const S = { u: null, view: "feed", arg: null, subArg: null, board: "n", subs: [], busy: false, peer: null, q: "" };
 let U = {}, F = {}, C = {}, gsubs = [], vidObserver = null, shortsPlaylist = [], shortsCleanup = null;
+let adminRefreshLocal = null;
 let deferredInstallPrompt = null, canInstallPwa = false, iosBannerDismissed = false;
 let shopCat = "all", shopSearch = "", shopPreviewItem = null;
 const BOARDS = [["n", "General"], ["g", "Images"], ["m", "Music"], ["o", "Games"]];
@@ -1229,7 +1230,7 @@ function videoEl(src) {
     type: "button",
     class: "lk",
     on: { click: () => openShortsMode(src) }
-  }, "[Shorts mode]");
+  }, "[Nator]");
 
   if (src.startsWith("data:video/")) {
     const vid = h("video", {
@@ -1714,19 +1715,23 @@ async function route(u, msg) {
         const sv = document.getElementById("sideNaTokenVal");
         if (sv) sv.textContent = getNaTokens(S.u.uid) + " NaToken";
       }
-      if (S.u && (S.view === "members" || S.view === "profile" || S.view === "communities" || S.view === "community" || S.view === "admin" || S.view === "shop")) render(true);
+      if (S.u && S.view === "admin" && adminRefreshLocal) {
+        adminRefreshLocal("users");
+      } else if (S.u && (S.view === "members" || S.view === "profile" || S.view === "communities" || S.view === "community" || S.view === "admin" || S.view === "shop")) render(true);
     }, () => {}));
 
     gsubs.push(onSnapshot(query(collection(db, "follows"), limit(3000)), q => {
       F = {};
       q.docs.forEach(d => { F[d.id] = d.data(); });
-      if (S.u && (S.view === "profile" || S.view === "admin")) render(true);
+      if (S.u && S.view === "admin" && adminRefreshLocal) adminRefreshLocal("follows");
+      else if (S.u && (S.view === "profile" || S.view === "admin")) render(true);
     }, () => {}));
 
     gsubs.push(onSnapshot(query(collection(db, "communities"), limit(200)), q => {
       C = {};
       q.docs.forEach(d => { C[d.id] = d.data(); });
-      if (S.u && (S.view === "communities" || S.view === "community" || S.view === "admin")) render(true);
+      if (S.u && S.view === "admin" && adminRefreshLocal) adminRefreshLocal("communities");
+      else if (S.u && (S.view === "communities" || S.view === "community" || S.view === "admin")) render(true);
     }, () => {}));
 
     dmFirst = true;
@@ -2328,7 +2333,7 @@ function feedView(main) {
       class: "btn pri",
       style: "margin:0",
       on: { click: () => openShortsMode(shortsPlaylist[0] && shortsPlaylist[0].src) }
-    }, "Shorts mode")
+    }, "Nator")
   );
 
   const form = postForm("New topic", true, async d => {
@@ -2950,8 +2955,8 @@ function adminView(main) {
       { class: "stats" },
       h("div", { class: "stat" }, statUsers, h("span", { class: "note" }, "Total members")),
       h("div", { class: "stat" }, statComms, h("span", { class: "note" }, "Community")),
-      h("div", { class: "stat" }, statPosts, h("span", { class: "note" }, "Feed topic")),
-      h("div", { class: "stat" }, statCPosts, h("span", { class: "note" }, "Community posts"))
+      h("div", { class: "stat" }, statPosts, h("span", { class: "note" }, "Recent feed topics")),
+      h("div", { class: "stat" }, statCPosts, h("span", { class: "note" }, "Recent community posts"))
     ),
     msg
   );
@@ -3151,8 +3156,20 @@ adminApproved: !adm
   const cpostsCard = h("div", { class: "card w" }, h("h2", {}, "Recent community posts (moderation)"), cpBox);
 
   main.append(statsCard, usersCard, commsCard, postsCard, cpostsCard);
+  // Keep the existing moderation listeners alive while profile/follow data changes.
+  // No full admin screen rebuild or repeated 25-document reads after Suspend.
+  const refresh=(kind)=>{
+    if(S.view!=="admin"||!main.isConnected)return;
+    statUsers.textContent=String(Object.keys(U).length);
+    statComms.textContent=String(Object.keys(C).length);
+    if(kind==="users"||kind==="follows"||!kind)drawAdminUsers();
+    if(kind==="communities"||kind==="users"||!kind)drawAdminComms();
+  };
+  adminRefreshLocal=refresh;
+  S.subs.push(()=>{if(adminRefreshLocal===refresh)adminRefreshLocal=null;});
 
-  S.subs.push(onSnapshot(query(collection(db, "posts"), limit(100)), q => {
+
+  S.subs.push(onSnapshot(query(collection(db, "posts"), orderBy("t","desc"), limit(25)), q => {
     statPosts.textContent = String(q.size);
     pBox.textContent = "";
     const rows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 25);
@@ -3201,7 +3218,7 @@ adminApproved: !adm
     pBox.textContent = E(x);
   }));
 
-  S.subs.push(onSnapshot(query(collection(db, "community_posts"), limit(100)), q => {
+  S.subs.push(onSnapshot(query(collection(db, "community_posts"), orderBy("t","desc"), limit(25)), q => {
     statCPosts.textContent = String(q.size);
     cpBox.textContent = "";
     const rows = q.docs.map(d => [d.id, d.data()]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 25);
@@ -4909,7 +4926,11 @@ profileView = function (main) {
   const canManage=()=>!!S.u&&S.u.uid===auth.currentUser?.uid&&
     (S.u.uid===ROOT||(S.u.uid===KORAY&&isAdminUid(KORAY)));
   const canModerate=()=>!!S.u&&S.u.uid===auth.currentUser?.uid&&isAdminUid(S.u.uid);
-  const errorText=e=>e?.code?(E(e)+" ("+e.code+")"):(e?.message||String(e));
+  const errorText=e=>{
+    const code=String(e?.code||"").replace("firestore/","");
+    if(code==="resource-exhausted")return "Firebase rejected this operation because a usage or request limit was reached. No confirmed change. Check Firebase usage and try again when service is available.";
+    return e?.code?(E(e)+" ("+e.code+")"):(e?.message||String(e));
+  };
   const toast=t=>{try{showToast(t);}catch(e){console.warn(t);}};
   // Kullanici rolunu kendi belgesinden izle; 500 uyelik genel listenin
   // yuklenmesini beklemeden admin menusu dogru gorunsun.
@@ -4963,7 +4984,16 @@ profileView = function (main) {
       });
       return "Ad removed.";
     }
-    const {uid,ref}=await target(name,action==="mint");
+    // Suspension can use the UID already loaded in the members list.
+    // The actual server-side permission rule remains the authority.
+    const suspension=action==="ban"||action==="unban";
+    let selected=null;
+    if(suspension){
+      const value=String(name||"").trim().toLowerCase();
+      const matches=Object.entries(U).filter(([id,p])=>p&&String(p.lower||p.name||"").toLowerCase()===value);
+      if(matches.length===1)selected={uid:matches[0][0],ref:doc(db,"users",matches[0][0])};
+    }
+    const {uid,ref}=selected||await target(name,action==="mint");
     if(["grant","revoke","ban","unban"].includes(action)&&protectedUid(uid))
       throw Error("The roles or suspension status of the primary NAPPAG and Koray accounts cannot be changed here.");
     const label={grant:"Grant admin access",revoke:"Revoke admin access",ban:"Suspend account",unban:"Lift suspension",verify:"Grant verification",unverify:"Remove verification",mint:"Issue NaToken"}[action];
@@ -4973,7 +5003,18 @@ profileView = function (main) {
       amount=Number(amountValue);
       if(!Number.isSafeInteger(amount)||amount<=0)throw Error("Enter a positive whole number.");
     }
-    if(!confirm((name.trim()||"Your account")+" — "+label+(action==="mint"?" ("+amount.toLocaleString("en-US")+")":"")+"?"))return null;
+    if(!confirm((name.trim()||"Your account")+" — "+label+(suspension?" (UID: "+uid+")":action==="mint"?" ("+amount.toLocaleString("en-US")+")":"")+"?"))return null;
+    if(suspension){
+      // One write, no transaction/read retry loop. Firestore checks protected
+      // accounts, approved-admin restrictions, and the caller's permissions.
+      if(!canModerate())throw Error("You are not an administrator.");
+      if(!canManage()&&U[uid]?.adminApproved===true)
+        throw Error("Only primary administrators may change an approved admin’s suspension.");
+      await updateDoc(ref,{banned:action==="ban"});
+      if(U[uid])U[uid]={...U[uid],banned:action==="ban"};
+      if(adminRefreshLocal)adminRefreshLocal("users");
+      return label+": operation completed.";
+    }
     await fs.runTransaction(db,async tx=>{
       const snap=await tx.get(ref);
       if(!snap.exists())throw Error("Profile not found.");
@@ -4981,9 +5022,6 @@ profileView = function (main) {
       if(action==="grant"||action==="revoke"){
         const val=action==="grant";
         tx.update(ref,{role:val?"admin":"user",isAdmin:val,adminApproved:val});
-      }else if(action==="ban"||action==="unban"){
-        if(!canManage()&&p.adminApproved===true)throw Error("Only primary administrators may change an approved admin’s suspension.");
-        tx.update(ref,{banned:action==="ban"});
       }else if(action==="verify"||action==="unverify"){
         tx.update(ref,{naVerified:action==="verify"});
       }else if(action==="mint"){
@@ -6094,7 +6132,7 @@ function countryFeed(main,c){
  }
  search.addEventListener("input",()=>{S.q=search.value;draw();});
  const tools=el("div",{class:"na-country-actions"},shopQuickBtn(""),
-  button("Shorts",()=>{if(!shortsPlaylist.length){showToast("No videos in this feed.");return;}openShortsMode(shortsPlaylist[0].src);},"btn pri"));
+  button("Nator",()=>openShortsMode(shortsPlaylist[0]?.src),"btn pri"));
  const sBar=el("div",{class:"na-country-header-search"},search,button("Clear",()=>{S.q="";search.value="";draw();}));
  main.append(heading,tools,form,sBar,info,list);
  let cancelled=false, unsub=null, fallback=false;
@@ -6529,7 +6567,7 @@ if(S.u&&S.view==="feed")render(true);
   "use strict";
   if(window.__napGeneralAndGifV1)return;
   window.__napGeneralAndGifV1=true;
-  const BOARD="c_GENERAL", VIEW="naGeneral", MAX_GIF=700*1024;
+  const BOARD="c_GENERAL", VIEW="naGeneral", MAX_GIF=700*1024, MAX_GIF_INPUT=10*1024*1024;
   const el=(tag,attrs={},...children)=>h(tag,attrs,...children);
   const btn=(label,click,cls="btn")=>el("button",{type:"button",class:cls,on:{click}},label);
   const err=e=>typeof E==="function"?E(e):String(e?.message||e);
@@ -6546,6 +6584,176 @@ if(S.u&&S.view==="feed")render(true);
       try{reader[mode](blob);}catch(e){reject(gifError("Could not open GIF file."));}
     });
   }
+  // Local animated GIF codec. No external upload, CDN, or paid storage.
+  async function compressAnimatedGif(blob,limitBytes,onProgress=()=>{}){
+    const bytes=new Uint8Array(await readGifBlob(blob,"readAsArrayBuffer"));
+    const fail=m=>{throw gifError(m);};
+    let p=0;
+    function need(n){if(p+n>bytes.length)fail("Invalid or incomplete GIF file.");}
+    const u8=()=>{need(1);return bytes[p++];};
+    const u16=()=>{const a=u8();return a|(u8()<<8);};
+    const str=n=>{need(n);const a=String.fromCharCode(...bytes.subarray(p,p+n));p+=n;return a;};
+    function colorTable(n){need(n*3);const a=bytes.subarray(p,p+n*3);p+=n*3;return a;}
+    function blocks(collect=true){
+      const parts=[];let len=0;
+      for(;;){const n=u8();if(!n)break;need(n);if(collect){parts.push(bytes.subarray(p,p+n));len+=n;}p+=n;}
+      if(!collect)return null;
+      const result=new Uint8Array(len);let i=0;for(const part of parts){result.set(part,i);i+=part.length;}return result;
+    }
+    const magic=str(6);if(magic!=="GIF87a"&&magic!=="GIF89a")fail("Invalid GIF format.");
+    const W=u16(),H=u16(),packed=u8(),bg=u8();u8();
+    if(!W||!H||W*H>4500000)fail("GIF dimensions are too large to safely compress on this device.");
+    const global=(packed&128)?colorTable(1<<((packed&7)+1)):null;
+    let gce={delay:10,disp:0,trans:-1},loop=null,frames=[],pixels=0;
+    while(p<bytes.length){
+      const block=u8();
+      if(block===0x3b)break;
+      if(block===0x21){
+        const tag=u8();
+        if(tag===0xf9){
+          if(u8()!==4)fail("Invalid GIF graphics control.");
+          const flags=u8(),delay=u16(),trans=u8();if(u8()!==0)fail("Invalid GIF extension.");
+          gce={delay:Math.max(2,delay||10),disp:(flags>>2)&7,trans:(flags&1)?trans:-1};
+        }else if(tag===0xff){
+          const n=u8(),app=str(n),data=blocks();
+          if((app==="NETSCAPE2.0"||app==="ANIMEXTS1.0")&&data.length>=3&&data[0]===1)loop=data[1]|(data[2]<<8);
+        }else if(tag===0x01){blocks(false);gce={delay:10,disp:0,trans:-1};}
+        else blocks(false);
+        continue;
+      }
+      if(block!==0x2c)fail("Unsupported GIF block.");
+      const x=u16(),y=u16(),w=u16(),h=u16(),flags=u8();
+      if(!w||!h||x+w>W||y+h>H)fail("Invalid GIF frame dimensions.");
+      const palette=(flags&128)?colorTable(1<<((flags&7)+1)):global;
+      if(!palette)fail("GIF color table is missing.");
+      const min=u8();if(min<2||min>8)fail("Invalid GIF compression.");
+      const data=blocks();
+      frames.push({x,y,w,h,palette,min,data,interlace:!!(flags&64),...gce});
+      pixels+=w*h;
+      if(frames.length>1200||pixels>300000000)fail("This GIF is too complex to compress safely. Try a shorter animation.");
+      gce={delay:10,disp:0,trans:-1};
+    }
+    if(!frames.length)fail("GIF contains no image frames.");
+    function decode(f){
+      const out=new Uint8Array(f.w*f.h),prefix=new Int16Array(4096),suffix=new Uint8Array(4096),stack=new Uint8Array(4097);
+      const clear=1<<f.min,end=clear+1;let next=end+1,bits=f.min+1,old=-1,first=0,pos=0,bit=0;
+      for(let i=0;i<clear;i++)suffix[i]=i;
+      function code(){const j=bit>>3;if(bit+bits>f.data.length*8)return -1;const n=((f.data[j]||0)|((f.data[j+1]||0)<<8)|((f.data[j+2]||0)<<16))>>>(bit&7);bit+=bits;return n&((1<<bits)-1);}
+      while(pos<out.length){
+        let c=code();if(c<0||c===end)break;
+        if(c===clear){next=end+1;bits=f.min+1;old=-1;continue;}
+        if(old===-1){if(c>=clear)fail("Invalid GIF frame data.");out[pos++]=first=c;old=c;continue;}
+        const input=c;let n=0;
+        if(c===next){stack[n++]=first;c=old;}
+        else if(c>next)fail("Invalid GIF code.");
+        while(c>=clear){if(c>=next||n>=4096)fail("Invalid GIF dictionary.");stack[n++]=suffix[c];c=prefix[c];}
+        first=c;stack[n++]=first;
+        while(n&&pos<out.length)out[pos++]=stack[--n];
+        if(next<4096){prefix[next]=old;suffix[next]=first;next++;if(next===(1<<bits)&&bits<12)bits++;}
+        old=input;
+      }
+      if(pos!==out.length)fail("Incomplete GIF frame.");
+      return out;
+    }
+    const rgba=new Uint8Array(W*H*4);
+    const transparent=frames.some(f=>f.trans>=0);
+    function clearRect(f){
+      for(let y=f.y;y<f.y+f.h;y++)for(let x=f.x;x<f.x+f.w;x++){
+        const k=(y*W+x)*4;
+        if(!transparent&&global&&bg*3+2<global.length){rgba[k]=global[bg*3];rgba[k+1]=global[bg*3+1];rgba[k+2]=global[bg*3+2];rgba[k+3]=255;}
+        else{rgba[k]=rgba[k+1]=rgba[k+2]=rgba[k+3]=0;}
+      }
+    }
+    clearRect({x:0,y:0,w:W,h:H});
+    const scale=Math.min(1,360/Math.max(W,H)),sw=Math.max(1,Math.round(W*scale)),sh=Math.max(1,Math.round(H*scale));
+    // Limit the number of stored snapshots while preserving total playback duration.
+    const stride=Math.max(1,Math.ceil(frames.length/100));
+    const sampled=[];let previous=null,restore=null;
+    function snapshot(){
+      const a=new Uint8Array(sw*sh);
+      for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+        const src=(Math.min(H-1,Math.floor((y+.5)*H/sh))*W+Math.min(W-1,Math.floor((x+.5)*W/sw)))*4;
+        a[y*sw+x]=rgba[src+3]<128?0:1+Math.round(rgba[src]*5/255)*42+Math.round(rgba[src+1]*6/255)*6+Math.round(rgba[src+2]*5/255);
+      }
+      return a;
+    }
+    for(let j=0;j<frames.length;j++){
+      const f=frames[j];
+      if(previous?.disp===2)clearRect(previous);
+      else if(previous?.disp===3&&restore)rgba.set(restore);
+      restore=f.disp===3?rgba.slice():null;
+      const data=decode(f);let row=0;
+      function paintRow(dstRow){
+        for(let x=0;x<f.w;x++){
+          const idx=data[row*f.w+x];if(idx===f.trans)continue;
+          const color=idx*3;if(color+2>=f.palette.length)continue;
+          const k=((f.y+dstRow)*W+f.x+x)*4;
+          rgba[k]=f.palette[color];rgba[k+1]=f.palette[color+1];rgba[k+2]=f.palette[color+2];rgba[k+3]=255;
+        }
+        row++;
+      }
+      if(f.interlace){for(const [start,step]of [[0,8],[4,8],[2,4],[1,2]])for(let r=start;r<f.h;r+=step)paintRow(r);}
+      else for(let r=0;r<f.h;r++)paintRow(r);
+      if(j%stride===0)sampled.push({indices:snapshot(),delay:0});
+      sampled[sampled.length-1].delay+=f.delay;
+      previous=f;
+      if(j%8===0){onProgress("Compressing GIF… "+Math.round((j+1)*70/frames.length)+"%");await new Promise(r=>setTimeout(r,0));}
+    }
+    // GIF LZW encoder, packed little-endian codes.
+    function encodeLzw(data){
+      let bytes=[],acc=0,nbit=0,bits=9,next=258,dict=new Map();
+      function emit(c){acc|=c<<nbit;nbit+=bits;while(nbit>=8){bytes.push(acc&255);acc>>>=8;nbit-=8;}}
+      function reset(){dict.clear();bits=9;next=258;}
+      emit(256);let prefix=data[0];
+      for(let i=1;i<data.length;i++){
+        const c=data[i],key=(prefix<<8)|c,found=dict.get(key);
+        if(found!==undefined){prefix=found;continue;}
+        emit(prefix);
+        if(next<4096){dict.set(key,next++);if(next>(1<<bits)&&bits<12)bits++;}
+        else{emit(256);reset();}
+        prefix=c;
+      }
+      emit(prefix);if(next===(1<<bits)&&bits<12)bits++;emit(257);if(nbit)bytes.push(acc&255);
+      return bytes;
+    }
+    function encode(w,h,skip){
+      const out=[];const put=(...a)=>{for(const v of a)out.push(v&255);};const word=n=>put(n,n>>8);
+      put(71,73,70,56,57,97);word(w);word(h);put(0xf7,0,0);
+      // Index 0 is transparent; 252 colors use a 6 × 7 × 6 RGB palette.
+      put(0,0,0);
+      for(let r=0;r<6;r++)for(let g=0;g<7;g++)for(let b=0;b<6;b++)put(Math.round(r*255/5),Math.round(g*255/6),Math.round(b*255/5));
+      for(let k=253;k<256;k++)put(0,0,0);
+      if(loop!==null){put(0x21,0xff,11,...Array.from("NETSCAPE2.0",c=>c.charCodeAt(0)),3,1,loop,loop>>8,0);}
+      let count=0;
+      for(let j=0;j<sampled.length;j+=skip){
+        let delay=0;for(let k=j;k<Math.min(j+skip,sampled.length);k++)delay+=sampled[k].delay;
+        const src=sampled[j].indices,data=new Uint8Array(w*h);
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++)data[y*w+x]=src[Math.min(sh-1,Math.floor((y+.5)*sh/h))*sw+Math.min(sw-1,Math.floor((x+.5)*sw/w))];
+        const compressed=encodeLzw(data);
+        do{
+          const wait=Math.min(65535,delay);delay-=wait;
+          put(0x21,0xf9,4,9);word(wait);put(0,0,0x2c);word(0);word(0);word(w);word(h);put(0,8);
+          for(let off=0;off<compressed.length;off+=255){const n=Math.min(255,compressed.length-off);put(n);for(let k=0;k<n;k++)out.push(compressed[off+k]);}
+          put(0);count++;
+          if(out.length>limitBytes)return null;
+        }while(delay>0);
+      }
+      put(0x3b);return {bytes:new Uint8Array(out),count};
+    }
+    // Reduce dimensions and frame rate progressively; never turn an animation into a still.
+    const attempts=[[360,1],[300,1],[240,1],[192,1],[160,1],[160,2],[128,2],[96,2],[80,3],[64,4],[48,5],[32,8]];
+    for(let i=0;i<attempts.length;i++){
+      const [size,step]=attempts[i],factor=Math.min(1,size/Math.max(sw,sh));
+      const skip=sampled.length>1?Math.min(step,Math.max(1,Math.floor(sampled.length/2))):1;
+      const result=encode(Math.max(1,Math.round(sw*factor)),Math.max(1,Math.round(sh*factor)),skip);
+      if(result&&result.bytes.length<=limitBytes&&(frames.length===1||result.count>=2)){
+        onProgress("GIF compressed — "+Math.ceil(result.bytes.length/1024)+" KB.");
+        return new Blob([result.bytes],{type:"image/gif"});
+      }
+      onProgress("Compressing GIF… "+Math.min(99,71+i*2)+"%");await new Promise(r=>setTimeout(r,0));
+    }
+    fail("This animation could not fit the 700 KB storage limit. Try a shorter GIF.");
+  }
   shrink=async function(file,max,sq,q){
     if(max===900&&!sq&&file){
       const declared=String(file.type||"").toLowerCase()==="image/gif"||/\.gif$/i.test(file.name||"");
@@ -6556,8 +6764,13 @@ if(S.u&&S.view==="feed")render(true);
       }catch(e){if(declared)throw e;}
       const isGif=signature==="GIF87a"||signature==="GIF89a";
       if(isGif){
-        if(file.size>MAX_GIF)throw gifError("GIF is too large ("+Math.ceil(file.size/1024)+" KB). Maximum: 700 KB. Choose a smaller GIF.");
-        const blob=new Blob([file],{type:"image/gif"});
+        if(file.size>MAX_GIF_INPUT)throw gifError("GIF is too large. Maximum upload size: 10 MB.");
+        let blob=new Blob([file],{type:"image/gif"});
+        if(file.size>MAX_GIF){
+          const status=document.querySelector(".na-gif-compression-status");
+          try{blob=await compressAnimatedGif(blob,MAX_GIF,message=>{if(status)status.textContent=message;});}
+          catch(e){if(status)status.textContent="GIF compression failed.";throw e;}
+        }
         const result=await readGifBlob(blob,"readAsDataURL");
         if(typeof result!=="string"||!result.startsWith("data:image/gif;base64,"))throw gifError("Unable to encode GIF.");
         return result;
@@ -6576,7 +6789,7 @@ if(S.u&&S.view==="feed")render(true);
     const file=form.querySelector('input[type="file"][accept="image/*"]');
     if(file){
       file.setAttribute("accept","image/*,.gif,image/gif");
-      const note=el("div",{class:"note"},"Animated GIF supported — maximum 700 KB.");
+      const note=el("div",{class:"note na-gif-compression-status",role:"status"},"Animated GIF up to 10 MB — automatically compressed when needed.");
       file.after(note);
     }
     return form;
@@ -6614,7 +6827,7 @@ if(S.u&&S.view==="feed")render(true);
     }
     search.addEventListener("input",draw);
     main.append(el("div",{class:"na-country-topbar"},el("div",{class:"na-country-toplabel"},el("span",{class:"na-country-flag","aria-hidden":"true"},"🌐"),el("div",{},el("h2",{},"General"),el("div",{class:"note"},"All countries • Global community chat"))),btn("Choose a country",()=>go("feed"),"btn pri")),
-      el("div",{class:"na-country-actions"},shopQuickBtn(""),btn("Shorts",()=>{if(!shortsPlaylist.length){showToast("No videos in this feed.");return;}openShortsMode(shortsPlaylist[0].src);},"btn pri")),
+      el("div",{class:"na-country-actions"},shopQuickBtn(""),btn("Nator",()=>openShortsMode(shortsPlaylist[0]?.src),"btn pri")),
       form,el("div",{class:"na-country-header-search"},search,btn("Clear",()=>{search.value="";draw();})),info,list);
     let stopped=false,unsub=null,fallback=false;
     S.subs.push(()=>{stopped=true;unsub?.();});
@@ -6645,6 +6858,188 @@ if(S.u&&S.view==="feed")render(true);
   if(S.u?.uid)render(true);
 })();
 // ===== NAPPAG GENERAL AND ANIMATED GIF END =====
+
+// ===== NAPPAG NATOR =====
+(function installNator(){
+  const BOARD="nator", SMALL=600*1024, MAX=50*1024*1024;
+  const oldParse=parseEmbedUrl, oldVideo=videoEl;
+  const btn=(label,click,pri=false)=>h("button",{type:"button",class:"nt-btn"+(pri?" nt-primary":""),on:{click}},label);
+  const cleanUrl=(raw)=>{try{const u=new URL(String(raw).trim());return u.protocol==="https:"&&!u.username&&!u.password?u:null;}catch{return null;}};
+  function media(raw){
+    if(typeof raw!=="string")return null;
+    if(/^data:video\/(mp4|webm|ogg|quicktime|x-m4v);base64,[A-Za-z0-9+/=]+$/i.test(raw))return {type:"video",src:raw};
+    const u=cleanUrl(raw);if(!u)return null;
+    const host=u.hostname.toLowerCase().replace(/^www\./,""), path=u.pathname;
+    if(["youtube.com","m.youtube.com","youtu.be","youtube-nocookie.com"].includes(host)){
+      const id=host==="youtu.be"?path.split("/")[1]:u.searchParams.get("v")||path.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1];
+      if(id&&/^[\w-]{11}$/.test(id))return {type:"iframe",src:"https://www.youtube-nocookie.com/embed/"+id+"?playsinline=1",link:"https://www.youtube.com/watch?v="+id,name:"YouTube"};
+    }
+    if(host==="tiktok.com"){
+      const id=path.match(/\/(?:video|player\/v1)\/(\d{8,25})/)?.[1];
+      if(id)return {type:"iframe",src:"https://www.tiktok.com/player/v1/"+id,link:u.href,name:"TikTok"};
+    }
+    if(host==="instagram.com"){
+      const m=path.match(/^\/(reel|reels|p|tv)\/([\w-]+)(?:\/|$)/);
+      if(m)return {type:"iframe",src:"https://www.instagram.com/"+(m[1]==="reels"?"reel":m[1])+"/"+m[2]+"/embed/",link:u.href,name:"Instagram"};
+    }
+    if(["vimeo.com","player.vimeo.com"].includes(host)){
+      const id=path.match(/(?:^|\/)(\d{5,15})(?:\/|$)/)?.[1];
+      if(id)return {type:"iframe",src:"https://player.vimeo.com/video/"+id,link:u.href,name:"Vimeo"};
+    }
+    if(["facebook.com","m.facebook.com","web.facebook.com"].includes(host)&&(/\/videos\/|\/reel\/|^\/watch/.test(path))){
+      return {type:"iframe",src:"https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(u.href)+"&show_text=false",link:u.href,name:"Facebook"};
+    }
+    if(host==="dailymotion.com"||host==="dai.ly"){
+      const id=(host==="dai.ly"?path.split("/")[1]:path.match(/\/video\/([\w]+)/)?.[1]);
+      if(id&&/^[\w]+$/.test(id))return {type:"iframe",src:"https://www.dailymotion.com/embed/video/"+id,link:u.href,name:"Dailymotion"};
+    }
+    if(/\.(mp4|webm|ogg|ogv|mov|m4v)$/i.test(path)||host==="firebasestorage.googleapis.com")return {type:"video",src:u.href,link:u.href};
+    return {type:"link",src:u.href,link:u.href,name:host};
+  }
+  // Existing posts continue to use their original video element unless the
+  // shared URL is a supported social embed or a social-page link.
+  const socialHost=/^(?:[a-z0-9-]+\.)*(?:youtube\.com|youtu\.be|youtube-nocookie\.com|tiktok\.com|instagram\.com|facebook\.com|fb\.watch|vimeo\.com|dailymotion\.com|dai\.ly|x\.com|twitter\.com|reddit\.com|redd\.it|snapchat\.com|twitch\.tv|threads\.net|threads\.com)$/i;
+  parseEmbedUrl=function(raw){
+    const u=cleanUrl(raw),m=media(raw);
+    if(u&&socialHost.test(u.hostname)&&m)return {type:"video",src:u.href};
+    return oldParse(raw);
+  };
+  function sourceLink(m,label="Open original video"){
+    return h("a",{class:"nt-link",href:m.link||m.src,target:"_blank",rel:"noopener noreferrer"},label);
+  }
+  videoEl=function(src){
+    const u=cleanUrl(src),m=media(src);
+    if(!u||!m||!socialHost.test(u.hostname))return oldVideo(src);
+    const wrap=h("div",{class:"vidwrap"},h("div",{class:"vidbar"},h("span",{},m.name||"Shared video"),h("button",{type:"button",class:"lk",on:{click:()=>openShortsMode(src)}},"[Nator]")));
+    if(m.type==="iframe")wrap.append(h("iframe",{class:"pembed",src:m.src,title:m.name+" video",loading:"lazy",referrerpolicy:"strict-origin-when-cross-origin",allow:"autoplay; encrypted-media; picture-in-picture; fullscreen",allowfullscreen:""}));
+    wrap.append(sourceLink(m));return wrap;
+  };
+  const style=document.createElement("style");style.textContent=`
+  .nt-overlay{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;background:#141414;color:#fff;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);overflow:hidden;box-sizing:border-box;font-family:inherit}
+  .nt-top,.nt-foot{width:100%;max-width:580px;display:flex;align-items:center;gap:8px;padding:9px 0;box-sizing:border-box;flex:none}
+  .nt-top strong{font-size:23px;letter-spacing:-.6px;margin-right:auto}.nt-top strong i{font-style:normal;color:#ef4444}
+  .nt-btn{border:1px solid #505050;border-radius:6px;background:#252525;color:white;font:inherit;font-weight:600;min-height:42px;padding:6px 13px;cursor:pointer}
+  .nt-primary{background:#b91c1c;border-color:#b91c1c}.nt-btn:disabled{opacity:.5;cursor:default}
+  .nt-stage{position:relative;width:100%;max-width:580px;flex:1;min-height:0;background:#090909;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;border:1px solid #383838;border-radius:8px;box-sizing:border-box;touch-action:pan-x}
+  .nt-player{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}.nt-player video,.nt-player iframe{width:100%;height:100%;max-width:100%;max-height:100%;border:0;object-fit:contain;background:black}
+  .nt-caption{width:100%;box-sizing:border-box;padding:8px 12px;background:#1c1c1c;flex:none;max-height:24%;overflow:auto;overflow-wrap:anywhere;font-size:13px}.nt-caption strong{color:#fff}.nt-caption p{margin:4px 0;white-space:pre-wrap}
+  .nt-link{display:inline-block;color:#fca5a5!important;text-decoration:underline;overflow-wrap:anywhere}.nt-empty{padding:20px;text-align:center;color:#ddd;max-width:320px}.nt-foot{justify-content:space-between}.nt-count{font-size:12px;color:#bbb;text-align:center}
+  .nt-form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:540px;max-height:100%;overflow:auto;box-sizing:border-box;padding:18px;color:white;touch-action:pan-y}.nt-form h2{color:#fff;margin:0;font-size:22px}.nt-form input,.nt-form textarea{box-sizing:border-box;width:100%;background:#242424;color:#fff;border:1px solid #555;border-radius:6px;padding:9px;min-height:42px;font:inherit}.nt-form label{color:#ddd;font-size:13px}.nt-form small{color:#bbb}.nt-form progress{width:100%;accent-color:#b91c1c}.nt-form .nt-error{color:#fca5a5;white-space:pre-wrap;overflow-wrap:anywhere}
+  @media(max-width:480px){.nt-top,.nt-foot{gap:5px}.nt-btn{padding:6px 10px}.nt-top strong{font-size:21px}.nt-caption{font-size:12px}}
+  `;document.head.append(style);
+  let storagePromise;
+  function storageApi(){
+    if(!storagePromise)storagePromise=(async()=>{
+      for(const url of ["https://www.gstatic.com/firebasejs/"+FB_V+"/firebase-storage.js","https://esm.sh/firebase@"+FB_V+"/storage","https://cdn.jsdelivr.net/npm/firebase@"+FB_V+"/storage/+esm"]){try{return await import(url);}catch{}}
+      throw Error("Firebase Storage could not load.");
+    })().catch(e=>{storagePromise=null;throw e;});return storagePromise;
+  }
+  function fileData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(Error("Could not read the selected video."));r.readAsDataURL(file);});}
+  function reason(e){
+    const c=String(e?.code||"");
+    if(c.includes("resource-exhausted"))return "Firebase quota reached. Please try after the quota resets.";
+    if(c.includes("storage/unauthorized")||c.includes("storage/bucket-not-found")||c.includes("storage/quota-exceeded"))return "Large video storage is unavailable. Use a smaller video or a public video link, or ask the site owner to configure Firebase Storage.";
+    if(c.includes("permission-denied"))return "Publishing is not permitted. The site owner must install the Nator Firestore rule.";
+    return e?.message||String(e);
+  }
+  openShortsMode=function(startSrc){
+    if(!S.u||!auth.currentUser)return;
+    const actor=S.u.uid, context=shortsPlaylist.slice().filter(p=>media(p.src));
+    if(startSrc&&!context.some(p=>p.src===startSrc))context.unshift({src:startSrc,title:"Video"});
+    closeShortsMode();
+    let closed=false, unsub=null, idx=0, rows=[], loading=true, failed="", composing=false, uploading=false, task=null, selected=startSrc, activeVideo=null, wheel=0, touch=null;
+    const overlay=h("div",{id:"shortsOverlay",class:"nt-overlay",role:"dialog","aria-label":"Nator video feed","aria-modal":"true"});
+    const top=h("header",{class:"nt-top"}),stage=h("main",{class:"nt-stage"}),foot=h("footer",{class:"nt-foot"});
+    const status=h("span",{class:"nt-count",role:"status"});
+    const uploadBtn=btn("+ Upload",()=>{if(!uploading){composing=true;draw();}},true);
+    const closeBtn=btn("Close",()=>{if(uploading){if(!confirm("Cancel the upload and close Nator?"))return;}closeShortsMode();});
+    top.append(h("strong",{},h("i",{},"Na"),"tor"),uploadBtn,closeBtn);
+    overlay.append(top,stage,foot);document.body.append(overlay);
+    const all=()=>{const seen=new Set();return [...context,...rows].filter(p=>{const key=p.src;if(!media(key)||seen.has(key))return false;seen.add(key);return true;});};
+    function stopVideo(){if(activeVideo){activeVideo.pause();activeVideo.removeAttribute("src");activeVideo.load();activeVideo=null;}stage.replaceChildren();}
+    function move(delta){if(composing||uploading)return;const list=all();if(!list.length)return;idx=Math.max(0,Math.min(list.length-1,idx+delta));selected=list[idx].src;draw();}
+    function player(m){
+      if(m.type==="video"){
+        const v=h("video",{src:m.src,controls:"",playsinline:"",loop:"",preload:"metadata"});v.muted=true;activeVideo=v;
+        v.addEventListener("error",()=>{if(!closed&&v.isConnected){v.replaceWith(h("div",{class:"nt-empty"},"This video cannot play on your device.",m.link?sourceLink(m):null));}});
+        v.play().catch(()=>{});return v;
+      }
+      if(m.type==="iframe")return h("iframe",{src:m.src,title:m.name+" video",allow:"autoplay; encrypted-media; picture-in-picture; fullscreen",allowfullscreen:"",referrerpolicy:"strict-origin-when-cross-origin"});
+      return h("div",{class:"nt-empty"},h("h3",{},m.name||"External video"),h("p",{},"This platform requires the original video page."),sourceLink(m,"Watch on original platform"));
+    }
+    function draw(){
+      if(closed)return;stopVideo();foot.replaceChildren();uploadBtn.disabled=uploading;
+      if(composing){form();return;}
+      const list=all();
+      if(selected){const i=list.findIndex(x=>x.src===selected);if(i>=0)idx=i;}
+      idx=Math.max(0,Math.min(idx,list.length-1));
+      if(!list.length){stage.append(h("div",{class:"nt-empty"},h("h2",{},"Nator"),h("p",{},failed|| (loading?"Loading videos…":"No videos yet. Share the first one.")),btn("Upload a video",()=>{composing=true;draw();},true)));return;}
+      const p=list[idx],m=media(p.src);selected=p.src;
+      const caption=h("div",{class:"nt-caption"},h("strong",{},p.uid?uname(p.uid):"Video"),p.title?h("p",{},p.title):null,p.body?h("p",{},p.body):null);
+      if(m.link&&m.type!=="link")caption.append(sourceLink(m));
+      if(p.id&&p.nator)caption.append(h("button",{type:"button",class:"nt-btn",style:"margin-left:8px",on:{click:()=>{closeShortsMode();go("thread",p.id);}}},"Open post"));
+      stage.append(h("div",{class:"nt-player"},player(m)),caption);
+      const prev=btn("↑ Previous",()=>move(-1)),next=btn("↓ Next",()=>move(1),true);prev.disabled=idx===0;next.disabled=idx===list.length-1;
+      status.textContent=(idx+1)+" / "+list.length+(failed?" · "+failed:"");foot.append(prev,status,next);
+    }
+    function form(){
+      const title=h("input",{type:"text",maxlength:"80",placeholder:"Video title (optional)"});
+      const caption=h("textarea",{maxlength:"1000",rows:"3",placeholder:"Caption (optional)"});
+      const file=h("input",{type:"file",accept:"video/mp4,video/webm,video/ogg,video/quicktime,.mp4,.webm,.mov,.m4v,.ogv"});
+      const url=h("input",{type:"url",maxlength:"2048",placeholder:"https://…"});
+      const err=h("div",{class:"nt-error",role:"status"}),progress=h("progress",{max:"100",value:"0",hidden:""});
+      const cancel=btn("Back",()=>{if(!uploading){composing=false;draw();}});
+      const publish=btn("Publish",async()=>{
+        if(uploading||closed)return;
+        if(auth.currentUser?.uid!==actor||S.u?.uid!==actor){err.textContent="Session changed. Sign in again.";return;}
+        const f=file.files?.[0], raw=url.value.trim();let uploadedRef=null,api=null,done=false,src="";
+        if((!f&&!raw)||(f&&raw)){err.textContent="Choose one video file or paste one video link.";return;}
+        if(f&&(!/^(video\/(mp4|webm|ogg|quicktime|x-m4v))$/.test(f.type)||f.size===0||f.size>MAX)){err.textContent="Choose an MP4, WebM, MOV or Ogg video up to 50 MB.";return;}
+        if(raw&&(!cleanUrl(raw)||raw.length>2048)){err.textContent="Enter a valid HTTPS video or social-media link.";return;}
+        uploading=true;uploadBtn.disabled=publish.disabled=cancel.disabled=true;err.textContent="Publishing…";
+        const ref=doc(collection(db,"posts"));
+        try{
+          if(f&&f.size<=SMALL)src=await fileData(f);
+          else if(f){
+            api=await storageApi();if(closed)throw Error("Upload cancelled.");
+            uploadedRef=api.ref(api.getStorage(fb),"nator/"+actor+"/"+ref.id);
+            task=api.uploadBytesResumable(uploadedRef,f,{contentType:f.type});
+            progress.hidden=false;
+            await new Promise((resolve,reject)=>task.on("state_changed",s=>{progress.value=s.totalBytes?100*s.bytesTransferred/s.totalBytes:0;},reject,resolve));
+            task=null;src=await api.getDownloadURL(uploadedRef);
+          }else src=cleanUrl(raw).href;
+          if(closed||auth.currentUser?.uid!==actor)throw Error("Upload cancelled.");
+          const now=Date.now();
+          await setDoc(ref,{b:BOARD,uid:actor,subject:title.value.trim(),body:caption.value.trim(),img:null,vid:src,likes:[],rc:0,t:now,bump:now});
+          done=true;
+          if(!closed){rows.unshift({id:ref.id,src,title:title.value.trim(),body:caption.value.trim(),uid:actor,nator:true});selected=src;composing=false;showToast("Video published.");}
+        }catch(e){
+          if(uploadedRef&&!done){try{await api.deleteObject(uploadedRef);}catch{}}
+          err.textContent=reason(e);
+        }finally{task=null;uploading=false;uploadBtn.disabled=publish.disabled=cancel.disabled=false;if(done&&!closed)draw();}
+      },true);
+      const content=h("div",{class:"nt-form"},h("h2",{},"Upload to Nator"),h("label",{},"Video from your device"),file,h("small",{},"Up to 50 MB. Large files require Firebase Storage; files up to 600 KB use Firestore."),h("label",{},"Or share a video link"),url,h("small",{},"Public social links or direct video URLs. Private or restricted videos may only open at their source."),title,caption,h("small",{},"Only share videos you own or have permission to share."),progress,err,h("div",{style:"display:flex;gap:8px"},cancel,publish));
+      stage.append(content);
+    }
+    function key(e){if(e.target?.closest?.("input,textarea,button"))return;if(e.key==="Escape"){e.preventDefault();closeBtn.click();}else if(e.key==="ArrowDown"||e.key==="ArrowRight"){e.preventDefault();move(1);}else if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();move(-1);}}
+    function scroll(e){if(composing||Math.abs(e.deltaY)<25||Date.now()-wheel<350)return;e.preventDefault();wheel=Date.now();move(e.deltaY>0?1:-1);}
+    function start(e){if(composing||e.target.closest("button,a,input,textarea"))return;touch=e.touches[0]?.clientY;}
+    function end(e){if(touch==null)return;const dy=e.changedTouches[0]?.clientY-touch;touch=null;if(Math.abs(dy)>55)move(dy<0?1:-1);}
+    window.addEventListener("keydown",key);overlay.addEventListener("wheel",scroll,{passive:false});overlay.addEventListener("touchstart",start,{passive:true});overlay.addEventListener("touchend",end,{passive:true});
+    shortsCleanup=()=>{closed=true;task?.cancel();unsub?.();stopVideo();window.removeEventListener("keydown",key);overlay.removeEventListener("wheel",scroll);overlay.removeEventListener("touchstart",start);overlay.removeEventListener("touchend",end);};
+    draw();
+    // One limited listener only while the player is open; no repeated reads on swipe.
+    let fallback=false;
+    function subscribe(){if(closed)return;const q=fallback?query(collection(db,"posts"),where("b","==",BOARD),limit(30)):query(collection(db,"posts"),where("b","==",BOARD),orderBy("t","desc"),limit(30));
+      unsub=onSnapshot(q,snap=>{if(closed)return;rows=snap.docs.map(d=>{const p=d.data();return {id:d.id,src:p.vid,title:p.subject,body:p.body,uid:p.uid,t:p.t,nator:true};}).sort((a,b)=>Number(b.t||0)-Number(a.t||0));loading=false;failed="";if(!composing&&!uploading)draw();},e=>{if(closed)return;if(!fallback&&e.code==="failed-precondition"){fallback=true;unsub?.();subscribe();return;}loading=false;failed=reason(e);if(!composing&&!uploading)draw();});}
+    subscribe();
+  };
+  const oldRender=render;
+  render=function(soft){oldRender(soft);const nav=app.querySelector(":scope > .top");if(S.u&&nav&&!nav.querySelector(".nt-nav")){const link=h("a",{class:"nt-nav",role:"button",tabindex:"0",on:{click:()=>openShortsMode(),keydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openShortsMode();}}}},"Nator");nav.insertBefore(link,nav.children[1]||null);}};
+  if(S.u)render(true);
+})();
+// ===== NAPPAG NATOR END =====
+
 
 })().catch(function (e) {
  var a = document.getElementById("app");
