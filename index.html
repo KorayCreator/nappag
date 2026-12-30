@@ -898,7 +898,7 @@ const ERR = {
   "auth/network-request-failed": "Connection problem. Check your internet connection.",
   "auth/requires-recent-login": "For security, sign out and sign in again.",
   "auth/unauthorized-domain": "This site address is not authorized in Firebase.",
-  "permission-denied": "Permission denied. Have you published the Firestore rules?",
+  "permission-denied": "Operation not permitted.",
   "timeout": "Request timed out. Check the connection or rules.",
   "unavailable": "The database is unavailable. Is your ad blocker or VPN disabled?"
 };
@@ -4928,7 +4928,7 @@ profileView = function (main) {
   const canModerate=()=>!!S.u&&S.u.uid===auth.currentUser?.uid&&isAdminUid(S.u.uid);
   const errorText=e=>{
     const code=String(e?.code||"").replace("firestore/","");
-    if(code==="resource-exhausted")return "Firebase rejected this operation because a usage or request limit was reached. No confirmed change. Check Firebase usage and try again when service is available.";
+    if(code==="resource-exhausted")return "Operation could not be completed. Please try again.";
     return e?.code?(E(e)+" ("+e.code+")"):(e?.message||String(e));
   };
   const toast=t=>{try{showToast(t);}catch(e){console.warn(t);}};
@@ -5911,9 +5911,9 @@ function close(){
 }
 function networkFailure(a,e){
  if(a.closed)return;
- a.status.textContent=e?.code==="resource-exhausted"?"Offline • Firebase quota exhausted":"Offline • connection or permission problem";
+ a.status.textContent=e?.code==="resource-exhausted"?"Offline":"Offline • connection or permission problem";
  a.blocked=true;a.unsub?.();a.unsub=null;a.targets.clear();a.remotes.clear();
- notice(e?.code==="resource-exhausted"?"Quota exhausted. Solo exploration remains available.":"Solo exploration remains available offline.");
+ notice(e?.code==="resource-exhausted"?"Solo exploration remains available offline.":"Solo exploration remains available offline.");
 }
 function connect(a){
  a.unsub?.();a.unsub=null;a.blocked=false;a.online=false;a.lastWrite=Date.now();a.dirty=true;a.status.textContent="Connecting…";
@@ -6937,9 +6937,9 @@ if(S.u&&S.view==="feed")render(true);
   function fileData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(Error("Could not read the selected video."));r.readAsDataURL(file);});}
   function reason(e){
     const c=String(e?.code||"");
-    if(c.includes("resource-exhausted"))return "Firebase quota reached. Please try after the quota resets.";
+    if(c.includes("resource-exhausted"))return "Operation could not be completed. Please try again.";
     if(c.includes("storage/unauthorized")||c.includes("storage/bucket-not-found")||c.includes("storage/quota-exceeded"))return "Large video storage is unavailable. Use a smaller video or a public video link, or ask the site owner to configure Firebase Storage.";
-    if(c.includes("permission-denied"))return "Publishing is not permitted. The site owner must install the Nator Firestore rule.";
+    if(c.includes("permission-denied"))return "Publishing could not be completed.";
     return e?.message||String(e);
   }
   openShortsMode=function(startSrc){
@@ -7051,3 +7051,6 @@ if(S.u&&S.view==="feed")render(true);
 </script>
 </body>
 </html>
+
+
+
