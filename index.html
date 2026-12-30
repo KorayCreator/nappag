@@ -7040,6 +7040,49 @@ if(S.u&&S.view==="feed")render(true);
 })();
 // ===== NAPPAG NATOR END =====
 
+// Custom profile media theme
+(function(){
+  const previousProfile=profileView;
+  const style=document.createElement("style");
+  style.textContent=`.custom-profile-media{position:relative;isolation:isolate;overflow:hidden}.custom-profile-media>.custom-theme-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none}.custom-profile-media:before{content:"";position:absolute;inset:0;background:var(--box);opacity:.78;z-index:-1;pointer-events:none}.custom-theme-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}`;
+  document.head.append(style);
+  function valid(src){return typeof src==="string"&&src.length<=350000&&/^data:(image\/(jpeg|png|webp|gif)|video\/(mp4|webm));base64,[A-Za-z0-9+/=]+$/.test(src);}
+  profileView=function(main){
+    previousProfile(main);
+    const uid=S.arg||S.u?.uid,p=U[uid];
+    if(!p)return;
+    const card=main.querySelector(".card.w");if(!card)return;
+    if(valid(p.customProfileTheme)){
+      card.classList.add("custom-profile-media");
+      const video=p.customProfileTheme.startsWith("data:video/");
+      const media=h(video?"video":"img",{class:"custom-theme-bg","aria-hidden":"true"});
+      if(video){media.muted=true;media.defaultMuted=true;media.loop=true;media.autoplay=true;media.playsInline=true;}
+      media.src=p.customProfileTheme;card.prepend(media);
+      if(video)media.play().catch(()=>{});
+    }
+    if(uid!==S.u?.uid)return;
+    const input=h("input",{type:"file",accept:"image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm",style:"display:none"});
+    const status=h("span",{role:"status"});
+    const add=h("button",{type:"button",class:"btn",on:{click:()=>input.click()}},"Custom Theme · Photo / Video");
+    const remove=h("button",{type:"button",class:"btn"},"Remove theme");
+    async function save(src){
+      if(S.u?.uid!==uid)return;
+      add.disabled=remove.disabled=true;
+      try{await updateDoc(doc(db,"users",uid),{customProfileTheme:src});if(U[uid])U[uid].customProfileTheme=src;if(S.u?.uid===uid&&S.view==="profile"&&(S.arg||uid)===uid)render(true);}
+      catch(e){status.textContent=E(e);}finally{add.disabled=remove.disabled=false;}
+    }
+    input.addEventListener("change",async()=>{
+      const f=input.files?.[0];input.value="";if(!f)return;
+      if(f.size>260000){status.textContent="Choose a photo or short video under 260 KB.";return;}
+      try{const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(f);});if(!valid(src))throw Error("Unsupported media format.");await save(src);}catch(e){status.textContent=E(e);}
+    });
+    remove.addEventListener("click",()=>save(null));
+    card.append(h("div",{class:"custom-theme-controls"},add,remove,input,status));
+  };
+  if(S.u&&S.view==="profile")render(true);
+})();
+
+
 
 })().catch(function (e) {
  var a = document.getElementById("app");
