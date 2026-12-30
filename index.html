@@ -7084,6 +7084,188 @@ if(S.u&&S.view==="feed")render(true);
 
 
 
+/* ===== NAHUB ENGLISH INTERFACE ===== */
+(function () {
+  const translations = {
+    "Hikâyeler": "Stories",
+    "Canlı yayınlar": "Live Streams",
+    "Sesli odalar": "Voice Rooms",
+    "Müzik listeleri": "Playlists",
+    "Pazar": "Marketplace",
+    "Klanlar": "Clans",
+    "Sezon görevleri": "Season Quests",
+    "Ansiklopedi": "Community Wiki",
+    "Etkinlikler": "Events",
+    "Haberler": "News",
+    "Anketler": "Polls",
+    "Yapay zekâ": "Artificial Intelligence",
+    "Arkadaşlar": "Friends",
+    "Durum": "Status",
+    "Başarımlar": "Achievements",
+    "Taslaklar": "Drafts",
+    "Gruplar": "Groups",
+    "Çıkartmalar": "Stickers",
+    "Üretici paneli": "Creator Dashboard",
+    "Yıllık özet": "Yearly Recap",
+    "20 yeni NAPPAG sistemi": "20 NAPPAG Features",
+    "✕ Kapat": "✕ Close",
+    "Başlık": "Title",
+    "Açıklama": "Description",
+    "Oluştur": "Create",
+    "Sil": "Delete",
+    "Fotoğraf veya video HTTPS adresi": "Photo or video HTTPS URL",
+    "Hikâye açıklaması": "Story caption",
+    "Hikâye paylaş": "Share Story",
+    "Hikâye": "Story",
+    "Yayın başlığı": "Stream title",
+    "Canlı yayın HTTPS bağlantısı": "Live stream HTTPS URL",
+    "Yayın duyur": "Announce Stream",
+    "Yayını izle": "Watch Stream",
+    "Oda adı": "Room name",
+    "Sesli görüşme bağlantısı": "Voice room URL",
+    "Oda oluştur": "Create Room",
+    "Odaya katıl": "Join Room",
+    "Şarkı adı": "Song title",
+    "Ses dosyasının HTTPS adresi": "Audio file HTTPS URL",
+    "Listeme ekle": "Add to Playlist",
+    "Eşya adı": "Item name",
+    "NaToken fiyatı": "NaToken price",
+    "Eşya açıklaması": "Item description",
+    "İlan yayınla": "Publish Listing",
+    "Satıcı UID": "Seller UID",
+    "Klan adı": "Clan name",
+    "Klan açıklaması": "Clan description",
+    "Klan kur": "Create Clan",
+    "Katılım isteği gönder": "Request to Join",
+    "Sezon": "Season",
+    "Bir hikâye paylaş": "Share a story",
+    "Bir etkinlik oluştur": "Create an event",
+    "Bir arkadaş edin": "Make a friend",
+    "Bir anket oluştur": "Create a poll",
+    "Bir klan kur": "Create a clan",
+    "✓ Tamamlandı": "✓ Completed",
+    "Tamamla": "Complete",
+    "görev": "quests",
+    "Makale başlığı": "Article title",
+    "Makale içeriği": "Article content",
+    "Makale yayınla": "Publish Article",
+    "Etkinlik adı": "Event name",
+    "Etkinlik tarihi": "Event date",
+    "Etkinlik açıklaması": "Event description",
+    "Etkinlik oluştur": "Create Event",
+    "Haber başlığı": "News headline",
+    "Haber metni": "News content",
+    "Topluluk haberi yayınla": "Publish Community News",
+    "Anket sorusu": "Poll question",
+    "Her satıra bir seçenek": "One option per line",
+    "Anket oluştur": "Create Poll",
+    "Sonuçları göster": "View Results",
+    "NAPPAG hakkında soru sor": "Ask about NAPPAG",
+    "Nasıl yardımcı olabilirim?": "How can I help you?",
+    "Sor": "Ask",
+    "Arkadaşının kullanıcı UID değeri": "Friend's user UID",
+    "İstek gönder": "Send Request",
+    "Kabul et": "Accept",
+    "Reddet": "Decline",
+    "🟢 Çevrim içi": "🟢 Online",
+    "🔴 Meşgul": "🔴 Busy",
+    "🌙 Rahatsız etmeyin": "🌙 Do Not Disturb",
+    "⚫ Çevrim dışı": "⚫ Offline",
+    "İlk hikâye": "First Story",
+    "Klan kurucusu": "Clan Founder",
+    "Yazar": "Writer",
+    "Organizatör": "Organizer",
+    "Anket ustası": "Poll Master",
+    "Tüccar": "Trader",
+    "Taslak başlığı": "Draft title",
+    "Gönderi metni": "Post content",
+    "Taslağı kaydet": "Save Draft",
+    "Grup adı": "Group name",
+    "Grup oluştur": "Create Group",
+    "Sohbeti aç": "Open Chat",
+    "Mesaj yaz": "Write a message",
+    "Gönder": "Send",
+    "Yenile": "Refresh",
+    "Çıkartma adı": "Sticker name",
+    "Çıkartma görseli HTTPS adresi": "Sticker image HTTPS URL",
+    "Çıkartma ekle": "Add Sticker",
+    "içerik": "posts",
+    "NAPPAG özeti": "NAPPAG Recap",
+    "aktivite": "activities",
+    "Toplam": "Total",
+    "Hata": "Error",
+    "Giriş yapmalısın.": "Please sign in.",
+    "Alanı doldur.": "Please complete this field.",
+    "HTTPS bağlantısı gerekli.": "An HTTPS URL is required.",
+    "Geçersiz fiyat.": "Invalid price.",
+    "İstek gönderildi.": "Request sent.",
+    "Tarih seç.": "Select a date.",
+    "En az iki seçenek gerekli.": "At least two options are required.",
+    "Oyun kaydedildi.": "Your vote has been saved.",
+    "Kendine istek gönderemezsin.": "You cannot add yourself.",
+    "NaHub üzerinden 20 sisteme ulaşabilirsin.": "Access 20 features through NaHub.",
+    "NaStory ile 24 saatlik hikâye paylaşabilirsin.": "Share 24-hour stories with NaStory.",
+    "NaClans üzerinden klan oluşturabilirsin.": "Create clans using NaClans.",
+    "NaPoll ile anket oluşturabilirsin.": "Create polls using NaPoll.",
+    "NaToken işlemleri mevcut ekonomi sistemindedir.": "NaToken transactions are available in the economy system."
+  };
+
+  const panel = document.getElementById("nahub-panel");
+  if (!panel) return;
+
+  function translate(value) {
+    if (translations[value]) return translations[value];
+
+    for (const [tr, en] of Object.entries(translations)) {
+      if (value.endsWith(" — " + tr)) {
+        return value.slice(0, -tr.length) + en;
+      }
+      if (value === "🏆 " + tr || value === "🔒 " + tr) {
+        return value.slice(0, -tr.length) + en;
+      }
+    }
+
+    return value
+      .replace(/^Sezon (\d+)$/, "Season $1")
+      .replace(/^(\d+\/\d+) görev$/, "$1 quests")
+      .replace(/^(\d+) içerik$/, "$1 posts")
+      .replace(/^(\d+) aktivite$/, "$1 activities")
+      .replace(/^(\d+) NAPPAG özeti$/, "$1 NAPPAG Recap")
+      .replace(/^Toplam: (\d+) aktivite 🎉$/, "Total: $1 activities 🎉")
+      .replace(/^Satıcı UID:/, "Seller UID:")
+      .replace(/^Hata:/, "Error:");
+  }
+
+  function updateLanguage() {
+    panel.lang = "en";
+
+    panel.querySelectorAll("button, h1, h2, input, textarea")
+      .forEach(node => {
+        if (node.hasAttribute("placeholder")) {
+          const old = node.placeholder;
+          const next = translate(old);
+          if (old !== next) node.placeholder = next;
+        }
+
+        if (node.matches("button, h1, h2")) {
+          const old = node.textContent;
+          const next = translate(old);
+          if (old !== next) node.textContent = next;
+        }
+      });
+  }
+
+  const observer = new MutationObserver(updateLanguage);
+
+  observer.observe(panel, {
+    childList: true,
+    subtree: true
+  });
+
+  updateLanguage();
+})();
+/* ===== ENGLISH INTERFACE END ===== */
+
 })().catch(function (e) {
  var a = document.getElementById("app");
   window.__nap.err = String((e && e.message) || e);
