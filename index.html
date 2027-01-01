@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NAPPAG">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link id="appleIconLink" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='7' fill='%23B91C1C'/%3E%3Ccircle cx='24' cy='27' r='4.5' fill='%23ffffff'/%3E%3Ccircle cx='40' cy='27' r='4.5' fill='%23ffffff'/%3E%3Cline x1='22' y1='42' x2='42' y2='42' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link id="appleIconLink" rel="apple-touch-icon" href="./nappag-icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='7' fill='%23B91C1C'/%3E%3Ccircle cx='24' cy='27' r='4.5' fill='%23ffffff'/%3E%3Ccircle cx='40' cy='27' r='4.5' fill='%23ffffff'/%3E%3Cline x1='22' y1='42' x2='42' y2='42' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -521,8 +521,99 @@ textarea{min-height:92px;resize:vertical}
 .na-country-settings{border-top:1px solid var(--line,#ddd);margin:14px 0;padding-top:12px}
 .na-country-settings .btn{margin-top:8px}
 </style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+#nappag-desktop-install[hidden],#nappag-install-help[hidden]{display:none!important}
+.nap-install{position:relative;z-index:20;display:flex;align-items:center;gap:13px;width:min(760px,calc(100% - 24px));box-sizing:border-box;margin:12px auto;padding:13px 15px;background:var(--box,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-left:4px solid var(--head,#b91c1c);border-radius:9px;box-shadow:0 3px 10px #0002;font:inherit;animation:nap-install-enter .24s ease-out}
+.nap-install-icon{flex:none;object-fit:contain;border-radius:8px}
+.nap-install-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nap-install-copy strong{font-size:15px}.nap-install-copy span{color:var(--mute,#777);font-size:13px}
+.nap-install-action{flex:none;background:var(--head,#b91c1c);color:var(--on,#fff);border:0;border-radius:6px;padding:9px 15px;font:inherit;font-weight:700;cursor:pointer}
+.nap-install-close{flex:none;background:transparent;color:var(--mute,#777);border:0;padding:5px 9px;font-size:22px;cursor:pointer}
+.nap-install-help{font-size:12px;margin:6px 0 0;color:var(--ink,#222);overflow-wrap:anywhere}
+body:has(.na-ban-screen) .nap-install{display:none!important}
+@keyframes nap-install-enter{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.nap-install{animation:none}}
+@media(max-width:520px){.nap-install{gap:6px;padding:10px 8px;flex-wrap:wrap}.nap-install-icon{width:34px;height:34px}.nap-install-action{padding:8px 10px}}
+</style>
 </head>
-<body><div id="app">
+<body>
+<section id="nappag-desktop-install" class="nap-install" role="region" aria-label="Install NAPPAG" hidden>
+  <img src="./nappag-icon-192.png" width="44" height="44" alt="" class="nap-install-icon">
+  <div class="nap-install-copy">
+    <strong>Install NAPPAG</strong>
+    <span>Open NAPPAG directly from your desktop.</span>
+    <p id="nappag-install-help" class="nap-install-help" role="status" aria-live="polite" hidden></p>
+  </div>
+  <button type="button" id="nappag-install-button" class="nap-install-action">Install app</button>
+  <button type="button" id="nappag-install-close" class="nap-install-close" aria-label="Dismiss installation notification">×</button>
+</section>
+<script>
+(function(){
+  "use strict";
+  var promptEvent=null, installed=false, dismissed=false, installing=false;
+  var banner=document.getElementById("nappag-desktop-install");
+  var button=document.getElementById("nappag-install-button");
+  var close=document.getElementById("nappag-install-close");
+  var help=document.getElementById("nappag-install-help");
+  var mode=window.matchMedia("(display-mode: standalone)");
+  var ua=navigator.userAgent||"";
+  var mobile=navigator.userAgentData?navigator.userAgentData.mobile:/Android|iPhone|iPod|iPad|Mobile/i.test(ua);
+  if(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)mobile=true;
+  try{dismissed=sessionStorage.getItem("nappag-desktop-install-dismissed")==="1";}catch(e){}
+  function standalone(){return installed||navigator.standalone===true||mode.matches;}
+  function paint(){
+    banner.hidden=mobile||dismissed||standalone();
+    button.disabled=installing;
+    button.textContent=installing?"Opening…":"Install app";
+  }
+  function notify(){paint();window.dispatchEvent(new Event("nappag-install-state"));}
+  function instructions(){
+    if(/Edg\//.test(ua))return "In Edge, open Settings and more (⋯) → Apps → Install this site as an app.";
+    if(/Chrome\//.test(ua)&&!/Edg\//.test(ua))return "In Chrome, use the install icon in the address bar, or open the browser menu and look for Install page as app.";
+    if(/Safari\//.test(ua)&&!/Chrome\//.test(ua))return "On supported macOS versions, choose File → Add to Dock in Safari.";
+    return "If your browser supports web apps, install NAPPAG from its browser menu. Chrome or Edge are recommended.";
+  }
+  async function install(){
+    if(standalone()||installing)return;
+    if(!promptEvent){
+      help.hidden=false;help.textContent=instructions();paint();return;
+    }
+    var ev=promptEvent;promptEvent=null;installing=true;help.hidden=true;paint();
+    try{
+      await ev.prompt();
+      var choice=await ev.userChoice;
+      if(choice&&choice.outcome==="accepted"){installed=true;}
+      else{help.textContent="Installation cancelled. You can install from your browser menu later.";help.hidden=false;}
+    }catch(e){help.textContent=instructions();help.hidden=false;}
+    finally{installing=false;notify();}
+  }
+  window.addEventListener("beforeinstallprompt",function(e){
+    e.preventDefault();promptEvent=e;help.hidden=true;notify();
+  });
+  window.addEventListener("appinstalled",function(){installed=true;promptEvent=null;notify();});
+  if(mode.addEventListener)mode.addEventListener("change",notify);
+  else if(mode.addListener)mode.addListener(notify);
+  button.addEventListener("click",install);
+  close.addEventListener("click",function(){
+    dismissed=true;try{sessionStorage.setItem("nappag-desktop-install-dismissed","1");}catch(e){}paint();
+  });
+  window.NappagInstall=Object.freeze({
+    available:function(){return !!promptEvent&&!standalone();},
+    install:install
+  });
+  paint();
+  // A real same-origin service worker is used; no Blob URL or cached personal data.
+  if("serviceWorker" in navigator&&window.isSecureContext){
+    window.addEventListener("load",function(){
+      navigator.serviceWorker.register("./nappag-sw.js",{scope:"./"}).catch(function(){});
+    });
+  }
+})();
+</script>
+
+<div id="app">
   <div style="
     min-height:100dvh;
     display:flex;
@@ -633,129 +724,17 @@ function isIosBrowser() {
   return isAppleDevice && !isStandalone && !iosBannerDismissed;
 }
 
-function createAppIconDataUrl(size = 192) {
-  const c = document.createElement("canvas");
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext("2d");
-  if (!ctx) return "";
-  const pad = Math.round(size * 0.12);
-  const box = size - pad * 2;
-  const rad = Math.round(size * 0.11);
-
-  ctx.fillStyle = "#B91C1C";
-  ctx.beginPath();
-  ctx.roundRect(pad, pad, box, box, rad);
-  ctx.fill();
-
-  ctx.fillStyle = "#FFFFFF";
-  const eyeY = Math.round(size * 0.42);
-  const eyeR = Math.max(4, Math.round(size * 0.07));
-  ctx.beginPath();
-  ctx.arc(Math.round(size * 0.375), eyeY, eyeR, 0, Math.PI * 2);
-  ctx.arc(Math.round(size * 0.625), eyeY, eyeR, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = "#FFFFFF";
-  ctx.lineWidth = Math.max(4, Math.round(size * 0.07));
-  ctx.lineCap = "round";
-  const mouthY = Math.round(size * 0.65);
-  ctx.beginPath();
-  ctx.moveTo(Math.round(size * 0.34), mouthY);
-  ctx.lineTo(Math.round(size * 0.66), mouthY);
-  ctx.stroke();
-
-  return c.toDataURL("image/png");
-}
-
-function setupPwa() {
-  try {
-    const icon192 = createAppIconDataUrl(192);
-    const icon512 = createAppIconDataUrl(512);
-    if (icon192) {
-      const appleLink = document.getElementById("appleIconLink");
-      if (appleLink) appleLink.href = icon192;
-    }
-    const manifest = {
-      name: "NAPPAG",
-      short_name: "NAPPAG",
-      start_url: "./",
-      scope: "./",
-      display: "standalone",
-      background_color: "#F7F5F0",
-      theme_color: "#B91C1C",
-      orientation: "portrait-primary",
-      icons: [
-        icon192 ? { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" } : null,
-        icon512 ? { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" } : null
-      ].filter(Boolean)
-    };
-    const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-    const mUrl = URL.createObjectURL(blob);
-    const mLink = document.createElement("link");
-    mLink.rel = "manifest";
-    mLink.href = mUrl;
-    document.head.append(mLink);
-  } catch (e) {}
-
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-    const swCode = `
-      const CACHE_NAME = "nappag-pwa-v1";
-      self.addEventListener("install", event => {
-        event.waitUntil(
-          caches.open(CACHE_NAME).then(cache => cache.addAll(["./"]).catch(() => {}))
-        );
-        self.skipWaiting();
-      });
-      self.addEventListener("activate", event => {
-        event.waitUntil(
-          caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
-        );
-        self.clients.claim();
-      });
-      self.addEventListener("fetch", event => {
-        if (event.request.method !== "GET") return;
-        const url = new URL(event.request.url);
-        if (url.origin !== location.origin) return;
-        event.respondWith(
-          fetch(event.request).then(res => {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then(c => c.put(event.request, copy)).catch(() => {});
-            return res;
-          }).catch(() => caches.match(event.request))
-        );
-      });
-    `;
-    const swBlob = new Blob([swCode], { type: "application/javascript" });
-    const swUrl = URL.createObjectURL(swBlob);
-    navigator.serviceWorker.register(swUrl).catch(() => {});
+// Static PWA manifest and service worker are initialized by the desktop install banner.
+canInstallPwa = window.NappagInstall?.available() === true;
+window.addEventListener("nappag-install-state", () => {
+  const next = window.NappagInstall?.available() === true;
+  if (canInstallPwa !== next) {
+    canInstallPwa = next;
+    if (S.u) render(true);
   }
-}
-
-setupPwa();
-
-window.addEventListener("beforeinstallprompt", e => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  canInstallPwa = true;
-  if (S.u) render(true);
 });
-
-window.addEventListener("appinstalled", () => {
-  deferredInstallPrompt = null;
-  canInstallPwa = false;
-  if (S.u) render(true);
-});
-
 async function triggerPwaInstall() {
-  if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  try {
-    await deferredInstallPrompt.userChoice;
-  } catch (e) {}
-  deferredInstallPrompt = null;
-  canInstallPwa = false;
-  if (S.u) render(true);
+  await window.NappagInstall?.install();
 }
 
 function iosInstallBanner() {
